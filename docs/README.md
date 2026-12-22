@@ -49,6 +49,7 @@ Problema, escopo, funcionalidades, regras de negócio, fluxos principais, stack 
 | [RB-003](./04-runbooks/RB-003-dead-letter-queue.md) | Jobs na Dead-Letter Queue |
 | [RB-004](./04-runbooks/RB-004-live-event-incident.md) | Incidente durante evento ao vivo |
 | [RB-005](./04-runbooks/RB-005-blindpay-failure.md) | Falha do BlindPay |
+| [RB-008](./04-runbooks/RB-008-staging.md) | Staging: montar, publicar, voltar versão e reinício da Testnet |
 
 ### [05 · Glossário Técnico](./05-glossary/glossary.md)
 Todos os termos do projeto com definição precisa no contexto do Access.
@@ -57,7 +58,7 @@ Todos os termos do projeto com definição precisa no contexto do Access.
 
 | Arquivo | Conteúdo |
 |---|---|
-| [MVP Revisado](./06-sdd/MVP-REVISADO.md) | **Fonte de verdade da arquitetura** — decisões D-01 a D-19 e questões em aberto |
+| [MVP Revisado](./06-sdd/MVP-REVISADO.md) | **Fonte de verdade da arquitetura** — decisões D-01 a D-32 e questões em aberto |
 | [Overview](./06-sdd/OVERVIEW.md) | Blocos de implementação, dependências e status de cada SPEC |
 
 ### Arquivo

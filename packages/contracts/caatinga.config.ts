@@ -25,5 +25,11 @@ export default defineConfig({
       rpcUrl: "https://soroban-testnet.stellar.org",
       networkPassphrase: "Test SDF Network ; September 2015",
     },
+    // The same Testnet under another name, so Staging keeps its own contract and account in
+    // caatinga.artifacts.json (SPEC-013 §8).
+    staging: {
+      rpcUrl: "https://soroban-testnet.stellar.org",
+      networkPassphrase: "Test SDF Network ; September 2015",
+    },
   },
 });
