@@ -1,0 +1,28 @@
+# The images are built from the repository root (SPEC-013 §6); nothing here reaches the build.
+.git
+.github
+.claude
+.agents
+.vscode
+docs
+docker
+
+# Secrets and local settings
+**/.env
+**/.env.*
+!.env.example
+
+# Installed and generated in the image
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+
+# Tests and captures
+**/.captures
+**/test-results
+**/playwright-report
+apps/web/e2e
+packages/contracts
