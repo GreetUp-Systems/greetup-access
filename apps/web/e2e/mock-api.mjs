@@ -21,9 +21,6 @@ const base = {
   coverUrl: null,
 };
 
-// The example event has a cover: the shared link's image (SPEC-016 S13).
-const exampleCoverUrl = "https://covers.example.com/events/festival-de-inverno.jpg";
-
 const startsAt = new Date(Date.now() + 30 * day).toISOString();
 
 // Checkout scenarios, one per ticket type of "Festival de Cenários": what creating the order, and
@@ -57,7 +54,8 @@ function event(slug) {
       return {
         ...base,
         ...upcoming,
-        coverUrl: exampleCoverUrl,
+        // The poster and the shared link's image (SPEC-015 E7, SPEC-016 S13).
+        coverUrl: coverUrl("inverno"),
         slug,
         status: "published",
         ticketTypes: [
@@ -518,13 +516,13 @@ function myTickets(authorization, ticketId) {
 // "e2e-session-token:<scenario>" (app/_lib/e2e-session.ts); fixtures follow the Figma screens.
 const week = 7 * day;
 
-// The Figma dates while they are ahead, then the same weekday and hour in a later week.
+// The Figma dates while the first of them (Festival de Inverno) is at least a day ahead, then the
+// same weekday and hour in a later week. Every date moves by the same weeks, so the events keep
+// their order.
 function ahead(iso) {
-  let time = new Date(iso).getTime();
-  while (time < Date.now() + day) {
-    time += week;
-  }
-  return new Date(time).toISOString();
+  const late = Date.now() + day - Date.parse("2026-10-13T00:00:00.000Z");
+  const weeks = Math.max(0, Math.ceil(late / week));
+  return new Date(Date.parse(iso) + weeks * week).toISOString();
 }
 
 function weeksAgo(weeks, hourUtc) {

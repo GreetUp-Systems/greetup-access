@@ -180,8 +180,15 @@ As folhas de vidro do celular ("Folha · Escolha do ingresso", `139:928`): `<Dra
 
 ### Cartaz · `event-cover.tsx`
 
-A arte padrão da capa do evento (SPEC-014 A2), exportada de `138:322` e `140:931`: tela cheia com
-esmaecimento no celular, cartaz de 740 × 440 com `radius/xl` no desktop.
+| Figma                   | Nó                      | Código                        |
+| ----------------------- | ----------------------- | ----------------------------- |
+| Cartaz, a arte da marca | `138:322` · `140:931`   | `<EventCover>`                |
+| Cartaz com a capa       | `600:3351` · `387:4114` | `<EventCover src={coverUrl}>` |
+
+A arte padrão da capa do evento (SPEC-014 A2), exportada do Figma: tela cheia com esmaecimento no
+celular, cartaz de 740 × 440 com `radius/xl` no desktop. Com `src`, a capa do evento, cortada no
+centro (SPEC-015 E7): no celular, um cartão 16:9 com `radius/xl` na margem da tela, abaixo da barra
+superior e sem esmaecimento; no desktop, o mesmo cartaz.
 
 ### Pix · `pix.tsx` (composição)
 
