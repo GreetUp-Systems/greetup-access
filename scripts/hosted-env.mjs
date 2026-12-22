@@ -75,7 +75,11 @@ function templates(example, generated) {
       { name: "BLINDPAY_WEBHOOK_SECRET", from: blindPay },
       fixed("BLINDPAY_API_TIMEOUT_MS"),
       { name: "BLINDPAY_ALLOWED_REDIRECT_ORIGINS", value: web },
-      { name: "BLINDPAY_PARTNER_FEE_ID", from: "opcional: vazia, a taxa do Access fica desligada" },
+      {
+        name: "BLINDPAY_PARTNER_FEE_ID",
+        from: "opcional: vazia, a taxa do Access fica desligada",
+        optional: true,
+      },
       fixed("TICKET_MIN_PRICE_CENTS"),
       fixed("PURCHASE_MAX_TOTAL_CENTS"),
       fixed("STELLAR_NETWORK"),
@@ -169,7 +173,9 @@ export function create(directory) {
     toFill: Object.fromEntries(
       files.map((file) => [
         file,
-        contents[file].filter(({ value }) => value === undefined).map(({ name }) => name),
+        contents[file]
+          .filter(({ value, optional }) => value === undefined && optional !== true)
+          .map(({ name }) => name),
       ]),
     ),
   };

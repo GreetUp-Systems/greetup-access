@@ -77,6 +77,13 @@ describe("env:hosted create", () => {
     assert.match(api.TICKET_QR_SECRET, /^[\w-]{43}$/);
     assert.equal(api.STELLAR_SPONSOR_PUBLIC_KEY, created.sponsorPublicKey);
     assert.equal(api.STELLAR_SPONSOR_SECRET_KEY, read("workers.env").STELLAR_SPONSOR_SECRET_KEY);
+    // Lists what is left to fill in, without the optional fee.
+    assert.deepEqual(
+      created.toFill,
+      Object.fromEntries(
+        Object.entries(filled).map(([file, values]) => [file, Object.keys(values)]),
+      ),
+    );
   });
 
   it("refuses the repository, also through a link", () => {
