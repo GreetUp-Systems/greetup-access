@@ -43,7 +43,7 @@ describe("environment configuration", () => {
     delete environment.PRIVY_API_TIMEOUT_MS;
 
     expect(loadInfrastructureConfig(environment)).toEqual({
-      nodeEnv: "test",
+      appEnv: "test",
       databaseUrl: validEnvironment.DATABASE_URL,
       databaseDirectUrl: validEnvironment.DATABASE_URL_DIRECT,
       redisUrl: validEnvironment.REDIS_URL,
@@ -64,7 +64,7 @@ describe("environment configuration", () => {
     };
 
     expect(loadWorkerConfig(environment)).toMatchObject({
-      nodeEnv: "test",
+      appEnv: "test",
       databaseWorkerUrl: "postgresql://access_worker_login:test@localhost:5433/access_test",
       redisUrl: "redis://localhost:6380",
       stellarNetwork: "testnet",
@@ -95,7 +95,11 @@ describe("environment configuration", () => {
       APP_PUBLIC_URL: "https://app.example.com/",
     };
 
-    expect(loadWorkerConfig({ ...environment, RESEND_API_KEY: "" }).email).toBeUndefined();
+    // Empty, as in .env.example.
+    expect(
+      loadWorkerConfig({ ...environment, RESEND_API_KEY: "", EMAIL_FROM: "", APP_PUBLIC_URL: "" })
+        .email,
+    ).toBeUndefined();
     expect(loadWorkerConfig({ ...environment, ...email }).email).toEqual({
       resendApiKey: "re_test",
       from: "Access <ingressos@example.com>",
@@ -142,6 +146,8 @@ describe("environment configuration", () => {
     };
 
     expect(loadApiConfig(validEnvironment).coverStorage).toBeUndefined();
+    const empty = Object.fromEntries(Object.keys(r2).map((name) => [name, ""]));
+    expect(loadApiConfig({ ...validEnvironment, ...empty }).coverStorage).toBeUndefined();
     expect(loadApiConfig({ ...validEnvironment, ...r2 }).coverStorage).toEqual({
       accountId: r2.R2_ACCOUNT_ID,
       accessKeyId: r2.R2_ACCESS_KEY_ID,
@@ -314,5 +320,120 @@ describe("environment configuration", () => {
     expect(() => loadApiConfig({ ...validEnvironment, NODE_ENV: "production" })).toThrow(
       "STELLAR_SPONSOR_SECRET_KEY",
     );
+  });
+
+  describe("APP_ENV (SPEC-013 §5)", () => {
+    const stagingApi: NodeJS.ProcessEnv = {
+      ...validEnvironment,
+      NODE_ENV: "production",
+      APP_ENV: "staging",
+      API_CORS_ORIGINS: "https://web.example.com",
+      BLINDPAY_ALLOWED_REDIRECT_ORIGINS: "https://web.example.com",
+      R2_ACCOUNT_ID: "a".repeat(32),
+      R2_ACCESS_KEY_ID: ["r2", "test", "access"].join("-"),
+      R2_SECRET_ACCESS_KEY: ["r2", "test", "credential"].join("-"),
+      R2_BUCKET: "access-covers",
+      R2_PUBLIC_BASE_URL: "https://covers.example.com",
+    };
+    const stagingWorker: NodeJS.ProcessEnv = {
+      NODE_ENV: "production",
+      APP_ENV: "staging",
+      DATABASE_URL_WORKER: "postgresql://access_worker_login:test@localhost:5433/access_test",
+      REDIS_URL: "redis://localhost:6380",
+      STELLAR_NETWORK: "testnet",
+      STELLAR_RPC_URL: "https://soroban-testnet.stellar.org",
+      STELLAR_SPONSOR_PUBLIC_KEY: validEnvironment.STELLAR_SPONSOR_PUBLIC_KEY,
+      STELLAR_SPONSOR_SECRET_KEY: validEnvironment.STELLAR_SPONSOR_SECRET_KEY,
+      STELLAR_TICKET_CONTRACT_ID: validEnvironment.STELLAR_TICKET_CONTRACT_ID,
+      RESEND_API_KEY: "re_test",
+      EMAIL_FROM: "Access <onboarding@resend.dev>",
+      APP_PUBLIC_URL: "https://web.example.com",
+    };
+
+    it("follows NODE_ENV when it is left out or empty", () => {
+      expect(loadApiConfig(validEnvironment).appEnv).toBe("test");
+      expect(loadApiConfig({ ...validEnvironment, APP_ENV: "" }).appEnv).toBe("test");
+      expect(loadApiConfig({ ...validEnvironment, NODE_ENV: "development" }).appEnv).toBe(
+        "development",
+      );
+    });
+
+    it("runs Staging with the Testnet signer and every provider on", () => {
+      expect(loadApiConfig(stagingApi)).toMatchObject({
+        appEnv: "staging",
+        stellarNetwork: "testnet",
+        stellarSponsorSecretKey: validEnvironment.STELLAR_SPONSOR_SECRET_KEY,
+      });
+      expect(loadWorkerConfig(stagingWorker)).toMatchObject({
+        appEnv: "staging",
+        email: { appPublicUrl: "https://web.example.com" },
+      });
+    });
+
+    it.each([
+      "STELLAR_SPONSOR_SECRET_KEY",
+      "DATABASE_URL_BLINDPAY_WEBHOOK",
+      "BLINDPAY_WEBHOOK_SECRET",
+      "API_CORS_ORIGINS",
+      "R2_ACCOUNT_ID",
+      "R2_ACCESS_KEY_ID",
+      "R2_SECRET_ACCESS_KEY",
+      "R2_BUCKET",
+      "R2_PUBLIC_BASE_URL",
+    ])("requires %s for the API in Staging", (key) => {
+      expect(() => loadApiConfig({ ...stagingApi, [key]: "" })).toThrow(key);
+    });
+
+    it.each(["STELLAR_SPONSOR_SECRET_KEY", "RESEND_API_KEY", "EMAIL_FROM", "APP_PUBLIC_URL"])(
+      "requires %s for the workers in Staging",
+      (key) => {
+        expect(() => loadWorkerConfig({ ...stagingWorker, [key]: "" })).toThrow(key);
+      },
+    );
+
+    it("refuses another network and plain http in Staging", () => {
+      expect(() => loadApiConfig({ ...stagingApi, STELLAR_NETWORK: "public" })).toThrow(
+        "STELLAR_NETWORK",
+      );
+      expect(() => loadWorkerConfig({ ...stagingWorker, STELLAR_NETWORK: "public" })).toThrow(
+        "STELLAR_NETWORK",
+      );
+      for (const key of ["API_CORS_ORIGINS", "BLINDPAY_ALLOWED_REDIRECT_ORIGINS"]) {
+        expect(() =>
+          loadApiConfig({ ...stagingApi, [key]: "https://web.example.com, http://localhost:3000" }),
+        ).toThrow(key);
+        expect(() => loadApiConfig({ ...stagingApi, [key]: "not a url" })).toThrow(key);
+      }
+      expect(() =>
+        loadWorkerConfig({ ...stagingWorker, APP_PUBLIC_URL: "http://web.example.com" }),
+      ).toThrow("APP_PUBLIC_URL");
+    });
+
+    it("keeps production closed, named or implied by NODE_ENV", () => {
+      for (const APP_ENV of ["production", "", undefined]) {
+        expect(() => loadApiConfig({ ...stagingApi, APP_ENV })).toThrow(
+          "STELLAR_SPONSOR_SECRET_KEY",
+        );
+        expect(() => loadWorkerConfig({ ...stagingWorker, APP_ENV })).toThrow(
+          "STELLAR_SPONSOR_SECRET_KEY",
+        );
+      }
+    });
+
+    it.each([
+      ["development", "staging"],
+      ["test", "staging"],
+      ["development", "production"],
+      ["production", "development"],
+      ["production", "test"],
+      ["test", "development"],
+    ])("refuses NODE_ENV=%s with APP_ENV=%s", (NODE_ENV, APP_ENV) => {
+      expect(() => loadApiConfig({ ...stagingApi, NODE_ENV, APP_ENV })).toThrow("APP_ENV");
+      expect(() => loadWorkerConfig({ ...stagingWorker, NODE_ENV, APP_ENV })).toThrow("APP_ENV");
+    });
+
+    it("refuses an unknown environment", () => {
+      expect(() => loadApiConfig({ ...stagingApi, APP_ENV: "homolog" })).toThrow("APP_ENV");
+    });
   });
 });

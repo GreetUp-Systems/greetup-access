@@ -33,7 +33,7 @@ const ownerDatabaseUrl = "postgresql://test:test@localhost:5433/access_test";
 const runtimeDatabaseUrl = "postgresql://access_runtime:test_runtime@localhost:5433/access_test";
 
 const config: ApiConfig = {
-  nodeEnv: "test",
+  appEnv: "test",
   apiPort: 0,
   databaseUrl: runtimeDatabaseUrl,
   databaseDirectUrl: ownerDatabaseUrl,

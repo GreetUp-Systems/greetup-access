@@ -2,21 +2,23 @@ import { type z } from "zod";
 
 import {
   apiEnvironmentSchema,
+  type AppEnvironment,
   infrastructureEnvironmentSchema,
+  resolveAppEnvironment,
   workerEnvironmentSchema,
 } from "./env.schema";
 
-export type AppEnvironment = "development" | "test" | "production";
-
 export interface InfrastructureConfig {
-  nodeEnv: AppEnvironment;
+  /** Where Access runs: APP_ENV, or NODE_ENV when it is left out (D-32). */
+  appEnv: AppEnvironment;
   databaseUrl: string;
   databaseDirectUrl: string;
   redisUrl: string;
 }
 
 export interface WorkerConfig {
-  nodeEnv: AppEnvironment;
+  /** Where Access runs: APP_ENV, or NODE_ENV when it is left out (D-32). */
+  appEnv: AppEnvironment;
   databaseWorkerUrl: string;
   redisUrl: string;
   stellarNetwork: "testnet";
@@ -101,7 +103,7 @@ export function loadInfrastructureConfig(
   const parsed = parseEnvironment(infrastructureEnvironmentSchema, environment);
 
   return {
-    nodeEnv: parsed.NODE_ENV,
+    appEnv: resolveAppEnvironment(parsed),
     databaseUrl: parsed.DATABASE_URL,
     databaseDirectUrl: parsed.DATABASE_URL_DIRECT,
     redisUrl: parsed.REDIS_URL,
@@ -119,7 +121,7 @@ export function loadApiConfig(environment: NodeJS.ProcessEnv = process.env): Api
   ];
 
   return {
-    nodeEnv: parsed.NODE_ENV,
+    appEnv: resolveAppEnvironment(parsed),
     apiPort: parsed.API_PORT,
     databaseUrl: parsed.DATABASE_URL,
     databaseDirectUrl: parsed.DATABASE_URL_DIRECT,
@@ -177,7 +179,7 @@ export function loadWorkerConfig(environment: NodeJS.ProcessEnv = process.env): 
   const parsed = parseEnvironment(workerEnvironmentSchema, environment);
 
   return {
-    nodeEnv: parsed.NODE_ENV,
+    appEnv: resolveAppEnvironment(parsed),
     databaseWorkerUrl: parsed.DATABASE_URL_WORKER,
     redisUrl: parsed.REDIS_URL,
     stellarNetwork: parsed.STELLAR_NETWORK,

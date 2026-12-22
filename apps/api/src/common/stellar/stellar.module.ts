@@ -14,7 +14,7 @@ export class StellarModule {
         {
           provide: STELLAR_GATEWAY,
           useFactory: () => {
-            if (config.nodeEnv === "production" || config.stellarSponsorSecretKey === undefined) {
+            if (config.appEnv === "production" || config.stellarSponsorSecretKey === undefined) {
               throw new Error("The local Stellar signer is disabled in production.");
             }
 
