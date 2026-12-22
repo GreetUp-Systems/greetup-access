@@ -4,13 +4,14 @@
   "private": true,
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "files": ["dist", "prisma"],
+  "files": ["dist", "prisma", "scripts"],
   "scripts": {
     "build": "pnpm db:generate && tsc -p tsconfig.build.json",
     "clean": "rimraf dist coverage *.tsbuildinfo",
     "db:generate": "dotenv -e ../../.env -- prisma generate --schema prisma/schema.prisma",
     "db:migrate": "dotenv -e ../../.env -- prisma migrate deploy --schema prisma/schema.prisma",
-    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" --max-warnings=0",
+    "db:release": "node scripts/release.mjs",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\" \"scripts/**/*.mjs\" --max-warnings=0",
     "test": "jest --config jest.config.ts --runInBand --passWithNoTests",
     "test:integration": "node test/run-integration.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
@@ -18,11 +19,11 @@
   "dependencies": {
     "@nestjs/common": "^11.0.0",
     "@prisma/client": "^6.0.0",
+    "prisma": "^6.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0"
   },
   "devDependencies": {
-    "@nestjs/testing": "^11.0.0",
-    "prisma": "^6.0.0"
+    "@nestjs/testing": "^11.0.0"
   }
 }
