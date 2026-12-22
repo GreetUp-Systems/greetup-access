@@ -1,6 +1,6 @@
 # SPEC-013 — Staging e deploy
 
-> **Status:** aprovada em 22/12/2026; 13A em implementação
+> **Status:** aprovada em 22/12/2026; 13A implementada (PR #44); 13B em andamento
 >
 > **Versão:** 2.0 (substitui a SPEC-013 de pipeline, da arquitetura original)
 >
@@ -234,7 +234,7 @@ e D-32), ADR-007, ADR-010, `OVERVIEW.md`, SPEC-015 §11, `README.md` e `CLAUDE.m
 
 ## 14. Definição de pronto
 
-- [ ] 13A: código do §9, testes do §11 e CI verde.
+- [x] 13A: código do §9, testes do §11 que não dependem da hospedagem e CI verde (PR #44, 22/12/2026).
 - [ ] 13B: os cinco serviços no ar, `ready` verde, contrato do staging publicado e nenhum segredo fora
       das plataformas e do gerenciador de senhas do Matheus.
 - [ ] Um merge na `staging` publica sozinho; um CI vermelho não publica.

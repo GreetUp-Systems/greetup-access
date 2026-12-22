@@ -166,7 +166,7 @@ TypeScript sempre em modo strict. Nunca usar `any` — se o tipo é genuinamente
 ### Fluxo de Git
 
 1. **Implementação começa numa branch nova**, criada a partir da `staging` atualizada e nomeada com os prefixos da tabela acima. Ao final, commitar e abrir PR para a `staging` (`gh pr create --base staging`). O merge publica no ambiente de staging (D-31, SPEC-013).
-2. **Docs e specs vão direto na `staging`, sem PR**, nesta fase de desenvolvimento — commit e push após a mudança aprovada. Commits sempre em Conventional Commits. A `main` é da produção e só recebe a `staging`. Enquanto a `staging` não existir (SPEC-013, 13B), a `main` faz esse papel.
+2. **Docs e specs vão direto na `staging`, sem PR**, nesta fase de desenvolvimento — commit e push após a mudança aprovada. Commits sempre em Conventional Commits. A `main` é da produção e só recebe a `staging`.
 3. **Autoria é sempre do Matheus.** Commits usam a identidade git configurada localmente — nunca alterar `user.name`/`user.email` nem passar `--author`.
 4. **O Claude nunca aparece como autor ou coautor.** Nada de `Co-Authored-By`, "Generated with Claude Code" ou qualquer menção de autoria do Claude em mensagens de commit ou descrições de PR.
 

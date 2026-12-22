@@ -609,6 +609,6 @@ a ponta da SPEC-005.
       (PR #33, 11/10/2026, e PR #34, 12/10/2026).
 - [x] 15C: Criar perfil e Recebimento com conferência visual (PRs #39, #40 e #41, de 30/10 a
       01/11/2026).
-- [ ] 15D: Evento com conferência visual.
-- [ ] Build, lint, typecheck, unitários, integração e ponta a ponta passam.
+- [x] 15D: Evento e a capa na página pública com conferência visual (PRs #42 e #43, 22/12/2026).
+- [x] Build, lint, typecheck, unitários, integração e ponta a ponta passam.
 - [ ] Validação real executada (§11).
