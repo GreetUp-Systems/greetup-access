@@ -30,8 +30,8 @@ contracts/nome-do-contrato-versao
 - Linkar o issue ou ADR relacionado
 - Todos os testes passando
 - Coverage não pode diminuir nos módulos críticos
-- Pelo menos 1 aprovador antes de mergear em `develop`
-- 2 aprovadores para `staging` e `main`
+- Pelo menos 1 aprovador antes de mergear em `staging`
+- 2 aprovadores para `main`
 
 ## Convenções do Projeto
 

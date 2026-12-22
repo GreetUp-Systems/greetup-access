@@ -49,7 +49,7 @@ const runtimeDatabaseUrl = "postgresql://access_runtime:test_runtime@localhost:5
 const webhookSecretBytes = Buffer.from("test", "utf8");
 
 const baseConfig: ApiConfig = {
-  nodeEnv: "test",
+  appEnv: "test",
   apiPort: 0,
   databaseUrl: runtimeDatabaseUrl,
   databaseDirectUrl: ownerDatabaseUrl,

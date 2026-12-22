@@ -19,7 +19,7 @@ import { stellarTestConfig } from "./test-stellar-config";
 import { ticketsTestConfig } from "./test-tickets-config";
 
 const baseConfig: ApiConfig = {
-  nodeEnv: "test",
+  appEnv: "test",
   apiPort: 0,
   databaseUrl: "postgresql://access_runtime:test_runtime@localhost:5433/access_test",
   databaseDirectUrl: "postgresql://test:test@localhost:5433/access_test",

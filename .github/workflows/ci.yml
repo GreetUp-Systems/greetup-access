@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, staging, develop]
+    branches: [main, staging]
   pull_request:
-    branches: [main, staging, develop]
+    branches: [main, staging]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -109,16 +109,11 @@ jobs:
         env:
           NODE_ENV: test
 
-      - name: Start test services (Postgres + Redis)
-        run: |
-          docker compose -f docker-compose.test.yml up -d
-          # Aguarda health checks
-          docker compose -f docker-compose.test.yml ps
+      - name: Script tests
+        run: pnpm test:scripts
 
-      - name: Wait for services
-        run: |
-          until docker exec access_postgres_test pg_isready -U test; do sleep 1; done
-          until docker exec access_redis_test redis-cli ping; do echo "waiting redis..."; sleep 1; done
+      - name: Start test services (Postgres + Redis)
+        run: docker compose -f docker-compose.test.yml up -d --wait
 
       - name: Run database migrations (test)
         run: pnpm turbo db:migrate
@@ -203,70 +198,41 @@ jobs:
         run: echo "::warning::SNYK_TOKEN is not configured; dependency scanning was skipped."
 
   # ─── Stage 5: Build (Docker images) ───────────────────────────────────────
+  # Only checks that the images build; Railway builds and publishes its own (SPEC-013, T9).
   build:
     name: Build Docker Images
     runs-on: ubuntu-latest
-    needs: [test, security]
-    if: github.event_name == 'push'
-    permissions:
-      contents: read
-      packages: write # para push no GHCR
-
+    needs: validate
     strategy:
       matrix:
         app: [api, workers, web]
-
     steps:
       - uses: actions/checkout@v4
 
-      - name: Detect Dockerfile
-        id: docker-source
-        shell: bash
-        run: |
-          if [ -f "apps/${{ matrix.app }}/Dockerfile" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Docker build skipped because apps/${{ matrix.app }}/Dockerfile does not exist."
-          fi
-
       - name: Set up Docker Buildx
-        if: steps.docker-source.outputs.enabled == 'true'
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to GHCR
-        if: steps.docker-source.outputs.enabled == 'true'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Extract metadata
-        if: steps.docker-source.outputs.enabled == 'true'
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/greetup-systems/greetup-access-${{ matrix.app }}
-          tags: |
-            type=sha,prefix={{branch}}-
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-
-      - name: Build and push
-        if: steps.docker-source.outputs.enabled == 'true'
+      - name: Build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./apps/${{ matrix.app }}/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          push: false
+          load: true
+          tags: access-${{ matrix.app }}:ci
+          # Public example values; only the web image reads them.
           build-args: |
-            APP=${{ matrix.app }}
-            BUILD_SHA=${{ github.sha }}
+            APP_ENV=staging
+            NEXT_PUBLIC_API_URL=https://api.example.com/api
+            NEXT_PUBLIC_PRIVY_APP_ID=ci00privy00app00id0000000
+
+      - name: Check that no variable file is inside
+        run: |
+          found=$(docker run --rm --entrypoint find "access-${{ matrix.app }}:ci" /app -name ".env*" -not -path "*/node_modules/*")
+          if [ -n "$found" ]; then
+            echo "::error::Variable file inside the image: $found"
+            exit 1
+          fi
 
   # ─── Stage 6: Contracts (Soroban) ─────────────────────────────────────────
   # Built and deployed with Caatinga (D-25); CI only builds and tests (SPEC-006 §10).

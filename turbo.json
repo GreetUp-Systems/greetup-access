@@ -53,6 +53,7 @@
   "globalDependencies": [".env", "tsconfig.json"],
   "globalEnv": [
     "NODE_ENV",
+    "APP_ENV",
     "API_PORT",
     "DATABASE_URL",
     "DATABASE_URL_DIRECT",

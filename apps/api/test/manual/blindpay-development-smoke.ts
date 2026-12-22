@@ -136,7 +136,7 @@ async function waitForWebhook(
 
 async function run(): Promise<void> {
   const config = loadApiConfig();
-  if (config.nodeEnv === "production") {
+  if (config.appEnv === "production") {
     throw new Error("This smoke test cannot run with NODE_ENV=production.");
   }
 

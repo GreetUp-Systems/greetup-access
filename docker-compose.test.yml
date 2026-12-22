@@ -23,6 +23,24 @@ services:
       timeout: 3s
       retries: 10
 
+  # A database as the hosting hands it over: only its owner, no Access role (SPEC-013 §6).
+  postgres-hosted-test:
+    image: postgres:16-alpine
+    container_name: access_postgres_hosted_test
+    environment:
+      POSTGRES_USER: owner
+      POSTGRES_PASSWORD: owner
+      POSTGRES_DB: access_hosted
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U owner -d access_hosted"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
   redis-test:
     image: redis:7-alpine
     container_name: access_redis_test

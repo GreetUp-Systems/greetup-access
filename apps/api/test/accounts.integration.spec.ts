@@ -31,7 +31,7 @@ import { ticketsTestConfig } from "./test-tickets-config";
 const ownerDatabaseUrl = "postgresql://test:test@localhost:5433/access_test";
 
 const config: ApiConfig = {
-  nodeEnv: "test",
+  appEnv: "test",
   apiPort: 0,
   databaseUrl: "postgresql://access_runtime:test_runtime@localhost:5433/access_test",
   databaseDirectUrl: ownerDatabaseUrl,

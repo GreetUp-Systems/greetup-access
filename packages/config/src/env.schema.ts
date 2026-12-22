@@ -9,8 +9,62 @@ function isHttpOriginList(value: string): boolean {
   }
 }
 
+const nodeEnvironment = z.enum(["development", "test", "production"]);
+// Where Access runs (SPEC-013 §5, D-32). NODE_ENV stays technical: Staging runs with it in
+// production. Left out, NODE_ENV answers, so production without APP_ENV stays closed.
+const appEnvironment = z.enum(["development", "test", "staging", "production"]);
+const optionalAppEnvironment = z.union([appEnvironment, z.literal("")]).optional();
+
+export type AppEnvironment = z.infer<typeof appEnvironment>;
+
+interface EnvironmentNames {
+  NODE_ENV: z.infer<typeof nodeEnvironment>;
+  APP_ENV?: AppEnvironment | "" | undefined;
+}
+
+export function resolveAppEnvironment(environment: EnvironmentNames): AppEnvironment {
+  return environment.APP_ENV || environment.NODE_ENV;
+}
+
+/** Staging and production: reached from the internet, with every provider on. */
+function isHosted(environment: EnvironmentNames): boolean {
+  return ["staging", "production"].includes(resolveAppEnvironment(environment));
+}
+
+function isHttpsOnly(value: string): boolean {
+  return value.split(",").every((item) => /^https:\/\//i.test(item.trim()));
+}
+
+function addIssue(context: z.RefinementCtx, name: string, message: string): void {
+  context.addIssue({ code: z.ZodIssueCode.custom, path: [name], message });
+}
+
+function checkAppEnvironment(environment: EnvironmentNames, context: z.RefinementCtx): void {
+  const appEnv = resolveAppEnvironment(environment);
+  const expected = appEnv === "staging" ? "production" : appEnv;
+  if (environment.NODE_ENV !== expected) {
+    addIssue(context, "APP_ENV", `requires NODE_ENV=${expected}`);
+  }
+}
+
+// The platform signer (ADR-010, D-24): Testnet everywhere but production, which refuses it until
+// the explicit Pubnet step.
+function checkSponsorSecret(
+  environment: EnvironmentNames & { STELLAR_SPONSOR_SECRET_KEY?: string | undefined },
+  context: z.RefinementCtx,
+): void {
+  const production = resolveAppEnvironment(environment) === "production";
+  if (production && environment.STELLAR_SPONSOR_SECRET_KEY) {
+    addIssue(context, "STELLAR_SPONSOR_SECRET_KEY", "is forbidden in production");
+  }
+  if (!production && !environment.STELLAR_SPONSOR_SECRET_KEY) {
+    addIssue(context, "STELLAR_SPONSOR_SECRET_KEY", "is required outside production");
+  }
+}
+
 export const infrastructureEnvironmentSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]),
+  NODE_ENV: nodeEnvironment,
+  APP_ENV: optionalAppEnvironment,
   DATABASE_URL: z.string().url(),
   DATABASE_URL_DIRECT: z.string().url(),
   REDIS_URL: z
@@ -30,7 +84,7 @@ const stellarContractId = z.string().regex(/^C[A-Z2-7]{55}$/);
 const ticketQrSecret = z
   .string()
   .regex(/^[A-Za-z0-9_-]{43,}$/, "must be at least 32 bytes in base64url");
-// Cloudflare R2 for event covers (D-30): all five or none; required in production.
+// Cloudflare R2 for event covers (D-30): all five or none; required in Staging and production.
 const optional = <T extends z.ZodTypeAny>(schema: T) => z.union([schema, z.literal("")]).optional();
 const r2Variables = [
   "R2_ACCOUNT_ID",
@@ -78,70 +132,52 @@ export const apiEnvironmentSchema = infrastructureEnvironmentSchema
     R2_ACCESS_KEY_ID: optional(z.string().min(1)),
     R2_SECRET_ACCESS_KEY: optional(z.string().min(1)),
     R2_BUCKET: optional(z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)),
-    R2_PUBLIC_BASE_URL: optional(
-      z
-        .string()
-        .url()
-        .refine((value) => new URL(value).protocol === "https:"),
-    ),
+    R2_PUBLIC_BASE_URL: optional(z.string().url().refine(isHttpsOnly)),
   })
   .superRefine((environment, context) => {
+    checkAppEnvironment(environment, context);
+    const hosted = isHosted(environment);
+
     const r2Configured = r2Variables.filter((name) => Boolean(environment[name]));
-    if (environment.NODE_ENV === "production" || r2Configured.length > 0) {
+    if (hosted || r2Configured.length > 0) {
       for (const name of r2Variables) {
         if (!environment[name]) {
-          context.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: [name],
-            message: "is required when cover storage is enabled",
-          });
+          addIssue(context, name, "is required when cover storage is enabled");
         }
       }
     }
 
-    if (environment.NODE_ENV !== "development" && !environment.API_CORS_ORIGINS) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["API_CORS_ORIGINS"],
-        message: "is required outside development",
-      });
+    const development = resolveAppEnvironment(environment) === "development";
+    if (!development && !environment.API_CORS_ORIGINS) {
+      addIssue(context, "API_CORS_ORIGINS", "is required outside development");
+    }
+    if (hosted) {
+      for (const name of ["API_CORS_ORIGINS", "BLINDPAY_ALLOWED_REDIRECT_ORIGINS"] as const) {
+        const origins = environment[name];
+        if (origins && !isHttpsOnly(origins)) {
+          addIssue(context, name, "must use https in a hosted environment");
+        }
+      }
     }
 
     const databaseConfigured = Boolean(environment.DATABASE_URL_BLINDPAY_WEBHOOK);
     const secretConfigured = Boolean(environment.BLINDPAY_WEBHOOK_SECRET);
-    const webhookRequired = environment.NODE_ENV !== "development";
-
-    if ((webhookRequired || secretConfigured) && !databaseConfigured) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["DATABASE_URL_BLINDPAY_WEBHOOK"],
-        message: "is required when the BlindPay webhook is enabled",
-      });
+    if ((!development || secretConfigured) && !databaseConfigured) {
+      addIssue(
+        context,
+        "DATABASE_URL_BLINDPAY_WEBHOOK",
+        "is required when the BlindPay webhook is enabled",
+      );
+    }
+    if ((!development || databaseConfigured) && !secretConfigured) {
+      addIssue(
+        context,
+        "BLINDPAY_WEBHOOK_SECRET",
+        "is required when the BlindPay webhook is enabled",
+      );
     }
 
-    if ((webhookRequired || databaseConfigured) && !secretConfigured) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["BLINDPAY_WEBHOOK_SECRET"],
-        message: "is required when the BlindPay webhook is enabled",
-      });
-    }
-
-    if (environment.NODE_ENV === "production" && environment.STELLAR_SPONSOR_SECRET_KEY) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["STELLAR_SPONSOR_SECRET_KEY"],
-        message: "is forbidden in production",
-      });
-    }
-
-    if (environment.NODE_ENV !== "production" && !environment.STELLAR_SPONSOR_SECRET_KEY) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["STELLAR_SPONSOR_SECRET_KEY"],
-        message: "is required outside production",
-      });
-    }
+    checkSponsorSecret(environment, context);
   });
 
 const optionalResendApiKey = z.union([z.string().startsWith("re_"), z.literal("")]).optional();
@@ -151,7 +187,8 @@ const optionalPublicUrl = z
     z
       .string()
       .url()
-      .refine((value) => ["http:", "https:"].includes(new URL(value).protocol)),
+      // A pattern, not new URL(): refine also runs on a value that .url() refused, such as "".
+      .refine((value) => /^https?:\/\//i.test(value)),
     z.literal(""),
   ])
   .optional();
@@ -161,7 +198,8 @@ const emailVariables = ["RESEND_API_KEY", "EMAIL_FROM", "APP_PUBLIC_URL"] as con
 // (SPEC-005 §13–14). The local signer follows the same fail-closed rules as the API (ADR-010).
 export const workerEnvironmentSchema = z
   .object({
-    NODE_ENV: z.enum(["development", "test", "production"]),
+    NODE_ENV: nodeEnvironment,
+    APP_ENV: optionalAppEnvironment,
     DATABASE_URL_WORKER: z.string().url(),
     REDIS_URL: infrastructureEnvironmentSchema.shape.REDIS_URL,
     STELLAR_NETWORK: z.literal("testnet"),
@@ -174,34 +212,22 @@ export const workerEnvironmentSchema = z
     APP_PUBLIC_URL: optionalPublicUrl,
   })
   .superRefine((environment, context) => {
+    checkAppEnvironment(environment, context);
+
     // E-mail is all or nothing; left empty it is off and ticket.issued waits in the Outbox
-    // (SPEC-008 §8). Production always sends.
+    // (SPEC-008 §8). Staging and production always send.
+    const hosted = isHosted(environment);
     const configured = emailVariables.filter((name) => Boolean(environment[name]));
-    const emailRequired = environment.NODE_ENV === "production" || configured.length > 0;
-    if (emailRequired) {
+    if (hosted || configured.length > 0) {
       for (const name of emailVariables) {
         if (!environment[name]) {
-          context.addIssue({
-            code: z.ZodIssueCode.custom,
-            path: [name],
-            message: "is required when e-mail is enabled",
-          });
+          addIssue(context, name, "is required when e-mail is enabled");
         }
       }
     }
+    if (hosted && environment.APP_PUBLIC_URL && !isHttpsOnly(environment.APP_PUBLIC_URL)) {
+      addIssue(context, "APP_PUBLIC_URL", "must use https in a hosted environment");
+    }
 
-    if (environment.NODE_ENV === "production" && environment.STELLAR_SPONSOR_SECRET_KEY) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["STELLAR_SPONSOR_SECRET_KEY"],
-        message: "is forbidden in production",
-      });
-    }
-    if (environment.NODE_ENV !== "production" && !environment.STELLAR_SPONSOR_SECRET_KEY) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["STELLAR_SPONSOR_SECRET_KEY"],
-        message: "is required outside production",
-      });
-    }
+    checkSponsorSecret(environment, context);
   });
