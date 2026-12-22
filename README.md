@@ -98,8 +98,8 @@ do usuário não são versionadas: o `.mcp.json` traz só servidores públicos e
 
 | Branch | Papel |
 |---|---|
-| `main` | versão estável |
-| `develop` | integração de desenvolvimento |
+| `main` | produção (fechada até a etapa de Pubnet) |
+| `staging` | integração; o merge publica no ambiente de staging ([SPEC-013](./docs/06-sdd/SPEC-013-staging.md)) |
 | `feat/*` | mudanças de produto ou infraestrutura |
 
 Nunca faça commit de `.env`, chaves privadas ou credenciais de integrações.

@@ -1,6 +1,6 @@
 # SPEC-013 — Pipeline CI/CD (GitHub Actions + Railway + Cloudflare + KMS)
 
-> ⚠️ **SPEC a reduzir** — sem OpenTelemetry, Grafana nem deploy de contrato multi-sig (D-18). Em qualquer conflito, vale o [MVP-REVISADO.md](./MVP-REVISADO.md). Não implemente a partir desta versão.
+> ⚠️ **SPEC superada em 22/12/2026** por [SPEC-013 — Staging e deploy](../../06-sdd/SPEC-013-staging.md) (D-31, D-32). Em qualquer conflito, vale o [MVP-REVISADO.md](../../06-sdd/MVP-REVISADO.md). Não implemente a partir desta versão.
 
 **Objetivo:** Configurar toda a infraestrutura de CI/CD, deploy blue-green no Railway, CDN e WAF via Cloudflare, key management com AWS KMS e observabilidade com OpenTelemetry.
 

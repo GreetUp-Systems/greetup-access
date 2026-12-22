@@ -35,3 +35,4 @@ bloco correspondente.
 | [SPEC-008](./06-sdd/SPEC-008-ticket-read.md) — ticket read | Sem CQRS (D-16) |
 | [SPEC-010](./06-sdd/SPEC-010-finance.md) — finance | Não há escrow (D-12) |
 | [SPEC-011](./06-sdd/SPEC-011-withdrawal.md) — withdrawal | Saque é payout da BlindPay |
+| [SPEC-013](./06-sdd/SPEC-013-pipeline.md) — pipeline | Sem AWS KMS, Doppler, multi-sig nem OpenTelemetry (D-18, D-24); vira staging e deploy (D-31, D-32) |

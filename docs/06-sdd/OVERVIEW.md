@@ -4,7 +4,7 @@
 >
 > A arquitetura foi revisada em 20/08/2026, com identidade atualizada em 29/09/2026, e boa parte
 > das SPEC-003 a SPEC-013 continua vencida.
-> O `MVP-REVISADO.md` é a **fonte de verdade** da arquitetura: vinte e cinco decisões, com o porquê
+> O `MVP-REVISADO.md` é a **fonte de verdade** da arquitetura: trinta e duas decisões, com o porquê
 > de cada uma, e a tabela do que foi superado.
 >
 > **Não implemente a partir de uma SPEC sem antes conferir aquela tabela.** Várias descrevem
@@ -46,11 +46,12 @@ O desenvolvimento avança com **uma SPEC ativa por vez**:
 4. a próxima SPEC permanece bloqueada até build, lint, typecheck e testes da etapa ativa passarem;
 5. decisões futuras não são antecipadas no schema, nas abstrações nem nas variáveis de ambiente.
 
-**SPEC ativa:** [`SPEC-015 — App web · Produtor`](./SPEC-015-web-producer.md), parte 15D, a próxima
-da sequência do app web: SPEC-015 15A, 15B e 15C, SPEC-016 16A e SPEC-014 9D prontas → 15D →
-validação real → 16B a 16D. Os smokes que dependem da assinatura do usuário (3C da
-SPEC-003 e ponta a ponta da SPEC-005) são validados pelo app web. Production usa o mesmo modelo de
-signer (D-24) e fica liberada só na etapa explícita de habilitação de Pubnet/USDC.
+**SPEC ativa:** [`SPEC-013 — Staging e deploy`](./SPEC-013-staging.md), parte 13A. Sequência: SPEC-015
+15A a 15D, SPEC-016 16A e SPEC-014 9D prontas → staging (SPEC-013) → validação real, feita no staging →
+16B a 16D. Os smokes que dependem da assinatura do usuário (3C da SPEC-003 e ponta a ponta da
+SPEC-005) são validados pelo app web no staging. Depois do staging vem o pipeline de qualidade
+(SPEC-017, a escrever). Production usa o mesmo modelo de signer (D-24) e fica liberada só na etapa
+explícita de habilitação de Pubnet/USDC.
 
 O [`ADR-009`](../03-adrs/ADR-009-identity-producer-tenancy.md) fechou identidade, wallet, modelo de
 produtor e a Q-03 em 29/09/2026.
@@ -99,7 +100,7 @@ Derivada das decisões do `MVP-REVISADO.md`. Cada bloco é entregável e testáv
 | 7   | Área do comprador         | Meus ingressos, QR Code assinado, SSE na tela de espera                                                                                            | 6          |
 | 8   | Check-in online           | Validação e registro on-chain                                                                                                                      | 6          |
 | 9   | Financeiro                | Ledger, saldo, saque via payout BlindPay                                                                                                           | 6          |
-| 10  | CI/CD e deploy            | Pipeline reduzido, sem observabilidade                                                                                                             | qualquer   |
+| 10  | CI/CD e deploy            | Staging no Railway (D-31, D-32); depois, o pipeline de qualidade                                                                                   | qualquer   |
 | 11  | Site público              | Moldura pública, vitrine, busca com filtros e Para produtores (D-29); capa no R2, cidade do IBGE e categoria (D-30)                                | 4 + 7      |
 
 **Fase 2, após validação:** capacidade offline do credenciamento (service worker, IndexedDB,
@@ -136,9 +137,9 @@ snapshot assinado, sincronização, conflito) e recebimento em USDC na Stellar v
 | SPEC-010 finance         | Reescrever: não há escrow — [arquivada](../_archive/06-sdd/SPEC-010-finance.md)                                                                                                                                                                                                                                                                                                        |
 | SPEC-011 withdrawal      | Reescrever: saque é payout da BlindPay — [arquivada](../_archive/06-sdd/SPEC-011-withdrawal.md)                                                                                                                                                                                                                                                                                        |
 | SPEC-012 dashboard       | Reduzir: polling em vez de WebSocket                                                                                                                                                                                                                                                                                                                                                   |
-| SPEC-013 pipeline        | Reduzir: sem OpenTelemetry, Grafana ou deploy multi-sig                                                                                                                                                                                                                                                                                                                                |
+| SPEC-013 staging         | **Aprovada em 22/12/2026, 13A em implementação** — [nova versão](./SPEC-013-staging.md): staging no Railway, `APP_ENV` e segredos fora do repositório. [Versão anterior arquivada](../_archive/06-sdd/SPEC-013-pipeline.md)                                                                                                                                                            |
 | SPEC-014 web purchase    | **9A a 9D implementadas** (9D em 12/10/2026, PR #34, M1–M13); falta a validação real na Testnet, depois da 15C e da 15D — [nova versão](./SPEC-014-web-purchase.md)                                                                                                                                                                                                                    |
-| SPEC-015 web producer    | **Em implementação (v1.9):** sistema do produtor; 15A (backend) pronta em 08/10/2026, 15B (esqueleto e Painel) em 09/10/2026 e 15C (Criar perfil e Recebimento) em 01/11/2026, PRs #39 a #41; 15D (evento em passos) em curso; a seguir a validação real — [SPEC](./SPEC-015-web-producer.md)                                                                                          |
+| SPEC-015 web producer    | **Em implementação (v1.9):** sistema do produtor; 15A (backend) pronta em 08/10/2026, 15B (esqueleto e Painel) em 09/10/2026 e 15C (Criar perfil e Recebimento) em 01/11/2026, PRs #39 a #41; 15D com o evento em passos pronto (PR #42) e a capa na página pública no PR #43; a seguir a validação real, no staging — [SPEC](./SPEC-015-web-producer.md)                              |
 | SPEC-016 web public site | **Em implementação (v1.1):** site público; 16A (moldura, Conta e a página do evento com o cabeçalho do site) pronta em 11/10/2026 (PR #33); 16B a 16D depois da validação da SPEC-015 — [SPEC](./SPEC-016-web-public-site.md)                                                                                                                                                          |
 
 As SPECs serão reescritas **no momento de implementar cada bloco**, não antes. Identidade e Q-03

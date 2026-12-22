@@ -2,7 +2,7 @@
 
 > **Escopo:** camada blockchain, trilho financeiro e camada de aplicação.
 >
-> **Data original:** 20/08/2026 · **Revisado em:** 06/10/2026 · **Status:** arquitetura vigente
+> **Data original:** 20/08/2026 · **Revisado em:** 22/12/2026 · **Status:** arquitetura vigente
 
 ---
 
@@ -94,6 +94,8 @@ com USDC abaixo descrevem produção; elas não autorizam uso de Pubnet nesta fa
 | **D-22** | **Uma wallet Stellar user-owned por `User` no MVP**                                                                                                                       | Cada pessoa possui conta e wallet próprias. Se o mesmo usuário comprar e produzir, reutiliza sua wallet; tornar-se produtor não cria outra. Usuários diferentes nunca compartilham wallet. O `privyUserId` continua sendo a identidade canônica.                                                                                    |
 | **D-29** | **O web tem duas camadas: o site público, com a vitrine de eventos, e o sistema do produtor**                                                                             | Sem vitrine, o evento só vende pelo link que o produtor divulga. O site é aberto (Início, Explorar, evento, checkout, Para produtores, Meus ingressos, Conta); o sistema do produtor só aparece com login e perfil de produtor. A mesma conta (D-20) passa de uma camada à outra pelo menu da conta. SPEC-015 e SPEC-016.           |
 | **D-30** | **Capa do evento no Cloudflare R2; cidade da base do IBGE; categoria de uma lista fixa**                                                                                  | A vitrine depende de imagem e de filtros confiáveis. O R2 é compatível com S3 e não cobra saída; o navegador envia a capa direto por URL assinada, e a API só confere e grava a chave. A cidade vem do código do IBGE, não do endereço em texto livre, e a categoria é um enum: filtros e contagens não dependem de texto digitado. |
+| **D-31** | **Ambientes e branches: `staging` publica no staging; `main` é da produção**                                                                                              | Decisão do Matheus em 22/12/2026. O staging usa Testnet, sandbox e instâncias de teste em tudo, com contas próprias. Implementações e documentação entram pela `staging`; a `main` recebe a `staging` quando a produção existir. Production segue fechada até a etapa explícita de Pubnet/USDC (SPEC-013).                          |
+| **D-32** | **Railway hospeda o staging; `APP_ENV` diz o ambiente do Access**                                                                                                         | Site, API, workers, Postgres e Redis numa plataforma só, com uma imagem por app (ADR-007). `NODE_ENV` continua técnica: o staging roda com ela em `production` e exige webhook, capas e e-mail, mas só opera na Testnet (SPEC-013 §5).                                                                                              |
 
 ---
 
@@ -220,21 +222,21 @@ Não são decisões nem pendências — são coisas que mordem se ninguém soube
 
 ## 8. Documentação superada
 
-| Documento                                           | Situação                                                                    |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| `ADR-008` — contratos Soroban próprios sobre SEP-50 | **Morto.** A premissa ("não há implementação auditada") era falsa.          |
-| `SPEC-006` — contratos                              | Reescrever: `EscrowContract` sai, `TicketContract` vira extensão da OZ.     |
-| `SPEC-007` — mint worker                            | Reescrever: sai Treasury própria, sai criação de wallet do caminho crítico. |
-| `SPEC-010` / `SPEC-011` — finanças e saque          | Reescrever: não há escrow nem liberação; o saldo já é do produtor.          |
-| `ADR-003` — CQRS em Tickets e Finance               | **Morto.** Ver D-16.                                                        |
-| `SPEC-008` — ticket read (CQRS)                     | Reescrever sem read side; leitura direta do Postgres.                       |
-| `SPEC-009` — credenciamento                         | Dividir: check-in online na fase 1, capacidade offline na fase 2.           |
-| `SPEC-012` — dashboard                              | Reduzir: polling em vez de WebSocket.                                       |
-| `SPEC-013` — pipeline                               | Reduzir: sem OpenTelemetry, Grafana nem deploy de contrato multi-sig.       |
-| `RN-005`, `RN-009`                                  | Reescritas no `product-vision.md` v0.3.                                     |
+| Documento                                           | Situação                                                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `ADR-008` — contratos Soroban próprios sobre SEP-50 | **Morto.** A premissa ("não há implementação auditada") era falsa.                           |
+| `SPEC-006` — contratos                              | Reescrever: `EscrowContract` sai, `TicketContract` vira extensão da OZ.                      |
+| `SPEC-007` — mint worker                            | Reescrever: sai Treasury própria, sai criação de wallet do caminho crítico.                  |
+| `SPEC-010` / `SPEC-011` — finanças e saque          | Reescrever: não há escrow nem liberação; o saldo já é do produtor.                           |
+| `ADR-003` — CQRS em Tickets e Finance               | **Morto.** Ver D-16.                                                                         |
+| `SPEC-008` — ticket read (CQRS)                     | Reescrever sem read side; leitura direta do Postgres.                                        |
+| `SPEC-009` — credenciamento                         | Dividir: check-in online na fase 1, capacidade offline na fase 2.                            |
+| `SPEC-012` — dashboard                              | Reduzir: polling em vez de WebSocket.                                                        |
+| `SPEC-013` — pipeline                               | Reescrita como staging e deploy (D-31, D-32). O pipeline de qualidade vem numa SPEC própria. |
+| `RN-005`, `RN-009`                                  | Reescritas no `product-vision.md` v0.3.                                                      |
 
 `ADR-001` (Stellar sobre EVM), `ADR-002` (Outbox), `ADR-004` (BlindPay), `ADR-005` (RLS),
-`ADR-006` (BullMQ) e `ADR-009` (identidade e produtor) seguem válidos.
+`ADR-006` (BullMQ), `ADR-007` (Railway) e `ADR-009` (identidade e produtor) seguem válidos.
 
 Os documentos superados foram movidos para [docs/_archive/](../_archive/README.md).
 

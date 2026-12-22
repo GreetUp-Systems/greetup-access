@@ -579,7 +579,8 @@ tokens novos (P8) entram no snapshot `packages/ui/tokens/figma-tokens.json` na 1
 
 ## 11. Validação real
 
-Na Testnet com BlindPay Development e um bucket R2 de desenvolvimento, pelo produto: uma conta nova
+No staging (SPEC-013, 13C), na Testnet, com a instância de testes da BlindPay e o bucket R2 do
+staging, pelo produto: uma conta nova
 cria o perfil, prepara a conta de recebimento (assinatura no navegador) e passa pela verificação
 (Development aprova sozinho; nome `Fail` força a recusa); cria um evento com capa, categoria e cidade
 e o publica; outra conta compra pelo checkout da SPEC-014, paga o Pix de teste e recebe o ingresso,

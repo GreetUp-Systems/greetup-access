@@ -50,3 +50,10 @@ etapa explícita de habilitação de Pubnet/USDC. Essa etapa adota o mesmo model
 
 A Q-01 foi resolvida pela D-24: production usa o mesmo modelo de signer deste ADR. O que falta para
 production é a etapa de habilitação de Pubnet/USDC, não uma decisão de custódia.
+
+## Atualização — 22/12/2026
+
+O staging (D-31, SPEC-013) usa o mesmo signer, só na Stellar Testnet, com uma conta patrocinadora
+própria. Nele, a secret vem das variáveis da plataforma de hospedagem, e não do `.env` local. As
+regras passam a seguir `APP_ENV` (D-32): `development`, `test` e `staging` exigem a secret;
+`production` continua a recusá-la até a etapa explícita de Pubnet/USDC.

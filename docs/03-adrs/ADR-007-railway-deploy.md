@@ -23,3 +23,12 @@ Precisamos de plataforma para: múltiplos serviços (API, workers, cron, Postgre
 - Teto natural de escala em centenas de req/s sustentados — migrar para AWS ECS/Fargate quando necessário
 - Lock-in nas referências de serviço — abstrair via variáveis de ambiente
 - Migração é projeto de infraestrutura, não de produto
+
+## Atualização — 22/12/2026
+
+Confirmado para o ambiente de staging (SPEC-013, D-32), com três ajustes:
+
+- plano Hobby no staging, com alerta e teto de gasto; o Pro fica para a produção;
+- configuração pelo painel e registrada no runbook: o `railway.json` não é aceito em serviços novos e
+  deixa de ser lido em 01/01/2027;
+- uma imagem por app, construída pelo Railway a partir do `Dockerfile` do repositório.

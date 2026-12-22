@@ -35,7 +35,7 @@ Preferir perguntar a assumir. Um assumir errado em fluxo financeiro é caro. Uma
 
 Antes de implementar qualquer SPEC, leia nesta ordem:
 
-1. `docs/06-sdd/MVP-REVISADO.md` — **fonte de verdade da arquitetura**: decisões D-01 a D-25, dívidas conscientes, notas de implementação e questões em aberto (§9)
+1. `docs/06-sdd/MVP-REVISADO.md` — **fonte de verdade da arquitetura**: decisões D-01 a D-32, dívidas conscientes, notas de implementação e questões em aberto (§9)
 2. `docs/06-sdd/OVERVIEW.md` — blocos de implementação, dependências e status de cada SPEC
 3. A SPEC específica que você vai implementar, em `docs/06-sdd/SPEC-XXX-*.md`
 4. Os ADRs referenciados na spec, em `docs/03-adrs/` — para entender o porquê das decisões, não só o quê
@@ -165,8 +165,8 @@ TypeScript sempre em modo strict. Nunca usar `any` — se o tipo é genuinamente
 
 ### Fluxo de Git
 
-1. **Implementação começa numa branch nova**, criada a partir da `main` atualizada e nomeada com os prefixos da tabela acima. Ao final, commitar e abrir PR para a `main` (`gh pr create`).
-2. **Docs e specs vão direto na `main`, sem PR**, nesta fase de desenvolvimento — commit e push após a mudança aprovada. Commits sempre em Conventional Commits.
+1. **Implementação começa numa branch nova**, criada a partir da `staging` atualizada e nomeada com os prefixos da tabela acima. Ao final, commitar e abrir PR para a `staging` (`gh pr create --base staging`). O merge publica no ambiente de staging (D-31, SPEC-013).
+2. **Docs e specs vão direto na `staging`, sem PR**, nesta fase de desenvolvimento — commit e push após a mudança aprovada. Commits sempre em Conventional Commits. A `main` é da produção e só recebe a `staging`. Enquanto a `staging` não existir (SPEC-013, 13B), a `main` faz esse papel.
 3. **Autoria é sempre do Matheus.** Commits usam a identidade git configurada localmente — nunca alterar `user.name`/`user.email` nem passar `--author`.
 4. **O Claude nunca aparece como autor ou coautor.** Nada de `Co-Authored-By`, "Generated with Claude Code" ou qualquer menção de autoria do Claude em mensagens de commit ou descrições de PR.
 
