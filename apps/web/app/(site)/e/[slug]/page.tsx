@@ -8,6 +8,7 @@ import {
   ItemTitle,
 } from "@access/ui/components/item";
 import { Status } from "@access/ui/components/status";
+import { cn } from "@access/ui/lib/utils";
 import { Calendar, ChevronRight, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
   const title = `${event.name} · Access`;
   const description = `${formatEventStart(event.startsAt)} · ${event.venueName ?? event.address ?? ""}`;
-  // The cover is the shared link's image (SPEC-016 S13, S21); the poster keeps the brand art until 15D.
+  // The cover is also the shared link's image (SPEC-016 S13).
   return {
     title,
     description,
@@ -54,7 +55,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-/** Figma: Página do evento (138:322 mobile, 140:931 desktop) and its closed-sales states. */
+/**
+ * Figma: Página do evento (138:322 mobile, 140:931 desktop) and its closed-sales states; with the
+ * event's cover, 600:3351 and 387:4114 (SPEC-015 E7).
+ */
 export default async function EventPage({ params, searchParams }: PageProps) {
   const event = await getPublicEvent((await params).slug);
   const aviso = (await searchParams)?.aviso;
@@ -62,6 +66,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
     notFound();
   }
   const sale = saleState(event, new Date());
+  const hasCover = event.coverUrl !== null;
 
   return (
     <Providers>
@@ -70,8 +75,15 @@ export default async function EventPage({ params, searchParams }: PageProps) {
       <div className="md:px-4">
         <main className="mx-auto w-full max-w-page-content pb-10 md:flex md:items-start md:gap-16 md:pt-8">
           <div className="min-w-0 flex-1">
-            <EventCover className="-mt-top-bar md:mt-0" />
-            <div className="relative -mt-12 flex flex-col gap-6 md:mt-10 md:gap-8">
+            {/* On the phone the brand's art goes behind the top bar and under the title; the cover
+                is a card between them. */}
+            <EventCover src={event.coverUrl} className={cn(!hasCover && "-mt-top-bar md:mt-0")} />
+            <div
+              className={cn(
+                "relative flex flex-col gap-6 md:mt-10 md:gap-8",
+                hasCover ? "mt-6" : "-mt-12",
+              )}
+            >
               <header className="flex flex-col items-start gap-2 px-4 md:px-0">
                 {event.status === "cancelled" ? (
                   <>

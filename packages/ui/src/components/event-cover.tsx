@@ -8,9 +8,26 @@ import { cn } from "@access/ui/lib/utils";
  * Figma: Cartaz, the brand's default cover art (SPEC-014 A2), exported from the event page
  * (138:322 and 140:931). Below md it fills the top of the screen behind the top bar and fades into
  * bg/canvas (Esmaecimento do cartaz: bg/canvas up to glass/clear over the bottom 240 of 380);
- * from md it is the 740 × 440 poster with radius/xl. Decorative: the page title names the event.
+ * from md it is the 740 × 440 poster with radius/xl.
+ *
+ * With `src`, the event's own cover (600:3351 and 387:4114, SPEC-015 E7), cut in the center: below
+ * md a 16:9 card with radius/xl inside the 16 margin, under the top bar and without the fade; from
+ * md the same poster. Decorative: the page title names the event.
  */
-function EventCover({ className }: { className?: string }) {
+function EventCover({ src, className }: { src?: string | null; className?: string }) {
+  if (src !== undefined && src !== null) {
+    return (
+      <div data-slot="event-cover" aria-hidden className={cn("w-full px-4 md:px-0", className)}>
+        <img
+          src={src}
+          alt=""
+          draggable={false}
+          className="block aspect-video w-full rounded-xl object-cover md:aspect-37/22"
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       data-slot="event-cover"
