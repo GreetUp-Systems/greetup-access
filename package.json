@@ -14,9 +14,11 @@
   },
   "scripts": {
     "env:init": "node scripts/init-env.mjs",
+    "env:hosted": "pnpm --silent --filter @access/config build && node scripts/hosted-env.mjs",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "test": "turbo run test",
+    "test:scripts": "pnpm --silent --filter @access/config build && node --test \"scripts/*.test.mjs\"",
     "test:integration": "turbo run test:integration --concurrency=1",
     "lint": "turbo run lint",
     "format": "prettier --write \"{apps,packages}/*/{src,test,app,e2e,scripts,tokens}/**/*.{ts,tsx,mjs,css}\" \"{apps,packages}/*/*.{ts,mjs}\"",
