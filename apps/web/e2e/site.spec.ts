@@ -144,7 +144,7 @@ test.describe("event page header", () => {
     await page.goto("/e/festival-de-inverno");
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
-      "https://covers.example.com/events/festival-de-inverno.jpg",
+      /\/covers\/inverno\.svg$/,
     );
 
     await page.goto("/e/festival-cancelado");

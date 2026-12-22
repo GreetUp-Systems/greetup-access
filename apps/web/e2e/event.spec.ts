@@ -28,6 +28,44 @@ test("shows the event and the cheapest available price", async ({ page }) => {
   await expect(page).toHaveTitle("Festival de Inverno · Access");
 });
 
+test("shows the event's cover: a card under the top bar on the phone, the poster on the desktop", async ({
+  page,
+}) => {
+  await page.goto("/e/festival-de-inverno");
+
+  const image = page.locator('[data-slot="event-cover"] img');
+  await expect(image).toHaveAttribute("src", /\/covers\/inverno\.svg$/);
+  await expect
+    .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+    .toBeGreaterThan(0);
+
+  // Figma: 600:3351 (328 × 184.5, 24 above the title) and 387:4114 (740 × 440, 40 above it).
+  const cover = (await image.boundingBox())!;
+  const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  if (isPhone(page)) {
+    const bar = (await page.locator('[data-slot="top-bar"]').boundingBox())!;
+    expect(cover).toMatchObject({ x: 16, y: bar.y + bar.height, width: 328, height: 184.5 });
+    expect(title.y - (cover.y + cover.height)).toBe(24);
+  } else {
+    // The column is 736 wide: the theme's nearest gap to Figma's 60 is 64.
+    expect(cover).toMatchObject({ x: 120, y: 104 });
+    expect(cover.width).toBeCloseTo(736, 0);
+    expect(cover.width / cover.height).toBeCloseTo(740 / 440, 2);
+    expect(title.y - (cover.y + cover.height)).toBe(40);
+  }
+});
+
+test("an event without a cover keeps the brand's art", async ({ page }) => {
+  await page.goto("/e/festival-comecou");
+
+  const image = page.locator('[data-slot="event-cover"] img');
+  await expect(image).not.toHaveAttribute("src", /\/covers\//);
+  // On the phone it fills the top of the screen, behind the top bar.
+  expect(await image.boundingBox()).toMatchObject(
+    isPhone(page) ? { x: 0, y: 0, width: 360, height: 380 } : { x: 120, y: 104 },
+  );
+});
+
 test("chooses a ticket type and a quantity up to what is available", async ({ page }) => {
   await page.goto("/e/festival-de-inverno");
   await openChoice(page);

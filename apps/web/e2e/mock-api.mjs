@@ -21,9 +21,6 @@ const base = {
   coverUrl: null,
 };
 
-// The example event has a cover: the shared link's image (SPEC-016 S13).
-const exampleCoverUrl = "https://covers.example.com/events/festival-de-inverno.jpg";
-
 const startsAt = new Date(Date.now() + 30 * day).toISOString();
 
 // Checkout scenarios, one per ticket type of "Festival de Cenários": what creating the order, and
@@ -57,7 +54,8 @@ function event(slug) {
       return {
         ...base,
         ...upcoming,
-        coverUrl: exampleCoverUrl,
+        // The poster and the shared link's image (SPEC-015 E7, SPEC-016 S13).
+        coverUrl: coverUrl("inverno"),
         slug,
         status: "published",
         ticketTypes: [
