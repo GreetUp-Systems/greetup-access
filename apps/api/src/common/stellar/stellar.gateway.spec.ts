@@ -70,6 +70,8 @@ describe("StellarHorizonGateway", () => {
         .map((operation) => (operation.line as Asset).getCode()),
     ).toEqual(["USDB", "USDC"]);
     expect(transaction.source).toBe(sponsor.publicKey());
+    // A ceiling per operation, so a full ledger does not leave the activation behind.
+    expect(transaction.fee).toBe("500000");
   });
 
   it("omits account creation and adds only the missing trustline for an existing account", () => {

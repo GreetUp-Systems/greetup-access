@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { Spec } from "@stellar/stellar-sdk/contract";
 
-import { uuidToBytes } from "./ticket-contract.gateway";
+import { SorobanTicketContractGateway, uuidToBytes } from "./ticket-contract.gateway";
 
 const repositoryRoot = join(__dirname, "..", "..", "..", "..");
 const contractsDir = join(repositoryRoot, "packages", "contracts");
@@ -38,6 +38,21 @@ describe("TicketContract gateway", () => {
       Buffer.from("00112233445566778899aabbccddeeff", "hex"),
     );
     expect(() => uuidToBytes("not-a-uuid")).toThrow("invalid_uuid");
+  });
+
+  it("offers more than the minimum fee, so a full ledger does not leave the ticket behind", async () => {
+    const gateway = new SorobanTicketContractGateway({
+      contractId: `C${"A".repeat(55)}`,
+      rpcUrl: "https://soroban-testnet.stellar.org",
+      networkPassphrase: "Test SDF Network ; September 2015",
+      signerSecretKey: "",
+    });
+    const event = jest.fn().mockResolvedValue({ isReadCall: true, result: null });
+    (gateway as unknown as { client: Promise<unknown> }).client = Promise.resolve({ event });
+
+    await gateway.event("00112233-4455-6677-8899-aabbccddeeff");
+
+    expect(event).toHaveBeenCalledWith(expect.anything(), { fee: "100000" });
   });
 
   it("calls the functions exactly as the versioned bindings describe them", () => {
