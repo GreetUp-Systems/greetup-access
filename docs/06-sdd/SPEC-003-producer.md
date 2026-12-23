@@ -3,7 +3,8 @@
 > **Status:** gates 3A/3B e implementação automatizada de 3C (v1.4) validados localmente; smokes
 > reais BlindPay e Stellar/Privy/BlindPay pendentes
 >
-> **Versão:** 1.10 (teto de taxa na Stellar e releitura do usuário da Privy no primeiro acesso,
+> **Versão:** 1.11 (dono e finalidade da wallet, exigidos no Pix desde 25/12/2026, e o motivo da
+> recusa da BlindPay no log); 1.10 (teto de taxa na Stellar e releitura do usuário da Privy no primeiro acesso,
 > achados na validação real de 23/12/2026); 1.9 (eventos do customer fora de ordem: só grava a versão mais nova, pelo `updated_at`
 > da BlindPay); 1.8 (o IP sai do cadastro, a tentativa pendurada é confirmada pelo webhook, `failed`
 > só em erro definitivo e arquivos até 3 MB, decisões da SPEC-015 15C); 1.7 (envio de verificação
@@ -488,6 +489,13 @@ Regras:
 - `externalCustomerId` começa com `re_` e wallet externa com `bw_`;
 - network é obrigatoriamente `stellar_testnet` nesta SPEC;
 - wallet externa usa `is_account_abstraction: true` conforme o fluxo da BlindPay para Stellar;
+- wallet externa declara dono e finalidade (v1.11): `owner_type: "self_custody"`,
+  `payin_purpose: "other_services"` e `payout_purpose: "transfer_between_own_accounts"`. Pelas regras
+  do Banco Central, desde 25/12/2026 a BlindPay recusa a cotação do Pix para uma wallet sem essa
+  declaração ([regra](https://blindpay.com/docs/kb/brazil-wallet-travel-rule)). **Antes da
+  produção:** confirmar com a BlindPay os três valores, por ser uma declaração regulatória;
+- resposta de erro da BlindPay vai para o log com o motivo e os campos que ela aponta (v1.11), sem os
+  valores enviados. Sem `code`, o código da falha é o `message`, quando ele é um código;
 - API key, dados pessoais, documentos, URLs privadas e respostas de RFI nunca aparecem em logs.
 
 ## 10. Fluxo Stellar e Privy — gate 3C development
