@@ -7,29 +7,37 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@access/ui/compone
 import { NativeSelect, NativeSelectOption } from "@access/ui/components/native-select";
 import { LoaderCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 
 import { brazilianUfs, lookupCep } from "../../../_lib/producer/cep";
 import { digitsOnly, maskCep, maskCpf, maskDate, maskPhone } from "../../../_lib/producer/masks";
 import {
   addressComplete,
+  DATA_PASSOS,
   type FieldProblem,
   fieldMessage,
+  fieldMessages,
   personalProblem,
   personalProblems,
   type PersonalFields,
   phoneProblem,
 } from "../../../_lib/producer/receiving-data";
 import { receivingRoot, receivingSteps, stepHref } from "../../../_lib/producer/receiving-flow";
+import {
+  annualRevenueOptions,
+  fundsSourceOptions,
+  monthlyVolumeOptions,
+  occupationOptions,
+  wealthSourceOptions,
+} from "../../../_lib/producer/receiving-options";
 import { tosIdFrom } from "../../../_lib/producer/terms";
 import { useProducer } from "../ProducerContext";
 import { StepCard, StepPage } from "./ReceivingFrame";
 import { useReceiving } from "./ReceivingProvider";
 import { ReceivingAccountNotice } from "./ReceivingResult";
+import { SelectField } from "./SelectField";
 import { TextField } from "./TextField";
 import { useStepRoute } from "./useStepRoute";
-
-const PASSOS = 3;
 
 type PersonalErrors = Partial<Record<keyof PersonalFields, FieldProblem>>;
 
@@ -97,7 +105,7 @@ function WhoPasso({ onContinue }: { onContinue: () => void }) {
 
   return (
     <StepCard
-      eyebrow={`Seus dados · 1 de ${PASSOS}`}
+      eyebrow={`Seus dados · 1 de ${DATA_PASSOS}`}
       title="Quem é você"
       description="Use os dados do seu documento. Eles vão direto para a verificação da BlindPay; o Access não guarda uma cópia."
       descriptionOnPhone={notice === null}
@@ -186,7 +194,7 @@ function PhonePasso({ onContinue, onBack }: { onContinue: () => void; onBack: ()
 
   return (
     <StepCard
-      eyebrow={`Seus dados · 2 de ${PASSOS}`}
+      eyebrow={`Seus dados · 2 de ${DATA_PASSOS}`}
       title="Seu telefone"
       description="A BlindPay usa para falar com você, se precisar."
       onSubmit={submit}
@@ -295,7 +303,7 @@ function AddressPasso({ onContinue, onBack }: { onContinue: () => void; onBack: 
 
   return (
     <StepCard
-      eyebrow={`Seus dados · 3 de ${PASSOS}`}
+      eyebrow={`Seus dados · 3 de ${DATA_PASSOS}`}
       title="Seu endereço"
       description="Digite o CEP e o resto do endereço vem preenchido."
       descriptionOnPhone={flow.cep !== "not_found"}
@@ -407,8 +415,135 @@ function AddressPasso({ onContinue, onBack }: { onContinue: () => void; onBack: 
   );
 }
 
+/** Submits a passo of lists: with an answer missing, its message shows and the first one is focused. */
+function useRequiredLists(onContinue: () => void) {
+  const [checked, setChecked] = useState(false);
+  return {
+    errorOf: (value: string): string | null =>
+      checked && value === "" ? fieldMessages.required : null,
+    submit: (lists: ReadonlyArray<{ value: string; ref: RefObject<HTMLSelectElement | null> }>) => {
+      setChecked(true);
+      const missing = lists.find((list) => list.value === "");
+      if (missing === undefined) {
+        onContinue();
+      } else {
+        missing.ref.current?.focus();
+      }
+    },
+  };
+}
+
+const continueAction = (
+  <Button type="submit" variant="inverse" size="l" className="w-full md:w-auto">
+    Continuar
+  </Button>
+);
+
+/** Seus dados · 4 Ocupação e renda (604:12540, 604:12613), asked of every Brazilian (R12). */
+function WorkPasso({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
+  const flow = useReceiving();
+  const { occupation, annualRevenue } = flow.form.profile;
+  const lists = useRequiredLists(onContinue);
+  const occupationRef = useRef<HTMLSelectElement>(null);
+  const revenueRef = useRef<HTMLSelectElement>(null);
+  return (
+    <StepCard
+      eyebrow={`Seus dados · 4 de ${DATA_PASSOS}`}
+      title="Ocupação e renda"
+      description="As regras do Banco Central pedem isso de quem recebe pela BlindPay."
+      onSubmit={() =>
+        lists.submit([
+          { value: occupation, ref: occupationRef },
+          { value: annualRevenue, ref: revenueRef },
+        ])
+      }
+      onBack={onBack}
+      action={continueAction}
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <SelectField
+          ref={occupationRef}
+          id="data-occupation"
+          label="Ocupação"
+          options={occupationOptions}
+          value={occupation}
+          error={lists.errorOf(occupation)}
+          onChange={(value) => flow.setProfile({ occupation: value })}
+        />
+        <SelectField
+          ref={revenueRef}
+          id="data-annual-revenue"
+          label="Renda por ano"
+          options={annualRevenueOptions}
+          value={annualRevenue}
+          error={lists.errorOf(annualRevenue)}
+          help="Em dólares. Um valor aproximado serve."
+          onChange={(value) => flow.setProfile({ annualRevenue: value })}
+        />
+      </div>
+    </StepCard>
+  );
+}
+
+/** Seus dados · 5 O dinheiro da conta (604:12797, 604:12879), with the monthly limit (R15). */
+function MoneyPasso({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
+  const flow = useReceiving();
+  const { monthlyVolume, fundsSource, wealthSource } = flow.form.profile;
+  const lists = useRequiredLists(onContinue);
+  const volumeRef = useRef<HTMLSelectElement>(null);
+  const fundsRef = useRef<HTMLSelectElement>(null);
+  const wealthRef = useRef<HTMLSelectElement>(null);
+  return (
+    <StepCard
+      eyebrow={`Seus dados · 5 de ${DATA_PASSOS}`}
+      title="O dinheiro da conta"
+      description="Para a BlindPay saber o que esperar da sua conta."
+      onSubmit={() =>
+        lists.submit([
+          { value: monthlyVolume, ref: volumeRef },
+          { value: fundsSource, ref: fundsRef },
+          { value: wealthSource, ref: wealthRef },
+        ])
+      }
+      onBack={onBack}
+      action={continueAction}
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <SelectField
+          ref={volumeRef}
+          id="data-monthly-volume"
+          label="Quanto você espera receber por mês"
+          options={monthlyVolumeOptions}
+          value={monthlyVolume}
+          error={lists.errorOf(monthlyVolume)}
+          help="Pessoa física recebe até US$ 10 mil por mês."
+          onChange={(value) => flow.setProfile({ monthlyVolume: value })}
+        />
+        <SelectField
+          ref={fundsRef}
+          id="data-funds-source"
+          label="De onde vem o dinheiro"
+          options={fundsSourceOptions}
+          value={fundsSource}
+          error={lists.errorOf(fundsSource)}
+          onChange={(value) => flow.setProfile({ fundsSource: value })}
+        />
+        <SelectField
+          ref={wealthRef}
+          id="data-wealth-source"
+          label="Como você formou seu patrimônio"
+          options={wealthSourceOptions}
+          value={wealthSource}
+          error={lists.errorOf(wealthSource)}
+          onChange={(value) => flow.setProfile({ wealthSource: value })}
+        />
+      </div>
+    </StepCard>
+  );
+}
+
 /**
- * Figma: Seus dados in three passos (SPEC-015 R10, §6), at `/producer/receiving/data?passo=N`:
+ * Figma: Seus dados in five passos (SPEC-015 R10, R12, §6), at `/producer/receiving/data?passo=N`:
  * each Continuar is a new history entry, so the back of the browser and of the phone goes back a
  * passo with what was typed. BlindPay's terms come back here with `tos_id`, kept for the
  * submission and taken out of the address; without it, back to the terms (Sem aceite).
@@ -448,7 +583,7 @@ export function DataScreen({ atRoot = false }: { atRoot?: boolean }) {
     flow.back(route.href, passo > 1 ? stepHref("data", passo - 1) : receivingRoot);
   const next = (): void => {
     flow.confirmData(passo);
-    flow.go(passo < PASSOS ? stepHref("data", passo + 1) : stepHref("documents"));
+    flow.go(passo < DATA_PASSOS ? stepHref("data", passo + 1) : stepHref("documents"));
   };
 
   return (
@@ -456,7 +591,7 @@ export function DataScreen({ atRoot = false }: { atRoot?: boolean }) {
       step="data"
       items={receivingSteps(producer, flow.progress, {
         shown: "data",
-        detail: `${passo} de ${PASSOS}`,
+        detail: `${passo} de ${DATA_PASSOS}`,
         retry: flow.stage.retry,
         accountStopped: account.stopped,
       })}
@@ -466,6 +601,8 @@ export function DataScreen({ atRoot = false }: { atRoot?: boolean }) {
       {passo === 1 ? <WhoPasso onContinue={next} /> : null}
       {passo === 2 ? <PhonePasso onContinue={next} onBack={back} /> : null}
       {passo === 3 ? <AddressPasso onContinue={next} onBack={back} /> : null}
+      {passo === 4 ? <WorkPasso onContinue={next} onBack={back} /> : null}
+      {passo === 5 ? <MoneyPasso onContinue={next} onBack={back} /> : null}
     </StepPage>
   );
 }

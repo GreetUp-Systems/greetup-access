@@ -32,7 +32,7 @@ const summaries: Record<ReceivingStep, { title: string; description: string; ret
   },
   documents: {
     title: "Documentos",
-    description: "Envie a foto do seu documento e uma selfie.",
+    description: "Envie seu documento, uma selfie e o comprovante de endereço.",
   },
 };
 

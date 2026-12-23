@@ -342,6 +342,9 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   navegador quando passam de 3 MB (R5); a selfie só aceita foto (R8). No celular, "Escolher" abre a
   câmera ou a galeria. "Enviar para verificação", na conferência, chama `POST .../customer`
   (`type: "individual"`, `kycType: "standard"`).
+- **Conferência no celular (15E):** com quatro arquivos e um aviso de envio que não foi, a frase de
+  confirmação cede o lugar, para a tela caber sem rolar (R10); o produtor já a confirmou no envio que
+  falhou. No desktop ela continua.
 - **Listas da 15E** (o texto da tela e o valor enviado):
 
 | Campo                                                        | Opções                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -582,7 +585,7 @@ ticketTypeName, quantity, subtotalCents, confirmedAt }`, `limit` de 1 a 20 (padr
   `proofOfAddressDocType` e `proofOfAddressDocFile`. Cada lista aceita só os valores da tabela do §6;
   o resto recebe `400 invalid_onboarding_input`. Nada disso é gravado nem logado, como os demais dados.
 - **`GET /api/producers/onboarding/customer`:** o `draft` ganha os mesmos campos, menos o arquivo,
-  para a nova tentativa (R2). Valor fora das listas volta como `null`.
+  a nacionalidade e a finalidade, para a nova tentativa (R2). Valor fora das listas volta como `null`.
 - **`type: "business"`** segue como está e sem tela: também perdeu a validade com as novas
   exigências, e é refeito na SPEC do cadastro de empresa.
 

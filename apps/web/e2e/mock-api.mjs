@@ -827,6 +827,13 @@ const rejectedAttempt = {
     country: "BR",
     idDocCountry: "BR",
     idDocType: "ID_CARD",
+    idDocNumber: "12.345.678-9",
+    occupation: "Business owner or self-employed",
+    estimatedAnnualRevenue: "0_99999",
+    expectedMonthlyVolume: "1k_5k",
+    sourceOfFundsDocType: "business_income",
+    sourceOfWealth: "business_dividends_or_profits",
+    proofOfAddressDocType: "UTILITY_BILL",
   },
 };
 
@@ -928,6 +935,20 @@ function uploadFile(raw, key) {
   return [200, { fileUrl: `https://files.blindpay.e2e/${randomUUID()}` }];
 }
 
+// What the API requires of a Brazilian (SPEC-015 15E).
+const brazilianFields = [
+  "idDocNumber",
+  "nationality",
+  "accountPurpose",
+  "occupation",
+  "estimatedAnnualRevenue",
+  "expectedMonthlyVolume",
+  "sourceOfFundsDocType",
+  "sourceOfWealth",
+  "proofOfAddressDocType",
+  "proofOfAddressDocFile",
+];
+
 // POST .../customer: "Enviar para verificação". The scenario chooses the outcome; "...-failure"
 // fails once and takes the repeat only with the same Idempotency-Key.
 function createCustomer(scenario, body, key) {
@@ -936,6 +957,9 @@ function createCustomer(scenario, body, key) {
     return [400, { code: "invalid_idempotency_key", message: "" }];
   }
   if (body?.type !== "individual" || body?.kycType !== "standard" || !body?.tosId) {
+    return [400, { code: "invalid_onboarding_input", message: "" }];
+  }
+  if (brazilianFields.some((field) => !body[field])) {
     return [400, { code: "invalid_onboarding_input", message: "" }];
   }
   state.customerKeys.push(key);

@@ -90,7 +90,22 @@ async function fillWho(page: Page): Promise<void> {
   await field(page, "Data de nascimento").fill("15031990");
 }
 
-/** The three passos of Seus dados, with the CEP found, up to Documentos. */
+/** Ocupação e renda and O dinheiro da conta, the last passos of Seus dados. */
+async function fillProfile(page: Page): Promise<void> {
+  await expect(visible(page, "Ocupação e renda")).toBeVisible();
+  await field(page, "Ocupação").selectOption({ label: "Negócio próprio ou autônomo" });
+  await field(page, "Renda por ano").selectOption({ label: "Até US$ 100 mil" });
+  await button(page, "Continuar").click();
+  await expect(visible(page, "O dinheiro da conta")).toBeVisible();
+  await field(page, "Quanto você espera receber por mês").selectOption({
+    label: "De US$ 1 mil a US$ 5 mil",
+  });
+  await field(page, "De onde vem o dinheiro").selectOption({ label: "Renda do meu negócio" });
+  await field(page, "Como você formou seu patrimônio").selectOption({ label: "Lucros de empresa" });
+  await button(page, "Continuar").click();
+}
+
+/** The five passos of Seus dados, with the CEP found, up to Documentos. */
 async function fillData(page: Page): Promise<void> {
   await acceptTerms(page);
   await fillWho(page);
@@ -101,25 +116,43 @@ async function fillData(page: Page): Promise<void> {
   await expect(field(page, "Rua")).toHaveValue("Avenida Paulista");
   await field(page, "Número").fill("1200");
   await button(page, "Continuar").click();
+  await fillProfile(page);
   await expect(visible(page, "Qual documento você vai usar?")).toBeVisible();
 }
 
-/** RG front, back and selfie, up to Confira e envie; each file once its passo is on screen. */
+/** The proof of address: what it is and its file. */
+async function sendProof(page: Page): Promise<void> {
+  await expect(visible(page, "Comprovante de endereço")).toBeVisible();
+  await field(page, "Tipo de comprovante").selectOption({
+    label: "Conta de luz, água ou internet",
+  });
+  await chooseFile(page, {
+    name: "conta-de-luz.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF"),
+  });
+  await expect(visible(page, "conta-de-luz.pdf")).toBeVisible();
+  await button(page, "Continuar").click();
+}
+
+/** RG with its number, front, back, selfie and the proof of address, up to Confira e envie; each file once its passo is on screen. */
 async function sendRg(page: Page): Promise<void> {
   await page.getByText("RG", { exact: true }).click();
+  await field(page, "Número do RG").fill("12.345.678-9");
   await button(page, "Continuar").click();
-  await expect(visible(page, "Documentos · 2 de 5")).toBeVisible();
+  await expect(visible(page, "Documentos · 2 de 6")).toBeVisible();
   await chooseFile(page, photo("rg-frente.jpg"));
   await expect(visible(page, "rg-frente.jpg")).toBeVisible();
   await button(page, "Continuar").click();
-  await expect(visible(page, "Documentos · 3 de 5")).toBeVisible();
+  await expect(visible(page, "Documentos · 3 de 6")).toBeVisible();
   await chooseFile(page, photo("rg-verso.jpg"));
   await expect(visible(page, "rg-verso.jpg")).toBeVisible();
   await button(page, "Continuar").click();
-  await expect(visible(page, "Documentos · 4 de 5")).toBeVisible();
+  await expect(visible(page, "Documentos · 4 de 6")).toBeVisible();
   await chooseFile(page, photo("selfie.jpg"));
   await expect(visible(page, "selfie.jpg")).toBeVisible();
   await button(page, "Continuar").click();
+  await sendProof(page);
   await expect(visible(page, "Confira e envie")).toBeVisible();
 }
 
@@ -277,9 +310,30 @@ test.describe("Seus dados", () => {
     await field(page, "Complemento").fill("Apto 42");
     await expectNoScroll(page);
     await button(page, "Continuar").click();
+
+    // The lists come without an answer, and say so when one is missing (R12).
+    await expect(page).toHaveURL(/\/data\?passo=4$/);
+    await button(page, "Continuar").click();
+    await expect(page.getByText("Preencha este campo.").filter({ visible: true })).toHaveCount(2);
+    await expect(field(page, "Ocupação")).toBeFocused();
+    await expectNoScroll(page);
+    await field(page, "Ocupação").selectOption({ label: "Estudante" });
+    await field(page, "Renda por ano").selectOption({ label: "Até US$ 100 mil" });
+    await button(page, "Continuar").click();
+    await expect(page).toHaveURL(/\/data\?passo=5$/);
+    await expect(visible(page, "Pessoa física recebe até US$ 10 mil por mês.")).toBeVisible();
+    await button(page, "Continuar").click();
+    await expect(page.getByText("Preencha este campo.").filter({ visible: true })).toHaveCount(3);
+    await expectNoScroll(page);
+    await page.goBack();
+    await expect(field(page, "Ocupação")).toHaveValue("Student");
+    await fillProfile(page);
     await expect(page).toHaveURL(/\/producer\/receiving\/documents$/);
 
     // The browser's back goes one passo at a time, with everything typed.
+    await page.goBack();
+    await expect(field(page, "De onde vem o dinheiro")).toHaveValue("business_income");
+    await page.goBack();
     await page.goBack();
     await expect(page).toHaveURL(/\/data\?passo=3$/);
     await expect(field(page, "Número")).toHaveValue("1200");
@@ -313,7 +367,7 @@ test.describe("Seus dados", () => {
     await field(page, "Cidade").fill("São Paulo");
     await field(page, "Estado").selectOption("SP");
     await button(page, "Continuar").click();
-    await expect(page).toHaveURL(/\/producer\/receiving\/documents$/);
+    await expect(page).toHaveURL(/\/data\?passo=4$/);
   });
 
   test("a reload without the data in memory starts Seus dados over", async ({ page }) => {
@@ -349,7 +403,7 @@ test.describe("Seus dados", () => {
         .getByRole("link", { name: "Recebimento" })
         .click();
       await expect(page).toHaveURL(/\/producer\/receiving$/);
-      await expect(visible(page, "Seus dados · 1 de 3")).toBeVisible();
+      await expect(visible(page, "Seus dados · 1 de 5")).toBeVisible();
     }
   });
 
@@ -371,10 +425,19 @@ test.describe("Documentos", () => {
     await expect(button(page, "Continuar")).toBeDisabled();
     await expectNoScroll(page);
 
+    // The document asks for its number, and another document asks for its own (R13).
+    await page.getByText("CNH", { exact: true }).click();
+    await expect(button(page, "Continuar")).toBeDisabled();
+    await field(page, "Número de registro da CNH").fill("01234567890");
+    await expect(button(page, "Continuar")).toBeEnabled();
     await page.getByText("RG", { exact: true }).click();
+    await expect(field(page, "Número do RG")).toHaveValue("");
+    await expect(button(page, "Continuar")).toBeDisabled();
+    await field(page, "Número do RG").fill("12.345.678-9");
+    await expectNoScroll(page);
     await button(page, "Continuar").click();
     await expect(page).toHaveURL(/\/documents\?passo=2$/);
-    await expect(visible(page, "Documentos · 2 de 5")).toBeVisible();
+    await expect(visible(page, "Documentos · 2 de 6")).toBeVisible();
 
     // A type outside the list, then BlindPay's refusal: each says what to do.
     await chooseFile(page, {
@@ -398,7 +461,7 @@ test.describe("Documentos", () => {
     await expect(visible(page, "rg-verso.jpg")).toBeVisible();
     await button(page, "Continuar").click();
 
-    await expect(visible(page, "Documentos · 4 de 5")).toBeVisible();
+    await expect(visible(page, "Documentos · 4 de 6")).toBeVisible();
     await chooseFile(page, {
       name: "selfie.pdf",
       mimeType: "application/pdf",
@@ -409,9 +472,18 @@ test.describe("Documentos", () => {
     await expect(visible(page, "selfie.jpg")).toBeVisible();
     await button(page, "Continuar").click();
 
+    // The file alone is not enough: the proof says what it is.
     await expect(page).toHaveURL(/\/documents\?passo=5$/);
+    await chooseFile(page, photo("conta.jpg"));
+    await expect(visible(page, "conta.jpg")).toBeVisible();
+    await expect(button(page, "Continuar")).toBeDisabled();
+    await expectNoScroll(page);
+    await sendProof(page);
+
+    await expect(page).toHaveURL(/\/documents\?passo=6$/);
     await expect(visible(page, "Confira e envie")).toBeVisible();
-    for (const name of ["rg-frente.jpg", "rg-verso.jpg", "selfie.jpg"]) {
+    await expect(visible(page, /tem nacionalidade brasileira/)).toBeVisible();
+    for (const name of ["rg-frente.jpg", "rg-verso.jpg", "selfie.jpg", "conta-de-luz.pdf"]) {
       await expect(visible(page, name)).toBeVisible();
     }
     await expectNoScroll(page);
@@ -423,22 +495,25 @@ test.describe("Documentos", () => {
     await fillData(page);
 
     await page.getByText("Passaporte brasileiro").click();
+    await field(page, "Número do passaporte").fill("FX123456");
     await button(page, "Continuar").click();
-    await expect(visible(page, "Documentos · 2 de 4")).toBeVisible();
+    await expect(visible(page, "Documentos · 2 de 5")).toBeVisible();
     await expect(visible(page, "Página com a foto").first()).toBeVisible();
     await chooseFile(page, photo("passaporte.jpg"));
     await expect(visible(page, "passaporte.jpg")).toBeVisible();
     await button(page, "Continuar").click();
 
-    await expect(visible(page, "Documentos · 3 de 4")).toBeVisible();
+    await expect(visible(page, "Documentos · 3 de 5")).toBeVisible();
     await chooseFile(page, photo("selfie.jpg"));
     await expect(visible(page, "selfie.jpg")).toBeVisible();
     await button(page, "Continuar").click();
 
-    await expect(page).toHaveURL(/\/documents\?passo=4$/);
-    await expect(visible(page, "Documentos · 4 de 4")).toBeVisible();
+    await sendProof(page);
+
+    await expect(page).toHaveURL(/\/documents\?passo=5$/);
+    await expect(visible(page, "Documentos · 5 de 5")).toBeVisible();
     await expect(visible(page, "Verso do RG")).toBeHidden();
-    await expect(page.locator('[data-slot="file-field"]').filter({ visible: true })).toHaveCount(2);
+    await expect(page.locator('[data-slot="file-field"]').filter({ visible: true })).toHaveCount(3);
   });
 });
 
@@ -451,7 +526,7 @@ test.describe("Enviar para verificação", () => {
     await button(page, "Enviar para verificação").click();
 
     await expect(visible(page, "Seu envio anterior ainda está em processamento")).toBeVisible();
-    await expect(page).toHaveURL(/\/documents\?passo=5$/);
+    await expect(page).toHaveURL(/\/documents\?passo=6$/);
     await expectNoScroll(page);
   });
 
@@ -476,7 +551,7 @@ test.describe("Enviar para verificação", () => {
     await sendRg(page);
     await button(page, "Enviar para verificação").click();
 
-    await expect(visible(page, "Não deu para enviar para verificação")).toBeVisible();
+    await expect(visible(page, "Não deu para enviar")).toBeVisible();
     await expectNoScroll(page);
     // The simulated API takes the repeat only with the first Idempotency-Key.
     await button(page, "Tentar de novo").click();

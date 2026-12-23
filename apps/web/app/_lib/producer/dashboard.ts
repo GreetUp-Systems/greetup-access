@@ -132,7 +132,7 @@ export function setupSteps(
         key: "documents",
         title: "Documentos",
         state: "pending",
-        detail: "Documento com foto e selfie",
+        detail: "Documento, selfie e comprovante",
       };
   return [account, terms, data, documents, verificationStep(producer, rfiDeadline)];
 }

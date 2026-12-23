@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 
 import { describeRefusal, refusalCode } from "./blindpay-refusal";
 import {
+  annualRevenues,
   BlindPayAmountOutOfRangeError,
   type BlindPayCreatedCustomer,
   type BlindPayBlockchainWallet,
@@ -21,6 +22,11 @@ import {
   type BlindPayRfiAnswers,
   type BlindPayTermsSession,
   type BlindPayUploadedDocument,
+  fundsSources,
+  monthlyVolumes,
+  occupations,
+  proofOfAddressTypes,
+  wealthSources,
 } from "./blindpay.types";
 
 interface BlindPayHttpGatewayOptions {
@@ -502,7 +508,23 @@ export class BlindPayHttpGateway implements BlindPayGateway {
         idDocType === "PASSPORT" || idDocType === "ID_CARD" || idDocType === "DRIVERS"
           ? idDocType
           : null,
+      idDocNumber: text("id_doc_number"),
+      occupation: this.listed(data, "occupation", occupations),
+      estimatedAnnualRevenue: this.listed(data, "estimated_annual_revenue", annualRevenues),
+      expectedMonthlyVolume: this.listed(data, "expected_monthly_volume", monthlyVolumes),
+      sourceOfFundsDocType: this.listed(data, "source_of_funds_doc_type", fundsSources),
+      sourceOfWealth: this.listed(data, "source_of_wealth", wealthSources),
+      proofOfAddressDocType: this.listed(data, "proof_of_address_doc_type", proofOfAddressTypes),
     };
+  }
+
+  /** A field whose value is one of the answers the form offers; anything else is asked again. */
+  private listed<T extends string>(
+    data: Record<string, unknown>,
+    key: string,
+    options: readonly T[],
+  ): T | null {
+    return options.find((option) => option === data[key]) ?? null;
   }
 
   private parseHttpsUrl(value: string, operation: string): URL {

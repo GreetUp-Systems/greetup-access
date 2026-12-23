@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+import {
+  annualRevenues,
+  fundsSources,
+  monthlyVolumes,
+  occupations,
+  proofOfAddressTypes,
+  wealthSources,
+} from "../common/blindpay/blindpay.types";
+
 const shortText = z.string().trim().min(1).max(200);
 const longText = z.string().trim().min(1).max(2_000);
 const country = z
@@ -12,13 +21,7 @@ const httpsUrl = z
   .refine((value) => new URL(value).protocol === "https:");
 const isoDate = z.string().datetime({ offset: true });
 const idDocumentType = z.enum(["PASSPORT", "ID_CARD", "DRIVERS"]);
-const proofOfAddressType = z.enum([
-  "UTILITY_BILL",
-  "BANK_STATEMENT",
-  "RENTAL_AGREEMENT",
-  "TAX_DOCUMENT",
-  "GOVERNMENT_CORRESPONDENCE",
-]);
+const proofOfAddressType = z.enum(proofOfAddressTypes);
 
 const addressSchema = {
   taxId: shortText,
@@ -71,6 +74,18 @@ const individualCustomerSchema = z
     idDocFrontFile: httpsUrl,
     idDocBackFile: httpsUrl.optional(),
     selfieFile: httpsUrl,
+    // What BlindPay asks of a Brazilian since 18/12/2026 (SPEC-015 15E). The nationality and the
+    // purpose have one value: the producer confirms them when sending (R14).
+    idDocNumber: z.string().trim().min(1).max(64),
+    nationality: z.literal("BR"),
+    occupation: z.enum(occupations),
+    estimatedAnnualRevenue: z.enum(annualRevenues),
+    expectedMonthlyVolume: z.enum(monthlyVolumes),
+    accountPurpose: z.literal("receive_payments_for_goods_and_services"),
+    sourceOfFundsDocType: z.enum(fundsSources),
+    sourceOfWealth: z.enum(wealthSources),
+    proofOfAddressDocType: proofOfAddressType,
+    proofOfAddressDocFile: httpsUrl,
   })
   .strict();
 

@@ -16,6 +16,7 @@ import {
   createCustomer,
   getCustomerAttempt,
   type IdDocumentType,
+  type ProofOfAddressType,
   uploadOnboardingFile,
 } from "../../../_lib/api/onboarding";
 import type { KycStatus } from "../../../_lib/api/producer";
@@ -30,6 +31,7 @@ import {
   emptyForm,
   formFromDraft,
   type PersonalFields,
+  type ProfileFields,
   type ReceivingForm,
   type SentFile,
 } from "../../../_lib/producer/receiving-data";
@@ -66,6 +68,7 @@ const emptyRows: Record<DocumentSlot, FileRow> = {
   front: emptyRow,
   back: emptyRow,
   selfie: emptyRow,
+  proof: emptyRow,
 };
 
 /** The previous attempt's data for a new one (R2): not asked, on its way, filled, or unavailable. */
@@ -88,6 +91,7 @@ interface ReceivingContextValue {
   setPersonal: (field: keyof PersonalFields, value: string) => void;
   setPhone: (value: string) => void;
   setAddress: (fields: Partial<AddressFields>) => void;
+  setProfile: (fields: Partial<ProfileFields>) => void;
   /** Fills the address from ViaCEP: the street when it has one, the city and the UF. */
   fillAddress: (address: CepAddress) => void;
   /** The street, number, city and UF are on the screen (after the CEP, or from the draft). */
@@ -97,7 +101,10 @@ interface ReceivingContextValue {
   setCep: (state: CepState) => void;
   draft: DraftState;
   documentType: IdDocumentType | null;
+  /** Another document starts over: its number and its sides are asked again. */
   chooseDocument: (type: IdDocumentType) => void;
+  setDocumentNumber: (value: string) => void;
+  setProofType: (type: ProofOfAddressType) => void;
   rows: Record<DocumentSlot, FileRow>;
   /** Checks the file chosen for a row and sends it to BlindPay through the API. */
   chooseFile: (slot: DocumentSlot, file: File) => void;
@@ -166,7 +173,7 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
   const submissionKey = useRef<RequestKey | null>(null);
   const fileKeys = useRef<Partial<Record<DocumentSlot, RequestKey>>>({});
   // A newer choice for a row (or another document) makes an older upload's answer stale.
-  const rowRuns = useRef<Record<DocumentSlot, number>>({ front: 0, back: 0, selfie: 0 });
+  const rowRuns = useRef<Record<DocumentSlot, number>>({ front: 0, back: 0, selfie: 0, proof: 0 });
   // The addresses reached going forward in the flow, for "Voltar" to step back in history.
   const reachedForward = useRef(new Set<string>());
 
@@ -217,10 +224,12 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       // data comes back filled, but the new attempt still goes through each passo (R2).
       dataDone: Math.min(dataPassosDone(form), dataConfirmed),
       documentType,
+      documentNumbered: form.documentNumber.trim() !== "",
       sent: {
         front: files.front !== undefined,
         back: files.back !== undefined,
         selfie: files.selfie !== undefined,
+        proof: files.proof !== undefined && form.proofType !== "",
       },
     }),
     [termsAccepted, form, dataConfirmed, documentType, files],
@@ -238,6 +247,15 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
   }, []);
   const setAddress = useCallback((fields: Partial<AddressFields>) => {
     setForm((current) => ({ ...current, address: { ...current.address, ...fields } }));
+  }, []);
+  const setProfile = useCallback((fields: Partial<ProfileFields>) => {
+    setForm((current) => ({ ...current, profile: { ...current.profile, ...fields } }));
+  }, []);
+  const setDocumentNumber = useCallback((documentNumber: string) => {
+    setForm((current) => ({ ...current, documentNumber }));
+  }, []);
+  const setProofType = useCallback((proofType: ProofOfAddressType) => {
+    setForm((current) => ({ ...current, proofType }));
   }, []);
   const fillAddress = useCallback((found: CepAddress) => {
     setForm((current) => ({
@@ -258,10 +276,17 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
         return;
       }
       setDocumentType(type);
-      // The sides belong to the document: another one asks for them again; the selfie stays.
+      // The number and the sides belong to the document: another one asks for them again; the selfie
+      // and the proof of address stay.
+      setForm((current) => ({ ...current, documentNumber: "" }));
       rowRuns.current.front += 1;
       rowRuns.current.back += 1;
-      setFiles((current) => (current.selfie === undefined ? {} : { selfie: current.selfie }));
+      setFiles((current) => {
+        const next = { ...current };
+        delete next.front;
+        delete next.back;
+        return next;
+      });
       setRows((current) => ({ ...current, front: emptyRow, back: emptyRow }));
     },
     [documentType],
@@ -395,6 +420,7 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       setPersonal,
       setPhone,
       setAddress,
+      setProfile,
       fillAddress,
       addressOpen,
       openAddress,
@@ -403,6 +429,8 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       draft,
       documentType,
       chooseDocument,
+      setDocumentNumber,
+      setProofType,
       rows,
       chooseFile,
       termsNotAccepted,
@@ -423,6 +451,7 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       setPersonal,
       setPhone,
       setAddress,
+      setProfile,
       fillAddress,
       addressOpen,
       openAddress,
@@ -430,6 +459,8 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       draft,
       documentType,
       chooseDocument,
+      setDocumentNumber,
+      setProofType,
       rows,
       chooseFile,
       termsNotAccepted,

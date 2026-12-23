@@ -73,7 +73,8 @@ os estados passam para o grupo. A busca das listas usa S com `size/search-field`
 | Estado = Erro                                       |                                     | `aria-invalid` no `NativeSelect` + `<FieldError>`                      |
 | Estado = Desabilitado                               |                                     | `disabled` no `Field` e no `NativeSelect`                              |
 
-A lista nativa do navegador (SPEC-015 R8) com o visual do Campo de texto: Estado, em Seus dados, e
+A lista nativa do navegador (SPEC-015 R8) com o visual do Campo de texto: Estado, em Seus dados; as
+listas da 15E (`604:12540`, `604:12797`, `604:13349`), por `<SelectField>`, do Recebimento; e
 os campos com `items` do pedido de informações. A seta é o `chevron-down` em `icon/secondary`, 16 no
 S e 20 no M e no L, e o texto para antes dela. O `className` vai para o invólucro (a largura do
 campo); o resto vai para o `<select>`.

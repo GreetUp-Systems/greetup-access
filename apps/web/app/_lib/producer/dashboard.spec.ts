@@ -90,7 +90,7 @@ describe("setupSteps", () => {
       "in_progress:Preparando…",
       "current:Agora",
       "pending:Nome, CPF e endereço",
-      "pending:Documento com foto e selfie",
+      "pending:Documento, selfie e comprovante",
       "pending:Depois do envio",
     ]);
   });
@@ -100,7 +100,7 @@ describe("setupSteps", () => {
       "done:Pronta",
       "done:Aceitos",
       "current:Nome, CPF e endereço",
-      "pending:Documento com foto e selfie",
+      "pending:Documento, selfie e comprovante",
       "pending:Depois do envio",
     ]);
   });

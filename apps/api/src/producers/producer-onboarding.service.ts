@@ -354,6 +354,14 @@ export class ProducerOnboardingService {
         id_doc_front_file: input.idDocFrontFile,
         ...(input.idDocBackFile === undefined ? {} : { id_doc_back_file: input.idDocBackFile }),
         selfie_file: input.selfieFile,
+        id_doc_number: input.idDocNumber,
+        nationality: input.nationality,
+        occupation: input.occupation,
+        estimated_annual_revenue: input.estimatedAnnualRevenue,
+        expected_monthly_volume: input.expectedMonthlyVolume,
+        account_purpose: input.accountPurpose,
+        source_of_funds_doc_type: input.sourceOfFundsDocType,
+        source_of_wealth: input.sourceOfWealth,
       };
     }
 

@@ -33,12 +33,22 @@ const form: ReceivingForm = {
     city: "São Paulo",
     uf: "SP",
   },
+  profile: {
+    occupation: "Business owner or self-employed",
+    annualRevenue: "0_99999",
+    monthlyVolume: "1k_5k",
+    fundsSource: "business_income",
+    wealthSource: "business_dividends_or_profits",
+  },
+  documentNumber: "12.345.678-9",
+  proofType: "UTILITY_BILL",
 };
 
 const files = {
   front: { name: "rg-frente.jpg", fileUrl: "https://files.blindpay.test/front" },
   back: { name: "rg-verso.jpg", fileUrl: "https://files.blindpay.test/back" },
   selfie: { name: "selfie.jpg", fileUrl: "https://files.blindpay.test/selfie" },
+  proof: { name: "conta.pdf", fileUrl: "https://files.blindpay.test/proof" },
 };
 
 describe("Quem é você", () => {
@@ -108,7 +118,14 @@ describe("dataPassosDone", () => {
     expect(dataPassosDone(emptyForm, today)).toBe(0);
     expect(dataPassosDone({ ...emptyForm, personal: form.personal }, today)).toBe(1);
     expect(dataPassosDone({ ...form, address: emptyForm.address }, today)).toBe(2);
-    expect(dataPassosDone(form, today)).toBe(3);
+    expect(dataPassosDone({ ...form, profile: emptyForm.profile }, today)).toBe(3);
+    expect(
+      dataPassosDone({ ...form, profile: { ...form.profile, annualRevenue: "" } }, today),
+    ).toBe(3);
+    for (const field of ["monthlyVolume", "fundsSource", "wealthSource"] as const) {
+      expect(dataPassosDone({ ...form, profile: { ...form.profile, [field]: "" } }, today)).toBe(4);
+    }
+    expect(dataPassosDone(form, today)).toBe(5);
     // A later passo never counts before an earlier one.
     expect(dataPassosDone({ ...form, phone: "" }, today)).toBe(1);
   });
@@ -129,6 +146,13 @@ describe("formFromDraft", () => {
     country: "BR",
     idDocCountry: "BR",
     idDocType: "DRIVERS",
+    idDocNumber: "01234567890",
+    occupation: "Employee",
+    estimatedAnnualRevenue: "100000_999999",
+    expectedMonthlyVolume: "5k_10k",
+    sourceOfFundsDocType: "salary",
+    sourceOfWealth: "savings",
+    proofOfAddressDocType: "BANK_STATEMENT",
   };
 
   it("fills the new attempt with the refused one's data, in the fields' masks (R2)", () => {
@@ -149,6 +173,15 @@ describe("formFromDraft", () => {
           city: "São Paulo",
           uf: "SP",
         },
+        profile: {
+          occupation: "Employee",
+          annualRevenue: "100000_999999",
+          monthlyVolume: "5k_10k",
+          fundsSource: "salary",
+          wealthSource: "savings",
+        },
+        documentNumber: "01234567890",
+        proofType: "BANK_STATEMENT",
       },
       documentType: "DRIVERS",
     });
@@ -169,6 +202,13 @@ describe("formFromDraft", () => {
       country: null,
       idDocCountry: null,
       idDocType: null,
+      idDocNumber: null,
+      occupation: null,
+      estimatedAnnualRevenue: null,
+      expectedMonthlyVolume: null,
+      sourceOfFundsDocType: null,
+      sourceOfWealth: null,
+      proofOfAddressDocType: null,
     };
     expect(formFromDraft(empty)).toEqual({ form: emptyForm, documentType: null });
   });
@@ -196,6 +236,16 @@ describe("customerInput", () => {
       idDocFrontFile: "https://files.blindpay.test/front",
       idDocBackFile: "https://files.blindpay.test/back",
       selfieFile: "https://files.blindpay.test/selfie",
+      idDocNumber: "12.345.678-9",
+      nationality: "BR",
+      accountPurpose: "receive_payments_for_goods_and_services",
+      occupation: "Business owner or self-employed",
+      estimatedAnnualRevenue: "0_99999",
+      expectedMonthlyVolume: "1k_5k",
+      sourceOfFundsDocType: "business_income",
+      sourceOfWealth: "business_dividends_or_profits",
+      proofOfAddressDocType: "UTILITY_BILL",
+      proofOfAddressDocFile: "https://files.blindpay.test/proof",
     });
   });
 
@@ -204,13 +254,13 @@ describe("customerInput", () => {
       form: { ...form, address: { ...form.address, complement: " " } },
       tosId: "to_123",
       documentType: "PASSPORT",
-      files: { front: files.front, back: files.back, selfie: files.selfie },
+      files,
     });
     expect(input).not.toBeNull();
     expect(input).not.toHaveProperty("addressLine2");
     expect(input).not.toHaveProperty("idDocBackFile");
-    expect(documentSlots("PASSPORT")).toEqual(["front", "selfie"]);
-    expect(documentSlots("ID_CARD")).toEqual(["front", "back", "selfie"]);
+    expect(documentSlots("PASSPORT")).toEqual(["front", "selfie", "proof"]);
+    expect(documentSlots("ID_CARD")).toEqual(["front", "back", "selfie", "proof"]);
   });
 
   it("gives nothing while a passo or a file is missing", () => {
@@ -222,8 +272,30 @@ describe("customerInput", () => {
         form,
         tosId: "t",
         documentType: "DRIVERS",
-        files: { front: files.front, selfie: files.selfie },
+        files: { front: files.front, selfie: files.selfie, proof: files.proof },
       }),
     ).toBeNull();
+    expect(
+      customerInput({
+        form,
+        tosId: "t",
+        documentType: "ID_CARD",
+        files: { front: files.front, back: files.back, selfie: files.selfie },
+      }),
+    ).toBeNull();
+    // What BlindPay requires of a Brazilian: without any of it, there is nothing to send.
+    const missing = [
+      { ...form, documentNumber: " " },
+      { ...form, proofType: "" as const },
+      ...Object.keys(form.profile).map((field) => ({
+        ...form,
+        profile: { ...form.profile, [field]: "" },
+      })),
+    ];
+    for (const incomplete of missing) {
+      expect(
+        customerInput({ form: incomplete, tosId: "t", documentType: "ID_CARD", files }),
+      ).toBeNull();
+    }
   });
 });

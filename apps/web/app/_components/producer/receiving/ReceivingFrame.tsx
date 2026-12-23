@@ -131,11 +131,13 @@ export function StepCardActions({
   onBack,
   backLabel = "Voltar",
   note,
+  noteOnPhone = true,
 }: {
   action: ReactNode;
   onBack?: (() => void) | undefined;
   backLabel?: string;
   note?: string | undefined;
+  noteOnPhone?: boolean | undefined;
 }) {
   return (
     <div className="flex flex-col gap-3 md:items-start">
@@ -148,7 +150,14 @@ export function StepCardActions({
         {action}
       </div>
       {note === undefined ? null : (
-        <p className="text-center type-body-s text-text-tertiary md:text-left">{note}</p>
+        <p
+          className={cn(
+            "text-center type-body-s text-text-tertiary md:text-left",
+            !noteOnPhone && "hidden md:block",
+          )}
+        >
+          {note}
+        </p>
       )}
     </div>
   );
@@ -176,6 +185,8 @@ interface StepCardProps {
   onBack?: () => void;
   /** The line under the action, in Body/S. */
   note?: string;
+  /** On the phone the line gives its room to a notice above, so the step still fits (R10). */
+  noteOnPhone?: boolean;
   /** Wraps the card's content in a form, so Enter sends it. */
   onSubmit?: () => void;
 }
@@ -192,6 +203,7 @@ export function StepCard({
   action,
   onBack,
   note,
+  noteOnPhone,
   onSubmit,
 }: StepCardProps) {
   const titleId = useId();
@@ -225,7 +237,7 @@ export function StepCard({
       {notice}
       {children}
       {action === undefined ? null : (
-        <StepCardActions action={action} onBack={onBack} note={note} />
+        <StepCardActions action={action} onBack={onBack} note={note} noteOnPhone={noteOnPhone} />
       )}
     </>
   );
