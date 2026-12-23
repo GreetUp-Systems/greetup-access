@@ -22,18 +22,22 @@ o resto pode ser feito pelo Claude no navegador.
    O comando mostra o endereço público da conta patrocinadora e o que falta preencher.
 
 2. **GitHub:** crie a branch `staging` a partir da `main` e defina-a como padrão.
-3. **Railway:** crie o projeto `access` e o ambiente `staging`, na região US East. Adicione os modelos
-   `Postgres` e `Redis` e três serviços vazios: `api`, `workers` e `web`, com esses nomes, porque os
-   arquivos usam referências a eles. Defina o alerta de gasto em US$ 10 e o teto em US$ 20.
+3. **Railway:** antes de criar qualquer coisa, em "Usage" → "Set limits", defina o aviso em US$ 10, o
+   teto em US$ 20 e o do assistente de IA em US$ 1. Crie o projeto `access` e o ambiente `staging`,
+   vazio. Deixe "PR Environments" desligado: cada PR criaria um ambiente pago. Adicione três serviços
+   vazios, `api`, `workers` e `web`, e os modelos `Postgres` e `Redis`, com esses nomes, porque os
+   arquivos usam referências a eles.
 4. **Railway, em cada serviço:** use a tabela da seção 2 e gere o endereço público de `web` e `api`.
 5. **Stellar:** abasteça a conta patrocinadora com XLM de teste em
    `https://friendbot.stellar.org/?addr=<endereço público>` e publique o contrato (seção 6).
 6. **Privy:** app do staging com login por e-mail e o endereço do `web` nas origens permitidas.
    **[M]** Gere o secret e copie a chave de verificação.
-7. **BlindPay:** segunda instância de testes. **[M]** Gere a API key e, no webhook
-   `https://<api>/api/webhooks/blindpay`, copie o segredo.
-8. **Cloudflare R2:** bucket do staging com o endereço público `r2.dev` ligado e este CORS, com o
-   endereço do `web`. **[M]** Gere um token de leitura e escrita só desse bucket.
+7. **BlindPay:** segunda instância, do tipo Development, e o webhook
+   `https://<api>/api/webhooks/blindpay` só com `customer.new`, `customer.update`, `payin.new`,
+   `payin.update` e `payin.complete`. **[M]** Gere a API key e copie o segredo do webhook.
+8. **Cloudflare R2:** crie primeiro um aviso de orçamento de US$ 1 ("Notifications" → "Billing budget
+   alert"): o R2 não tem teto que bloqueie gasto, e o aviso chega no dia seguinte. Depois, o bucket
+   `access-staging-covers` com o endereço público `r2.dev` ligado e este CORS, com o endereço do `web`. **[M]** Gere um token de leitura e escrita só desse bucket.
 
    ```json
    [
@@ -46,7 +50,9 @@ o resto pode ser feito pelo Claude no navegador.
    ```
 
 9. **Resend:** **[M]** gere a chave do staging. Sem domínio, o e-mail só chega ao dono da conta.
-10. **[M]** Preencha os arquivos e confira. A conferência mostra só nomes, nunca valores:
+10. **[M]** Preencha os arquivos e confira. A chave de verificação da Privy vai numa linha só, sem
+    quebras. Se o arquivo mudou fora do seu editor, feche e abra de novo antes de salvar: uma janela
+    antiga grava a versão velha por cima. A conferência mostra só nomes, nunca valores:
 
     ```bash
     pnpm env:hosted check staging
@@ -61,18 +67,21 @@ o resto pode ser feito pelo Claude no navegador.
 
 ## 2. Configuração de cada serviço no Railway
 
-| Campo                     | `api`                                                    | `workers`                 | `web`                 |
-| ------------------------- | -------------------------------------------------------- | ------------------------- | --------------------- |
-| Branch                    | `staging`                                                | `staging`                 | `staging`             |
-| Wait for CI               | ligado                                                   | ligado                    | ligado                |
-| `RAILWAY_DOCKERFILE_PATH` | `apps/api/Dockerfile`                                    | `apps/workers/Dockerfile` | `apps/web/Dockerfile` |
-| Comando antes do deploy   | `node node_modules/@access/database/scripts/release.mjs` | —                         | —                     |
-| Limite do comando         | 300 segundos                                             | —                         | —                     |
-| Health check              | HTTP `/api/health/ready`                                 | —                         | TCP                   |
-| Reinício                  | sempre                                                   | sempre                    | sempre                |
-| Endereço público (porta)  | sim (3001)                                               | não                       | sim (3000)            |
+| Campo                     | `api`                                                    | `workers`                  | `web`                  |
+| ------------------------- | -------------------------------------------------------- | -------------------------- | ---------------------- |
+| Branch                    | `staging`                                                | `staging`                  | `staging`              |
+| Wait for CI               | ligado                                                   | ligado                     | ligado                 |
+| Região                    | US East (Virgínia)                                       | US East (Virgínia)         | US East (Virgínia)     |
+| Limites                   | 1 vCPU e 1 GB                                            | 1 vCPU e 1 GB              | 1 vCPU e 1 GB          |
+| Builder → Dockerfile Path | `/apps/api/Dockerfile`                                   | `/apps/workers/Dockerfile` | `/apps/web/Dockerfile` |
+| Comando antes do deploy   | `node node_modules/@access/database/scripts/release.mjs` | —                          | —                      |
+| Limite do comando         | 300 segundos                                             | —                          | —                      |
+| Health check              | HTTP `/api/health/ready`                                 | —                          | TCP                    |
+| Reinício                  | sempre                                                   | sempre                     | sempre                 |
+| Endereço público (porta)  | sim (3001)                                               | não                        | sim (3000)             |
 
-`Postgres` e `Redis` ficam só na rede privada: não ligue "Public Access".
+`Postgres` (18) e `Redis` ficam só na rede privada: não ligue "Public Access". Limite os dois também a
+1 vCPU e 1 GB: o padrão do Railway é o limite do plano, 8 vCPU e 8 GB por serviço.
 
 ## 3. Publicar e conferir
 

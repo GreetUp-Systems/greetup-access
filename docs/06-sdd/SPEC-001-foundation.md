@@ -88,11 +88,11 @@ SPEC.
 8. Apenas `packages/redis` instancia e exporta clientes Redis.
 9. Redis será usado para filas, não como cache. A política de eviction deve ser `noeviction`.
 10. Testes de integração usam serviços reais do `docker-compose.test.yml`; Prisma e Redis não são
-   mockados nesses testes.
+    mockados nesses testes.
 11. A API não deve retornar stack trace, URL de conexão ou detalhes internos de erro.
 12. Nenhuma tabela de tenant será criada nesta SPEC; portanto, RLS fica explicitamente adiado.
 13. Todo script da raiz deve funcionar em Windows, Linux e macOS, sem comandos específicos como
-   `rm -rf`.
+    `rm -rf`.
 
 ## 6. Estrutura de arquivos
 
@@ -178,13 +178,9 @@ export interface ApiConfig extends InfrastructureConfig {
   healthCheckTimeoutMs: number;
 }
 
-export function loadInfrastructureConfig(
-  environment?: NodeJS.ProcessEnv,
-): InfrastructureConfig;
+export function loadInfrastructureConfig(environment?: NodeJS.ProcessEnv): InfrastructureConfig;
 
-export function loadApiConfig(
-  environment?: NodeJS.ProcessEnv,
-): ApiConfig;
+export function loadApiConfig(environment?: NodeJS.ProcessEnv): ApiConfig;
 ```
 
 Regras:
@@ -202,8 +198,7 @@ Responsável pela instância única de Prisma em cada processo NestJS.
 Interface pública mínima:
 
 ```typescript
-export class PrismaService extends PrismaClient
-  implements OnModuleDestroy {
+export class PrismaService extends PrismaClient implements OnModuleDestroy {
   onModuleDestroy(): Promise<void>;
   ping(): Promise<void>;
 }
@@ -420,7 +415,7 @@ introduzir.
 
 O `docker-compose.yml` deve oferecer:
 
-- PostgreSQL 16;
+- PostgreSQL 18 (16 até 23/12/2026; a versão que o Railway entrega no staging);
 - Redis 7 com `noeviction`;
 - healthchecks para os dois serviços;
 - volumes persistentes;

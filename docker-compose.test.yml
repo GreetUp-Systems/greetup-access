@@ -5,7 +5,7 @@ name: access-platform-test
 
 services:
   postgres-test:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: access_postgres_test
     environment:
       POSTGRES_USER: test
@@ -16,7 +16,7 @@ services:
     volumes:
       - ./docker/postgres/test-init:/docker-entrypoint-initdb.d:ro
     tmpfs:
-      - /var/lib/postgresql/data # in-memory para velocidade
+      - /var/lib/postgresql # in-memory para velocidade
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U test -d access_test"]
       interval: 2s
@@ -25,7 +25,7 @@ services:
 
   # A database as the hosting hands it over: only its owner, no Access role (SPEC-013 §6).
   postgres-hosted-test:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: access_postgres_hosted_test
     environment:
       POSTGRES_USER: owner
@@ -34,7 +34,7 @@ services:
     ports:
       - "5434:5432"
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U owner -d access_hosted"]
       interval: 2s

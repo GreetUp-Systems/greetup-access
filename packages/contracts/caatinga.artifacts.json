@@ -27,6 +27,33 @@
       "dependencyGraph": {
         "ticket": []
       }
+    },
+    "staging": {
+      "contracts": {
+        "ticket": {
+          "contractId": "CAFLLZFHLAXQTAQFSHB7WUZ2ZDKQGIYNIYM5WDBXRW7EYB2BPFSL6JRO",
+          "wasmHash": "9d009f363d4eacc23b931c05ed41db07bfcf51ace17f94814619057742a0152a",
+          "deployedAt": "2026-12-22T22:27:49.721Z",
+          "sourcePath": "./contracts/ticket",
+          "wasmPath": "./target/wasm32v1-none/release/ticket_contract.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {
+            "owner": "GAMXVE6YZ7QTE65MYF5SRPWFS5MID5IE53WGQGVAPHLRGGK3XTEHXHAA",
+            "base_uri": "https://access.invalid/tickets/"
+          },
+          "metadata": {
+            "gitCommit": "d37c3f01d9f558fd90ad0068be1e4e13725c8781",
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.12.0",
+            "network": "staging",
+            "timestamp": "2026-12-22T22:27:49.718Z",
+            "checksum": "9d009f363d4eacc23b931c05ed41db07bfcf51ace17f94814619057742a0152a"
+          }
+        }
+      },
+      "dependencyGraph": {
+        "ticket": []
+      }
     }
   },
   "version": 2
