@@ -4,7 +4,7 @@
 // The files hold secrets and the repository is public, so they always live outside it. `create`
 // generates the internal secrets straight into the files, and `check` validates them with the
 // application's own rules. Neither prints a value: only names, and the sponsor's public address.
-import { randomBytes } from "node:crypto";
+import { createPublicKey, randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -191,6 +191,30 @@ const references = {
   "api.RAILWAY_PUBLIC_DOMAIN": "api.reference.example",
 };
 
+// Railway reads one variable per line, so a value broken into lines loses its end and creates a
+// variable out of each remaining line.
+function brokenLines(path) {
+  return readFileSync(path, "utf8")
+    .split(/\r?\n/)
+    .flatMap((line, index) =>
+      /^(?:[A-Z][A-Z0-9_]*=.*|\s*#.*|\s*)$/.test(line) ? [] : [index + 1],
+    );
+}
+
+/** The Privy key as the application reads it: a public key in PEM, in a single line. */
+function isVerificationKey(value) {
+  const body = /^-----BEGIN PUBLIC KEY-----([A-Za-z0-9+/=]+)-----END PUBLIC KEY-----$/.exec(value);
+  if (body === null) {
+    return false;
+  }
+  try {
+    createPublicKey({ key: Buffer.from(body[1], "base64"), format: "der", type: "spki" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function readVariables(path) {
   const variables = parseEnv(readFileSync(path, "utf8"));
   for (const [name, value] of Object.entries(variables)) {
@@ -252,6 +276,11 @@ export function check(directory) {
     if (process.platform !== "win32" && (statSync(path).mode & 0o077) !== 0) {
       problems.push(`${file}: outras pessoas deste computador conseguem ler (use chmod 600)`);
     }
+    for (const line of brokenLines(path)) {
+      problems.push(
+        `${file}: linha ${line} fora do formato NOME=valor (valor quebrado em linhas?)`,
+      );
+    }
     read[file] = readVariables(path);
     for (const name of invalidNames(loaders[file], read[file])) {
       problems.push(`${file}: ${name} ${read[file][name] ? "inválida" : "vazia"}`);
@@ -271,6 +300,11 @@ export function check(directory) {
     if (api[name] !== workers[name]) {
       problems.push(`${name} diferente entre api.env e workers.env`);
     }
+  }
+  if (api.PRIVY_JWT_VERIFICATION_KEY && !isVerificationKey(api.PRIVY_JWT_VERIFICATION_KEY)) {
+    problems.push(
+      "api.env: PRIVY_JWT_VERIFICATION_KEY inválida (cole numa linha só, do BEGIN ao END PUBLIC KEY)",
+    );
   }
   if (api.PRIVY_APP_ID !== site.NEXT_PUBLIC_PRIVY_APP_ID) {
     problems.push("NEXT_PUBLIC_PRIVY_APP_ID (web.env) diferente de PRIVY_APP_ID (api.env)");
