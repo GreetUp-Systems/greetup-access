@@ -1,8 +1,9 @@
 # SPEC-015 — App web · Sistema do produtor
 
-> **Status:** aprovada em 07/10/2026
+> **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026
 >
-> **Versão:** 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
+> **Versão:** 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
+> 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
 > página do evento com o resumo por seção e a publicação, E4–E7; a capa no cartaz do celular); 1.8
 > (formulários do Recebimento em passos curtos, sem rolar, e o CEP preenchendo o
 > endereço, R10); 1.7 (fecho da 15C: confirmação pelo webhook, textos do Figma, as mesmas rotas no
@@ -11,7 +12,7 @@
 > capa no cartaz da página do evento, vinda da SPEC-016 S21; 1.4: estados do sistema, Eventos e
 > Perfil aprovados no Figma)
 >
-> **Atualizada em:** 01/11/2026
+> **Atualizada em:** 23/12/2026
 >
 > **Depende de:** SPEC-003 (onboarding do produtor), SPEC-004 (eventos), SPEC-005 (compras),
 > SPEC-014 (base do web, identificação, assinatura no navegador), SPEC-016 16A (moldura do site, antes
@@ -61,7 +62,7 @@ ser validada (§11). O site público (vitrine, busca, Para produtores, Conta) é
 | N7  | Recebimento é item da navegação. No celular, a raiz da aba mostra o estado da verificação (em análise, pendência, recusado, liberando, pronto, erro); termos, dados e documentos abrem como páginas internas, com voltar e sem abas.                                                                                                                                                                        |
 | N8  | O logo acompanha o tema: a palavra "Access" usa `text/primary` (no Figma, ajustado; no código, entra na 15B). Hoje ela é branca fixa e some no modo claro.                                                                                                                                                                                                                                                  |
 | P1  | Só pessoa física (KYC Standard) no piloto. Empresa (KYB) vem antes da abertura ao mercado (07/10/2026).                                                                                                                                                                                                                                                                                                     |
-| P2  | O comprovante de endereço fica fora do formulário (opcional no KYC Standard); se a BlindPay pedir, chega como pedido de informações (RFI).                                                                                                                                                                                                                                                                  |
+| P2  | (Substituída pela R13.) O comprovante de endereço fica fora do formulário (opcional no KYC Standard); se a BlindPay pedir, chega como pedido de informações (RFI).                                                                                                                                                                                                                                          |
 | P3  | O motivo da recusa é lido na hora da BlindPay, como o RFI, e não é gravado nem logado: só os `kyc_warnings` não resolvidos, com código e mensagem. Os `fraud_warnings` são sinais do modelo de risco, não motivos, e não saem da API (08/10/2026).                                                                                                                                                          |
 | P4  | "Corrigir e enviar de novo" reabre Seus dados com os dados da tentativa recusada, lidos na hora da BlindPay; os documentos são enviados de novo.                                                                                                                                                                                                                                                            |
 | P5  | O detalhe de taxas ao definir o preço (D-27) fica para a SPEC financeira. O preço mostra o mínimo e "A taxa de serviço é paga por quem compra, por cima do preço."                                                                                                                                                                                                                                          |
@@ -87,6 +88,20 @@ ser validada (§11). O site público (vitrine, busca, Para produtores, Conta) é
 | R9  | O Recebimento no celular tem a raiz da aba (as etapas e o resultado) e páginas internas para Termos, Seus dados e Documentos (`/producer/receiving/terms`, `/data`, `/documents`), com voltar e sem abas; a trilha "Perfil e conta" do desktop sai, porque Recebimento é item da navegação. As mesmas rotas valem no desktop, que mostra a lista e a etapa em cada uma (v1.7).                                                                                                                                        |
 | R10 | Formulário cabe na tela sem rolar, em passos curtos (padrão de usabilidade do guia de design, 30/10/2026): Seus dados em 3 passos (quem é você, telefone, endereço), Documentos uma tela por item (escolher, frente, verso, selfie, conferir e enviar) e o pedido de informações uma pergunta por tela, que no celular abre como página interna (`/producer/receiving/rfi`). O CEP preenche rua, cidade e estado pelo ViaCEP, consultado do navegador: só o CEP sai.                                                  |
 
+### Decisões da 15E (23/12/2026)
+
+Desde 18/12/2026 a BlindPay recusa o cadastro de um brasileiro sem estes dados
+([exigências](https://blindpay.com/docs/kb/brazil-onboarding-requirements)). O Access não enviava
+nenhum, e o primeiro envio real, em 23/12/2026, foi recusado.
+
+| #   | Decisão                                                                                                                                                                                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R11 | O formulário continua no Access. A alternativa, a página de cadastro da BlindPay, acompanharia as exigências sozinha, mas tiraria o produtor do app, perderia o preenchimento depois de uma recusa (R2) e ligaria o cadastro ao produtor por um link que serve mais de uma vez. |
+| R12 | Seus dados passa a 5 passos (R10): o 4 pergunta ocupação e renda por ano; o 5, quanto espera receber por mês, de onde vem o dinheiro e como formou o patrimônio. Todas são listas, sem resposta marcada de início: a declaração é do produtor.                                  |
+| R13 | O número do documento é pedido junto da escolha do documento, e o comprovante de endereço ganha uma tela depois da selfie, com o tipo e o arquivo. Substitui a P2.                                                                                                              |
+| R14 | Nacionalidade e finalidade da conta não viram pergunta: são sempre "brasileira" e "receber por produtos e serviços", e o produtor as confirma no aviso de "Enviar para verificação". Quem não é brasileiro fica fora do piloto.                                                 |
+| R15 | O passo 5 avisa que pessoa física recebe até US$ 10 mil por mês, o limite da BlindPay para brasileiros no KYC Standard. O Access ainda não acompanha esse limite nas vendas: quem espera vender mais precisa do cadastro de empresa.                                            |
+
 ### Decisões da 15D (01/11/2026)
 
 | #   | Decisão                                                                                                                                                                                                                                                                                                                                                |
@@ -104,11 +119,12 @@ ser validada (§11). O site público (vitrine, busca, Para produtores, Conta) é
 | 15B   | Esqueleto: layout do sistema, barra lateral, Barra de abas, conta (menu e folha), Painel (todos os estados), Eventos, Perfil do produtor, logo no tema                                            |
 | 15C   | Criar perfil (focado) e Recebimento: conta de recebimento, termos, dados, documentos e resultados da verificação                                                                                  |
 | 15D   | Evento: criar em passos (rascunho e detalhes), página do evento com edição por seção, tipos de ingresso, publicar e publicado; a capa no cartaz da página do evento (SPEC-016 S21)                |
+| 15E   | Cadastro de brasileiro: ocupação, renda, movimentação, origem do dinheiro e do patrimônio, número do documento e comprovante de endereço, na API e nas telas (R11 a R15)                          |
 
 Cada parte é um PR próprio, com a conferência visual 360/1440 registrada; a 15D vai em dois, o evento
 no sistema do produtor e a capa no cartaz da página pública. Ordem: 15A → 15B → SPEC-016
-16A (moldura do site) → SPEC-014 9D (Meus ingressos, já na moldura) → 15C → 15D → validação real
-(§11). O resto da SPEC-016 vem depois da validação.
+16A (moldura do site) → SPEC-014 9D (Meus ingressos, já na moldura) → 15C → 15D → 15E → validação
+real (§11). O resto da SPEC-016 vem depois da validação.
 
 ## 5. Telas, rotas e componentes
 
@@ -139,84 +155,89 @@ no sistema do produtor e a capa no cartaz da página pública. Ordem: 15A → 15
 
 ### 5.2 Criar perfil, Recebimento e Evento (página "Produtor")
 
-| Tela                                                 | Rota                                    | Celular     | Desktop     |
-| ---------------------------------------------------- | --------------------------------------- | ----------- | ----------- |
-| Criar perfil (focado)                                | `/producer/start`                       | `305:5771`  | `303:4779`  |
-| Criar perfil · Nome vazio                            | `/producer/start`                       | `519:9493`  | `498:3443`  |
-| Criar perfil · Falha                                 | `/producer/start`                       | `501:4639`  | `498:3500`  |
-| Recebimento · Configuração (raiz, etapa Termos)      | `/producer/receiving`                   | `501:5529`  | —           |
-| Recebimento · Configuração · Seus dados (raiz)       | `/producer/receiving`                   | `520:5646`  | —           |
-| Recebimento · Configuração · Documentos (raiz)       | `/producer/receiving`                   | `520:5797`  | —           |
-| Recebimento · Nova tentativa · Seus dados (raiz)     | `/producer/receiving`                   | `520:5949`  | —           |
-| Recebimento · Termos                                 | `/producer/receiving/terms`             | `302:4201`  | `301:2818`  |
-| Termos · Falha ao abrir                              | `/producer/receiving/terms`             | `519:9557`  | `520:9000`  |
-| Termos · Sem aceite                                  | `/producer/receiving/terms`             | `519:9623`  | `520:9102`  |
-| Termos · Nova tentativa                              | `/producer/receiving/terms`             | `501:5493`  | `499:4710`  |
-| Seus dados · 1 Quem é você                           | `/producer/receiving/data`              | `550:13465` | `550:15088` |
-| Seus dados · 1 Quem é você · Erros                   | `/producer/receiving/data`              | `550:13631` | `550:15338` |
-| Seus dados · 1 Quem é você · Nova tentativa          | `/producer/receiving/data`              | `550:13844` | `550:15627` |
-| Seus dados · 1 Quem é você · Sem os dados anteriores | `/producer/receiving/data`              | `550:14017` | `550:15880` |
-| Seus dados · 2 Telefone                              | `/producer/receiving/data?passo=2`      | `550:14222` | `550:16161` |
-| Seus dados · 3 Endereço · Só o CEP                   | `/producer/receiving/data?passo=3`      | `550:14359` | `550:16378` |
-| Seus dados · 3 Endereço · Consultando o CEP          | `/producer/receiving/data?passo=3`      | `550:14510` | —           |
-| Seus dados · 3 Endereço · Preenchido pelo CEP        | `/producer/receiving/data?passo=3`      | `550:14647` | `550:16605` |
-| Seus dados · 3 Endereço · CEP não encontrado         | `/producer/receiving/data?passo=3`      | `550:14843` | `550:16885` |
-| Documentos · 1 Escolher o documento                  | `/producer/receiving/documents`         | `547:10342` | `547:10491` |
-| Documentos · 2 Frente · Vazio                        | `/producer/receiving/documents?passo=2` | `545:10251` | `545:10365` |
-| Documentos · 2 Frente · Enviando                     | `/producer/receiving/documents?passo=2` | `547:10705` | `547:10797` |
-| Documentos · 2 Frente · Enviada                      | `/producer/receiving/documents?passo=2` | `547:10987` | `547:11099` |
-| Documentos · 2 Frente · Erro no arquivo              | `/producer/receiving/documents?passo=2` | `548:13394` | `548:13508` |
-| Documentos · 2 Frente · Falha no arquivo             | `/producer/receiving/documents?passo=2` | `548:14010` | `548:14112` |
-| Documentos · 3 Verso · Enviado                       | `/producer/receiving/documents?passo=3` | `547:11297` | `547:11401` |
-| Documentos · 4 Selfie · Vazio                        | `/producer/receiving/documents?passo=4` | `547:11599` | `547:11705` |
-| Documentos · 4 Selfie · Tipo de arquivo              | `/producer/receiving/documents?passo=4` | `548:13712` | `548:13814` |
-| Documentos · 5 Conferir e enviar                     | `/producer/receiving/documents?passo=5` | `547:11901` | `547:12037` |
-| Documentos · 5 Conferir · Falha no envio             | `/producer/receiving/documents?passo=5` | `548:14308` | `548:14468` |
-| Documentos · 5 Conferir · Envio em processamento     | `/producer/receiving/documents?passo=5` | `548:14714` | `548:14862` |
-| Documentos · 5 Conferir · Envio recusado             | `/producer/receiving/documents?passo=5` | `548:15104` | `548:15256` |
-| Documentos · Passaporte · 2 Página com a foto        | `/producer/receiving/documents?passo=2` | `548:15502` | `548:15606` |
-| Documentos · Passaporte · 4 Conferir e enviar        | `/producer/receiving/documents?passo=4` | `548:15804` | `548:15924` |
-| Recebimento · Em análise                             | `/producer/receiving`                   | `302:4594`  | `301:3623`  |
-| Em análise · Conta com erro                          | `/producer/receiving`                   | `520:8833`  | `520:9204`  |
-| Recebimento · Pendência (aviso com Responder)        | `/producer/receiving`                   | `545:10102` | —           |
-| Pendência · Carregando                               | `/producer/receiving`                   | `520:10861` | `520:10688` |
-| Pendência · Falha ao carregar                        | `/producer/receiving`                   | `520:11193` | `520:11010` |
-| Pendência · Pergunta 1 de 3                          | `/producer/receiving/rfi`               | `543:9892`  | `548:11301` |
-| Pendência · Pergunta 2 de 3                          | `/producer/receiving/rfi?passo=2`       | `544:9916`  | `548:11614` |
-| Pendência · Pergunta 3 de 3                          | `/producer/receiving/rfi?passo=3`       | `544:10082` | `548:11967` |
-| Pendência · Pergunta 1 · Campo vazio                 | `/producer/receiving/rfi`               | `544:10219` | `548:12295` |
-| Pendência · Pergunta 3 · Formato                     | `/producer/receiving/rfi?passo=3`       | `544:10360` | `548:12618` |
-| Pendência · Pergunta 3 · Falha ao enviar             | `/producer/receiving/rfi?passo=3`       | `544:10487` | `548:12936` |
-| Pendência · Respondida                               | `/producer/receiving`                   | `501:5183`  | `499:4447`  |
-| Pendência · Prazo encerrado                          | `/producer/receiving`                   | `520:11501` | `520:11360` |
-| Recebimento · Recusado                               | `/producer/receiving`                   | `302:4856`  | `301:4010`  |
-| Recusado · Vários motivos                            | `/producer/receiving`                   | `501:5276`  | `499:4574`  |
-| Recusado · Sem motivo                                | `/producer/receiving`                   | `520:11765` | `520:11627` |
-| Recusado · Falha ao carregar o motivo                | `/producer/receiving`                   | `520:12063` | `520:11888` |
-| Recebimento · Liberando                              | `/producer/receiving`                   | `302:4981`  | `301:4205`  |
-| Liberando · Falha                                    | `/producer/receiving`                   | `501:5323`  | `498:4144`  |
-| Aprovada · Conta a caminho                           | `/producer/receiving`                   | `501:5385`  | `498:4248`  |
-| Recebimento · Pronto                                 | `/producer/receiving`                   | `302:5084`  | `301:4372`  |
-| Recebimento · Conta com erro                         | `/producer/receiving`                   | `302:5193`  | `301:4545`  |
-| Evento · Novo · 1 Nome e categoria                   | `/producer/events/new`                  | `586:10877` | `586:11098` |
-| Evento · Novo · 2 Data e horário                     | `/producer/events/new?passo=2`          | `587:11157` | `587:11387` |
-| Novo · 2 Data e horário · Início no passado          | `/producer/events/new?passo=2`          | `595:14202` | `595:14275` |
-| Evento · Novo · 3 Capacidade                         | `/producer/events/new?passo=3`          | `587:11300` | `587:11593` |
-| Evento · Detalhes · 1 Local                          | `/producer/events/[id]/details`         | `588:11433` | `588:11718` |
-| Detalhes · 1 Local · Buscando a cidade               | `/producer/events/[id]/details`         | `588:11602` | `588:11959` |
-| Evento · Detalhes · 2 Capa                           | `/producer/events/[id]/details?passo=2` | `590:11793` | `590:12190` |
-| Detalhes · 2 Capa · Erro no arquivo                  | `/producer/events/[id]/details?passo=2` | `590:11903` | `590:12385` |
-| Evento · Detalhes · 3 Tipos de ingresso              | `/producer/events/[id]/details?passo=3` | `590:11998` | `590:12568` |
-| Evento · Detalhes · 4 Descrição e reembolso          | `/producer/events/[id]/details?passo=4` | `590:12104` | `590:12782` |
-| Evento · Tipo de ingresso                            | sobreposição                            | `594:12889` | `594:13318` |
-| Tipo de ingresso · Preço abaixo do mínimo            | sobreposição                            | `594:13040` | `594:13557` |
-| Tipo de ingresso · Quantidade acima da capacidade    | sobreposição                            | `594:13181` | `594:13796` |
-| Evento · Rascunho (resumo e publicação)              | `/producer/events/[id]`                 | `591:12345` | `591:12579` |
-| Evento · Editar uma seção (Data e horário)           | `/producer/events/[id]?editar=data`     | `593:12739` | `593:12840` |
-| Evento · Publicar (confirmação)                      | sobreposição                            | `595:13523` | —           |
-| Evento · Publicar bloqueado                          | `/producer/events/[id]`                 | `595:13689` | `595:13914` |
-| Evento · Publicado                                   | `/producer/events/[id]`                 | `592:12539` | `592:12678` |
-| Página do evento com a capa (Compra e Site público)  | `/e/[slug]`                             | `600:3351`  | `387:4114`  |
+| Tela                                                    | Rota                                    | Celular     | Desktop     |
+| ------------------------------------------------------- | --------------------------------------- | ----------- | ----------- |
+| Criar perfil (focado)                                   | `/producer/start`                       | `305:5771`  | `303:4779`  |
+| Criar perfil · Nome vazio                               | `/producer/start`                       | `519:9493`  | `498:3443`  |
+| Criar perfil · Falha                                    | `/producer/start`                       | `501:4639`  | `498:3500`  |
+| Recebimento · Configuração (raiz, etapa Termos)         | `/producer/receiving`                   | `501:5529`  | —           |
+| Recebimento · Configuração · Seus dados (raiz)          | `/producer/receiving`                   | `520:5646`  | —           |
+| Recebimento · Configuração · Documentos (raiz)          | `/producer/receiving`                   | `520:5797`  | —           |
+| Recebimento · Nova tentativa · Seus dados (raiz)        | `/producer/receiving`                   | `520:5949`  | —           |
+| Recebimento · Termos                                    | `/producer/receiving/terms`             | `302:4201`  | `301:2818`  |
+| Termos · Falha ao abrir                                 | `/producer/receiving/terms`             | `519:9557`  | `520:9000`  |
+| Termos · Sem aceite                                     | `/producer/receiving/terms`             | `519:9623`  | `520:9102`  |
+| Termos · Nova tentativa                                 | `/producer/receiving/terms`             | `501:5493`  | `499:4710`  |
+| Seus dados · 1 Quem é você                              | `/producer/receiving/data`              | `550:13465` | `550:15088` |
+| Seus dados · 1 Quem é você · Erros                      | `/producer/receiving/data`              | `550:13631` | `550:15338` |
+| Seus dados · 1 Quem é você · Nova tentativa             | `/producer/receiving/data`              | `550:13844` | `550:15627` |
+| Seus dados · 1 Quem é você · Sem os dados anteriores    | `/producer/receiving/data`              | `550:14017` | `550:15880` |
+| Seus dados · 2 Telefone                                 | `/producer/receiving/data?passo=2`      | `550:14222` | `550:16161` |
+| Seus dados · 3 Endereço · Só o CEP                      | `/producer/receiving/data?passo=3`      | `550:14359` | `550:16378` |
+| Seus dados · 3 Endereço · Consultando o CEP             | `/producer/receiving/data?passo=3`      | `550:14510` | —           |
+| Seus dados · 3 Endereço · Preenchido pelo CEP           | `/producer/receiving/data?passo=3`      | `550:14647` | `550:16605` |
+| Seus dados · 3 Endereço · CEP não encontrado            | `/producer/receiving/data?passo=3`      | `550:14843` | `550:16885` |
+| Seus dados · 4 Ocupação e renda                         | `/producer/receiving/data?passo=4`      | `604:12540` | `604:12613` |
+| Seus dados · 5 O dinheiro da conta                      | `/producer/receiving/data?passo=5`      | `604:12797` | `604:12879` |
+| Documentos · 1 Escolher o documento, com o número (15E) | `/producer/receiving/documents`         | `604:13076` | `604:13163` |
+| Documentos · 5 Comprovante de endereço                  | `/producer/receiving/documents?passo=5` | `604:13349` | `604:13422` |
+| Documentos · 6 Conferir e enviar (15E)                  | `/producer/receiving/documents?passo=6` | `604:13597` | `604:13698` |
+| Documentos · 1 Escolher o documento                     | `/producer/receiving/documents`         | `547:10342` | `547:10491` |
+| Documentos · 2 Frente · Vazio                           | `/producer/receiving/documents?passo=2` | `545:10251` | `545:10365` |
+| Documentos · 2 Frente · Enviando                        | `/producer/receiving/documents?passo=2` | `547:10705` | `547:10797` |
+| Documentos · 2 Frente · Enviada                         | `/producer/receiving/documents?passo=2` | `547:10987` | `547:11099` |
+| Documentos · 2 Frente · Erro no arquivo                 | `/producer/receiving/documents?passo=2` | `548:13394` | `548:13508` |
+| Documentos · 2 Frente · Falha no arquivo                | `/producer/receiving/documents?passo=2` | `548:14010` | `548:14112` |
+| Documentos · 3 Verso · Enviado                          | `/producer/receiving/documents?passo=3` | `547:11297` | `547:11401` |
+| Documentos · 4 Selfie · Vazio                           | `/producer/receiving/documents?passo=4` | `547:11599` | `547:11705` |
+| Documentos · 4 Selfie · Tipo de arquivo                 | `/producer/receiving/documents?passo=4` | `548:13712` | `548:13814` |
+| Documentos · 5 Conferir e enviar                        | `/producer/receiving/documents?passo=5` | `547:11901` | `547:12037` |
+| Documentos · 5 Conferir · Falha no envio                | `/producer/receiving/documents?passo=5` | `548:14308` | `548:14468` |
+| Documentos · 5 Conferir · Envio em processamento        | `/producer/receiving/documents?passo=5` | `548:14714` | `548:14862` |
+| Documentos · 5 Conferir · Envio recusado                | `/producer/receiving/documents?passo=5` | `548:15104` | `548:15256` |
+| Documentos · Passaporte · 2 Página com a foto           | `/producer/receiving/documents?passo=2` | `548:15502` | `548:15606` |
+| Documentos · Passaporte · 4 Conferir e enviar           | `/producer/receiving/documents?passo=4` | `548:15804` | `548:15924` |
+| Recebimento · Em análise                                | `/producer/receiving`                   | `302:4594`  | `301:3623`  |
+| Em análise · Conta com erro                             | `/producer/receiving`                   | `520:8833`  | `520:9204`  |
+| Recebimento · Pendência (aviso com Responder)           | `/producer/receiving`                   | `545:10102` | —           |
+| Pendência · Carregando                                  | `/producer/receiving`                   | `520:10861` | `520:10688` |
+| Pendência · Falha ao carregar                           | `/producer/receiving`                   | `520:11193` | `520:11010` |
+| Pendência · Pergunta 1 de 3                             | `/producer/receiving/rfi`               | `543:9892`  | `548:11301` |
+| Pendência · Pergunta 2 de 3                             | `/producer/receiving/rfi?passo=2`       | `544:9916`  | `548:11614` |
+| Pendência · Pergunta 3 de 3                             | `/producer/receiving/rfi?passo=3`       | `544:10082` | `548:11967` |
+| Pendência · Pergunta 1 · Campo vazio                    | `/producer/receiving/rfi`               | `544:10219` | `548:12295` |
+| Pendência · Pergunta 3 · Formato                        | `/producer/receiving/rfi?passo=3`       | `544:10360` | `548:12618` |
+| Pendência · Pergunta 3 · Falha ao enviar                | `/producer/receiving/rfi?passo=3`       | `544:10487` | `548:12936` |
+| Pendência · Respondida                                  | `/producer/receiving`                   | `501:5183`  | `499:4447`  |
+| Pendência · Prazo encerrado                             | `/producer/receiving`                   | `520:11501` | `520:11360` |
+| Recebimento · Recusado                                  | `/producer/receiving`                   | `302:4856`  | `301:4010`  |
+| Recusado · Vários motivos                               | `/producer/receiving`                   | `501:5276`  | `499:4574`  |
+| Recusado · Sem motivo                                   | `/producer/receiving`                   | `520:11765` | `520:11627` |
+| Recusado · Falha ao carregar o motivo                   | `/producer/receiving`                   | `520:12063` | `520:11888` |
+| Recebimento · Liberando                                 | `/producer/receiving`                   | `302:4981`  | `301:4205`  |
+| Liberando · Falha                                       | `/producer/receiving`                   | `501:5323`  | `498:4144`  |
+| Aprovada · Conta a caminho                              | `/producer/receiving`                   | `501:5385`  | `498:4248`  |
+| Recebimento · Pronto                                    | `/producer/receiving`                   | `302:5084`  | `301:4372`  |
+| Recebimento · Conta com erro                            | `/producer/receiving`                   | `302:5193`  | `301:4545`  |
+| Evento · Novo · 1 Nome e categoria                      | `/producer/events/new`                  | `586:10877` | `586:11098` |
+| Evento · Novo · 2 Data e horário                        | `/producer/events/new?passo=2`          | `587:11157` | `587:11387` |
+| Novo · 2 Data e horário · Início no passado             | `/producer/events/new?passo=2`          | `595:14202` | `595:14275` |
+| Evento · Novo · 3 Capacidade                            | `/producer/events/new?passo=3`          | `587:11300` | `587:11593` |
+| Evento · Detalhes · 1 Local                             | `/producer/events/[id]/details`         | `588:11433` | `588:11718` |
+| Detalhes · 1 Local · Buscando a cidade                  | `/producer/events/[id]/details`         | `588:11602` | `588:11959` |
+| Evento · Detalhes · 2 Capa                              | `/producer/events/[id]/details?passo=2` | `590:11793` | `590:12190` |
+| Detalhes · 2 Capa · Erro no arquivo                     | `/producer/events/[id]/details?passo=2` | `590:11903` | `590:12385` |
+| Evento · Detalhes · 3 Tipos de ingresso                 | `/producer/events/[id]/details?passo=3` | `590:11998` | `590:12568` |
+| Evento · Detalhes · 4 Descrição e reembolso             | `/producer/events/[id]/details?passo=4` | `590:12104` | `590:12782` |
+| Evento · Tipo de ingresso                               | sobreposição                            | `594:12889` | `594:13318` |
+| Tipo de ingresso · Preço abaixo do mínimo               | sobreposição                            | `594:13040` | `594:13557` |
+| Tipo de ingresso · Quantidade acima da capacidade       | sobreposição                            | `594:13181` | `594:13796` |
+| Evento · Rascunho (resumo e publicação)                 | `/producer/events/[id]`                 | `591:12345` | `591:12579` |
+| Evento · Editar uma seção (Data e horário)              | `/producer/events/[id]?editar=data`     | `593:12739` | `593:12840` |
+| Evento · Publicar (confirmação)                         | sobreposição                            | `595:13523` | —           |
+| Evento · Publicar bloqueado                             | `/producer/events/[id]`                 | `595:13689` | `595:13914` |
+| Evento · Publicado                                      | `/producer/events/[id]`                 | `592:12539` | `592:12678` |
+| Página do evento com a capa (Compra e Site público)     | `/e/[slug]`                             | `600:3351`  | `387:4114`  |
 
 ### 5.3 Componentes
 
@@ -300,22 +321,38 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
 - **Termos:** `POST /api/producers/onboarding/tos` com `redirectUrl` = a origem do web +
   `/producer/receiving/data` (v1.7; a API devolve `{ url }` da BlindPay); volta com `tos_id` na URL,
   que fica no `sessionStorage` até a submissão e sai da URL. Voltar sem `tos_id` é Termos · Sem aceite.
-- **Seus dados**, em 3 passos (R10): (1) nome, sobrenome, CPF (`taxId`) e nascimento; (2) telefone;
+- **Seus dados**, em 5 passos (R10, R12): (1) nome, sobrenome, CPF (`taxId`) e nascimento; (2) telefone;
   (3) endereço no Brasil: o CEP primeiro, e o ViaCEP (`viacep.com.br/ws/<cep>/json/`, do navegador)
   preenche rua, cidade e estado; o produtor completa número e complemento. CEP não encontrado ou
   consulta que falha mostra o aviso e os campos vazios para preencher à mão. Rua e número formam o
-  `addressLine1`; o bairro do ViaCEP não é enviado, porque a BlindPay não o pede; `country: "BR"`.
+  `addressLine1`; o bairro do ViaCEP não é enviado, porque a BlindPay não o pede; `country: "BR"`;
+  (4) ocupação e renda por ano; (5) quanto espera receber por mês, de onde vem o dinheiro e como
+  formou o patrimônio, com as opções da tabela "Listas da 15E" e, sem resposta, "Preencha este
+  campo.".
   Validação ao sair do campo: CPF pelos dígitos ("CPF inválido. Confira os números."); nascimento,
   uma data real, no passado e a partir de 1900 ("Data inválida. Use DD/MM/AAAA."), sem regra de
   idade no Access: a elegibilidade é da verificação da BlindPay; telefone com DDD ("Telefone
   inválido. Use DDD e número."). Os dados ficam só na memória da página até o envio; recarregar
   volta ao começo. Na nova tentativa, vêm preenchidos com o `draft` (R2).
-- **Documentos**, uma tela por item (R10): escolher o tipo (RG → `ID_CARD`, CNH → `DRIVERS`,
-  Passaporte → `PASSPORT`), frente, verso (RG e CNH), selfie e conferir e enviar. Cada arquivo é
+- **Documentos**, uma tela por item (R10, R13): escolher o tipo (RG → `ID_CARD`, CNH → `DRIVERS`,
+  Passaporte → `PASSPORT`) e digitar o número dele ("Número do RG", "Número de registro da CNH",
+  "Número do passaporte"; trocar o tipo limpa o número), frente, verso (RG e CNH), selfie,
+  comprovante de endereço (tipo e arquivo, com as regras dos documentos) e conferir e enviar. Cada arquivo é
   enviado ao ser escolhido (`POST .../files`): PDF até 3 MB e fotos em JPG ou PNG, reduzidas no
   navegador quando passam de 3 MB (R5); a selfie só aceita foto (R8). No celular, "Escolher" abre a
   câmera ou a galeria. "Enviar para verificação", na conferência, chama `POST .../customer`
   (`type: "individual"`, `kycType: "standard"`).
+- **Listas da 15E** (o texto da tela e o valor enviado):
+
+| Campo                                                        | Opções                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ocupação (`occupation`)                                      | Emprego em empresa `Employee`; Serviço público `Public servant`; Negócio próprio ou autônomo `Business owner or self-employed`; Estudante `Student`; Aposentadoria `Retired`; Sem trabalho no momento `Unemployed`                                                                                                                                                                                                                                                                                    |
+| Renda por ano (`estimatedAnnualRevenue`)                     | Até US$ 100 mil `0_99999`; De US$ 100 mil a US$ 1 milhão `100000_999999`; De US$ 1 milhão a US$ 10 milhões `1000000_9999999`; De US$ 10 milhões a US$ 50 milhões `10000000_49999999`; De US$ 50 milhões a US$ 250 milhões `50000000_249999999`; Mais de US$ 250 milhões `250000000_plus`                                                                                                                                                                                                              |
+| Quanto você espera receber por mês (`expectedMonthlyVolume`) | Até US$ 1 mil `under_1k`; De US$ 1 mil a US$ 5 mil `1k_5k`; De US$ 5 mil a US$ 10 mil `5k_10k`. As faixas acima do limite da R15 não aparecem                                                                                                                                                                                                                                                                                                                                                         |
+| De onde vem o dinheiro (`sourceOfFundsDocType`)              | Renda do meu negócio `business_income`; Salário `salary`; Rendimento de investimentos `investment_proceeds`; Venda de ações ou títulos `esops`; Venda de bens ou imóveis `sale_of_assets_real_estate`; Poupança `savings`; Aposentadoria ou pensão `pension_retirement`; Benefício do governo `government_benefits`; Herança `inheritance`; Doação `gifts`; Empréstimo para investir `investment_loans`. Fora da lista: dinheiro de outra pessoa (proibido pela regra anti-nesting, RN-009) e apostas |
+| Como você formou seu patrimônio (`sourceOfWealth`)           | Salário `salary_or_wages`; Lucros de empresa `business_dividends_or_profits`; Pró-labore `pro_labore`; Investimentos `investments`; Venda de bens `asset_sales`; Poupança `savings`; Herança `inheritance`; Comissões ou direitos autorais `affiliate_or_royalty_income`                                                                                                                                                                                                                              |
+| Tipo de comprovante (`proofOfAddressDocType`)                | Conta de luz, água ou internet `UTILITY_BILL`; Extrato bancário `BANK_STATEMENT`; Contrato de aluguel `RENTAL_AGREEMENT`; Documento de imposto `TAX_DOCUMENT`; Correspondência do governo `GOVERNMENT_CORRESPONDENCE`                                                                                                                                                                                                                                                                                 |
+
 - **Resultados**, por `GET /api/producers/me` (no celular, a raiz da aba Recebimento):
 
 | Estado da API                                                             | Tela                       | O que acontece                                                                                                              |
@@ -536,6 +573,19 @@ ticketTypeName, quantity, subtotalCents, confirmedAt }`, `limit` de 1 a 20 (padr
 - **SPEC-008, `GET /api/me/tickets` e `/:id`:** o evento ganha `coverUrl`, para os cartões de Meus
   ingressos (9D).
 
+### Cadastro de brasileiro (15E)
+
+- **`POST /api/producers/onboarding/customer`**, `type: "individual"`: passam a ser obrigatórios
+  `idDocNumber` (até 64 caracteres), `nationality` (só `"BR"`), `occupation`,
+  `estimatedAnnualRevenue`, `expectedMonthlyVolume`, `accountPurpose` (só
+  `"receive_payments_for_goods_and_services"`), `sourceOfFundsDocType`, `sourceOfWealth`,
+  `proofOfAddressDocType` e `proofOfAddressDocFile`. Cada lista aceita só os valores da tabela do §6;
+  o resto recebe `400 invalid_onboarding_input`. Nada disso é gravado nem logado, como os demais dados.
+- **`GET /api/producers/onboarding/customer`:** o `draft` ganha os mesmos campos, menos o arquivo,
+  para a nova tentativa (R2). Valor fora das listas volta como `null`.
+- **`type: "business"`** segue como está e sem tela: também perdeu a validade com as novas
+  exigências, e é refeito na SPEC do cadastro de empresa.
+
 ## 9. Configuração
 
 Variáveis novas, com entrada no `.env.example`: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
@@ -590,7 +640,7 @@ a ponta da SPEC-005.
 ## 12. Fora do escopo
 
 - o site público: Início, Explorar, Para produtores, Conta e a moldura (SPEC-016);
-- empresa (KYB) e comprovante de endereço no formulário (P1, P2);
+- empresa (KYB), que ganha SPEC própria (P1), e o acompanhamento do limite mensal nas vendas (R15);
 - cancelar e apagar evento, apagar tipo de ingresso (P6);
 - detalhe de taxas (D-27), gráficos e comparações além do Painel (SPEC-012), saldo e saque;
 - check-in (entra como item da navegação com a SPEC-009);
@@ -602,6 +652,8 @@ a ponta da SPEC-005.
 
 ## 13. Definição de pronto
 
+- [ ] 15E: dados exigidos de brasileiros, com testes, conferência visual em 360/1440 e um cadastro
+      aprovado pela BlindPay Development no staging.
 - [ ] Telas do §5 e componentes do §5.3 revisados pelo Matheus.
 - [x] 15A: endpoints e campos do §8, com testes (PR #29, 08/10/2026).
 - [x] 15B: esqueleto e Painel com conferência visual em 360/1440 e modo claro (PR #31, 09/10/2026).
