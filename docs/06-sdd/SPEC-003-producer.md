@@ -3,7 +3,8 @@
 > **Status:** gates 3A/3B e implementação automatizada de 3C (v1.4) validados localmente; smokes
 > reais BlindPay e Stellar/Privy/BlindPay pendentes
 >
-> **Versão:** 1.11 (dono e finalidade da wallet, exigidos no Pix desde 25/12/2026, e o motivo da
+> **Versão:** 1.12 (os dados exigidos de brasileiros no cadastro de pessoa física, SPEC-015 15E);
+> 1.11 (dono e finalidade da wallet, exigidos no Pix desde 25/12/2026, e o motivo da
 > recusa da BlindPay no log); 1.10 (teto de taxa na Stellar e releitura do usuário da Privy no primeiro acesso,
 > achados na validação real de 23/12/2026); 1.9 (eventos do customer fora de ordem: só grava a versão mais nova, pelo `updated_at`
 > da BlindPay); 1.8 (o IP sai do cadastro, a tentativa pendurada é confirmada pelo webhook, `failed`
@@ -373,6 +374,12 @@ vem do `User`, e a wallet será vinculada somente no gate 3C.
 Cria um novo `BlindPayCustomer`, torna-o a tentativa atual e retorna apenas identificadores/estado
 necessários. Se a tentativa atual não estiver rejeitada, uma nova criação retorna
 `409 customer_attempt_already_active`.
+
+**Pessoa física brasileira (v1.12).** Desde 18/12/2026 a BlindPay recusa um brasileiro sem número do
+documento, nacionalidade, ocupação, renda anual, volume mensal, finalidade da conta, origem do dinheiro
+e do patrimônio e comprovante de endereço. Todos são obrigatórios em `type: "individual"`; os nomes e
+os valores aceitos estão na SPEC-015 §6 e §8. `type: "business"` ainda não tem as exigências novas
+para empresas e é refeito na SPEC do cadastro de empresa.
 
 Emendas da v1.7 (SPEC-015 R1 e R2, 14/10/2026), revistas na v1.8 (30/10/2026):
 
