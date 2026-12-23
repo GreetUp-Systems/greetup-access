@@ -11,7 +11,7 @@ Implementado na [`SPEC-001 — Foundation v2`](./docs/06-sdd/SPEC-001-foundation
 
 - monorepo pnpm + Turborepo;
 - API NestJS e processo independente de workers;
-- PostgreSQL 16, Prisma e migration inicial do Outbox;
+- PostgreSQL 18, Prisma e migration inicial do Outbox;
 - Redis 7 com política `noeviction`;
 - configuração validada no startup;
 - liveness, readiness, testes unitários e testes de integração.

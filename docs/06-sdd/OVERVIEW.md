@@ -18,7 +18,7 @@
 **Repositório:** `github.com/GreetUp-Corp/access-platform`
 
 **Stack:** Stellar · Privy · BlindPay · OpenZeppelin (contratos + Relayer) · NestJS · Next.js 15 ·
-PostgreSQL 16 · BullMQ · Redis · Turborepo
+PostgreSQL 18 · BullMQ · Redis · Turborepo
 
 **Padrões:** Event-Driven · Outbox Pattern · RLS por produtor
 

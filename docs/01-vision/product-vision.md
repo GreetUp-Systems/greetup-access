@@ -126,7 +126,7 @@ O próprio produtor autenticado opera o credenciamento. Não há conta separada 
 | Frontend | Next.js 15 (App Router) | Web responsivo, PWA para credenciamento, único codebase |
 | Backend | NestJS + TypeScript | Modular, testável, guards/interceptors nativos |
 | ORM | Prisma | Schema centralizado no monorepo |
-| Banco de dados | PostgreSQL 16 com RLS | Row-Level Security para isolamento por produtor |
+| Banco de dados | PostgreSQL 18 com RLS | Row-Level Security para isolamento por produtor |
 | Filas | BullMQ + Redis | Mensageria, retry, DLQ, cron jobs |
 | Monorepo | Turborepo | Cache incremental, pipelines paralelas |
 | Deploy | Railway (Pro) | Blue-green, health checks, graceful shutdown |
