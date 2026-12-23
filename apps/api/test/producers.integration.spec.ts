@@ -386,6 +386,16 @@ const individualCustomer = {
   idDocType: "PASSPORT",
   idDocFrontFile: "https://files.blindpay.com/id-front.pdf",
   selfieFile: "https://files.blindpay.com/selfie.png",
+  idDocNumber: "FX123456",
+  nationality: "BR",
+  occupation: "Business owner or self-employed",
+  estimatedAnnualRevenue: "0_99999",
+  expectedMonthlyVolume: "1k_5k",
+  accountPurpose: "receive_payments_for_goods_and_services",
+  sourceOfFundsDocType: "business_income",
+  sourceOfWealth: "business_dividends_or_profits",
+  proofOfAddressDocType: "UTILITY_BILL",
+  proofOfAddressDocFile: "https://files.blindpay.com/address.pdf",
 } as const;
 
 const businessCustomer = {
@@ -841,6 +851,17 @@ describe("producer profile and RLS integration", () => {
       external_id: expect.any(String),
       type: "individual",
       kyc_type: "standard",
+      // What BlindPay requires of a Brazilian since 18/12/2026 (SPEC-015 15E).
+      id_doc_number: "FX123456",
+      nationality: "BR",
+      occupation: "Business owner or self-employed",
+      estimated_annual_revenue: "0_99999",
+      expected_monthly_volume: "1k_5k",
+      account_purpose: "receive_payments_for_goods_and_services",
+      source_of_funds_doc_type: "business_income",
+      source_of_wealth: "business_dividends_or_profits",
+      proof_of_address_doc_type: "UTILITY_BILL",
+      proof_of_address_doc_file: "https://files.blindpay.com/address.pdf",
     });
     // The body is the same from any network: BlindPay replays a key only for an identical body.
     expect(blindPay.customerInputs[0]?.input).not.toHaveProperty("ip_address");
@@ -856,6 +877,42 @@ describe("producer profile and RLS integration", () => {
     });
     expect(JSON.stringify(stored)).not.toContain(individualCustomer.taxId);
     expect(JSON.stringify(stored)).not.toContain(individualCustomer.idDocFrontFile);
+    expect(JSON.stringify(stored)).not.toContain(individualCustomer.idDocNumber);
+  });
+
+  it("refuses an individual without what BlindPay requires of a Brazilian (15E)", async () => {
+    await createProducer();
+    const send = (body: Record<string, unknown>) =>
+      request(app.getHttpServer())
+        .post("/api/producers/onboarding/customer")
+        .set("Authorization", `Bearer ${users.a.token}`)
+        .set("Idempotency-Key", randomUUID())
+        .send(body);
+
+    for (const field of [
+      "idDocNumber",
+      "nationality",
+      "occupation",
+      "estimatedAnnualRevenue",
+      "expectedMonthlyVolume",
+      "accountPurpose",
+      "sourceOfFundsDocType",
+      "sourceOfWealth",
+      "proofOfAddressDocType",
+      "proofOfAddressDocFile",
+    ]) {
+      const response = await send({ ...individualCustomer, [field]: undefined }).expect(400);
+      expect(response.body).toMatchObject({ code: "invalid_onboarding_input" });
+    }
+    // Outside the lists: another nationality, above the monthly limit, someone else's money.
+    for (const refused of [
+      { nationality: "US" },
+      { expectedMonthlyVolume: "10k_50k" },
+      { sourceOfFundsDocType: "someone_else_funds" },
+    ]) {
+      await send({ ...individualCustomer, ...refused }).expect(400);
+    }
+    expect(blindPay.customerInputs).toHaveLength(0);
   });
 
   it("persists immediate provider approval and emits its outbox event atomically", async () => {
@@ -966,6 +1023,13 @@ describe("producer profile and RLS integration", () => {
       country: "BR",
       idDocCountry: "BR",
       idDocType: "ID_CARD" as const,
+      idDocNumber: "123456789",
+      occupation: "Employee" as const,
+      estimatedAnnualRevenue: "0_99999" as const,
+      expectedMonthlyVolume: "under_1k" as const,
+      sourceOfFundsDocType: "salary" as const,
+      sourceOfWealth: "salary_or_wages" as const,
+      proofOfAddressDocType: "BANK_STATEMENT" as const,
     };
     blindPay.attempt = {
       status: "rejected",
@@ -1175,6 +1239,13 @@ describe("producer profile and RLS integration", () => {
         country: "BR",
         idDocCountry: "BR",
         idDocType: "PASSPORT",
+        idDocNumber: "FX123456",
+        occupation: "Employee",
+        estimatedAnnualRevenue: "0_99999",
+        expectedMonthlyVolume: "under_1k",
+        sourceOfFundsDocType: "salary",
+        sourceOfWealth: "salary_or_wages",
+        proofOfAddressDocType: "BANK_STATEMENT",
       },
     };
     await readAttempt().expect(200);

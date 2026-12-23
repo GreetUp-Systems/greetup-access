@@ -15,6 +15,59 @@ export const blindPayCustomerStatuses = [
 ] as const;
 export type BlindPayCustomerStatus = (typeof blindPayCustomerStatuses)[number];
 
+/**
+ * What BlindPay asks of a Brazilian since 18/12/2026 (SPEC-015 15E): the answers the Access takes, a
+ * part of BlindPay's lists. Someone else's money and gambling are left out of the origins.
+ */
+export const occupations = [
+  "Employee",
+  "Public servant",
+  "Business owner or self-employed",
+  "Student",
+  "Retired",
+  "Unemployed",
+] as const;
+export const annualRevenues = [
+  "0_99999",
+  "100000_999999",
+  "1000000_9999999",
+  "10000000_49999999",
+  "50000000_249999999",
+  "250000000_plus",
+] as const;
+/** Up to US$ 10,000 a month, BlindPay's limit for a Brazilian on KYC Standard (R15). */
+export const monthlyVolumes = ["under_1k", "1k_5k", "5k_10k"] as const;
+export const fundsSources = [
+  "business_income",
+  "salary",
+  "investment_proceeds",
+  "esops",
+  "sale_of_assets_real_estate",
+  "savings",
+  "pension_retirement",
+  "government_benefits",
+  "inheritance",
+  "gifts",
+  "investment_loans",
+] as const;
+export const wealthSources = [
+  "salary_or_wages",
+  "business_dividends_or_profits",
+  "pro_labore",
+  "investments",
+  "asset_sales",
+  "savings",
+  "inheritance",
+  "affiliate_or_royalty_income",
+] as const;
+export const proofOfAddressTypes = [
+  "UTILITY_BILL",
+  "BANK_STATEMENT",
+  "RENTAL_AGREEMENT",
+  "TAX_DOCUMENT",
+  "GOVERNMENT_CORRESPONDENCE",
+] as const;
+
 /** An AiPrise warning code with the provider's English message (SPEC-015 P3). */
 export interface BlindPayKycWarning {
   code: string;
@@ -37,6 +90,13 @@ export interface BlindPayCustomerDraft {
   country: string | null;
   idDocCountry: string | null;
   idDocType: "PASSPORT" | "ID_CARD" | "DRIVERS" | null;
+  idDocNumber: string | null;
+  occupation: (typeof occupations)[number] | null;
+  estimatedAnnualRevenue: (typeof annualRevenues)[number] | null;
+  expectedMonthlyVolume: (typeof monthlyVolumes)[number] | null;
+  sourceOfFundsDocType: (typeof fundsSources)[number] | null;
+  sourceOfWealth: (typeof wealthSources)[number] | null;
+  proofOfAddressDocType: (typeof proofOfAddressTypes)[number] | null;
 }
 
 export interface BlindPayCustomerAttempt {

@@ -85,6 +85,14 @@ describe("BlindPayHttpGateway", () => {
         country: "BR",
         id_doc_country: "BR",
         id_doc_type: "ID_CARD",
+        id_doc_number: "123456789",
+        occupation: "Employee",
+        estimated_annual_revenue: "0_99999",
+        // Above the limit of the form, and an origin it does not offer: both are asked again.
+        expected_monthly_volume: "over_100k",
+        source_of_funds_doc_type: "someone_else_funds",
+        source_of_wealth: "salary_or_wages",
+        proof_of_address_doc_type: "UTILITY_BILL",
         id_doc_front_file: "https://files.blindpay.test/front.png",
         id_doc_back_file: "https://files.blindpay.test/back.png",
         selfie_file: "https://files.blindpay.test/selfie.png",
@@ -127,6 +135,13 @@ describe("BlindPayHttpGateway", () => {
         country: "BR",
         idDocCountry: "BR",
         idDocType: "ID_CARD",
+        idDocNumber: "123456789",
+        occupation: "Employee",
+        estimatedAnnualRevenue: "0_99999",
+        expectedMonthlyVolume: null,
+        sourceOfFundsDocType: null,
+        sourceOfWealth: "salary_or_wages",
+        proofOfAddressDocType: "UTILITY_BILL",
       },
     });
     expect(JSON.stringify(attempt)).not.toMatch(/files\.blindpay|UC114|proxy/);

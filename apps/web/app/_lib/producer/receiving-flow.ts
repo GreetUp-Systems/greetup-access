@@ -1,7 +1,7 @@
 import type { IdDocumentType } from "../api/onboarding";
 import type { KycStatus, ProducerProfile } from "../api/producer";
 import { accountStep, type SetupStepState } from "./dashboard";
-import type { DocumentSlot } from "./receiving-data";
+import { DATA_PASSOS, type DocumentSlot, documentSlots } from "./receiving-data";
 
 // The configuration of the Recebimento (SPEC-015 §6, R9, R10): which step and passo the producer is
 // at, where an address leads, and the Etapas list. The same routes serve the phone and the desktop;
@@ -69,10 +69,12 @@ export function receivingStage(
 /** Where the producer is in the configuration, from the page's memory. */
 export interface ReceivingProgress {
   termsAccepted: boolean;
-  /** Passos of Seus dados done in a row, 0 to 3. */
+  /** Passos of Seus dados done in a row, 0 to 5. */
   dataDone: number;
   documentType: IdDocumentType | null;
-  /** The files already sent to BlindPay. */
+  /** The document's number is typed. */
+  documentNumbered: boolean;
+  /** The files already sent to BlindPay; the proof of address counts once its type is chosen. */
   sent: Record<DocumentSlot, boolean>;
 }
 
@@ -81,17 +83,15 @@ export function currentStep(progress: ReceivingProgress): ReceivingStep {
   if (!progress.termsAccepted) {
     return "terms";
   }
-  return progress.dataDone < 3 ? "data" : "documents";
+  return progress.dataDone < DATA_PASSOS ? "data" : "documents";
 }
 
 /** A passo of Documentos: one screen per item (R10). */
-export type DocumentsPasso = "choose" | "front" | "back" | "selfie" | "review";
+export type DocumentsPasso = "choose" | DocumentSlot | "review";
 
-/** RG and CNH: choose, front, back, selfie and review; the passport has no back. */
+/** Choose, one passo per file and review; the passport has no back. */
 export function documentsPassos(type: IdDocumentType | null): readonly DocumentsPasso[] {
-  return type === "PASSPORT"
-    ? ["choose", "front", "selfie", "review"]
-    : ["choose", "front", "back", "selfie", "review"];
+  return ["choose", ...documentSlots(type ?? "ID_CARD"), "review"];
 }
 
 /** How many passos of Documentos are done in a row; the review is done only by the submission. */
@@ -101,7 +101,7 @@ export function documentsPassosDone(progress: ReceivingProgress): number {
   for (const passo of passos) {
     const finished =
       passo === "choose"
-        ? progress.documentType !== null
+        ? progress.documentType !== null && progress.documentNumbered
         : passo !== "review" && progress.sent[passo];
     if (!finished) {
       break;
@@ -135,11 +135,11 @@ export function resolveRoute(
   if (!progress.termsAccepted) {
     return { kind: "redirect", href: stepHref("terms") };
   }
-  const firstData = Math.min(progress.dataDone + 1, 3);
+  const firstData = Math.min(progress.dataDone + 1, DATA_PASSOS);
   if (step === "data") {
     return passo <= firstData ? show : { kind: "redirect", href: stepHref("data", firstData) };
   }
-  if (progress.dataDone < 3) {
+  if (progress.dataDone < DATA_PASSOS) {
     return { kind: "redirect", href: stepHref("data", firstData) };
   }
   const total = documentsPassos(progress.documentType).length;
@@ -194,7 +194,7 @@ export function receivingSteps(
   let data: ReceivingStepItem;
   if (shown === "data") {
     data = { key: "data", title: "Seus dados", state: "current", detail };
-  } else if (shown === "documents" && progress.dataDone === 3) {
+  } else if (shown === "documents" && progress.dataDone === DATA_PASSOS) {
     data = { key: "data", title: "Seus dados", state: "done", detail: "Preenchidos" };
   } else {
     data = {
@@ -211,7 +211,7 @@ export function receivingSteps(
           key: "documents",
           title: "Documentos",
           state: "pending",
-          detail: retry ? "Enviar de novo" : "Documento com foto e selfie",
+          detail: retry ? "Enviar de novo" : "Documento, selfie e comprovante",
         };
   const verification: ReceivingStepItem = {
     key: "verification",
@@ -226,6 +226,9 @@ export function receivingSteps(
 export function documentFileTitle(type: IdDocumentType, slot: DocumentSlot): string {
   if (slot === "selfie") {
     return "Selfie";
+  }
+  if (slot === "proof") {
+    return "Comprovante";
   }
   if (type === "PASSPORT") {
     return "Página com a foto";

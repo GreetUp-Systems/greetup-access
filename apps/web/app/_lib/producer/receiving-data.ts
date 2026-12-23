@@ -1,11 +1,21 @@
-import type { CustomerDraft, IdDocumentType, IndividualCustomerInput } from "../api/onboarding";
+import type {
+  AnnualRevenue,
+  CustomerDraft,
+  FundsSource,
+  IdDocumentType,
+  IndividualCustomerInput,
+  MonthlyVolume,
+  Occupation,
+  ProofOfAddressType,
+  WealthSource,
+} from "../api/onboarding";
 import { birthDateForApi, formatBirthDate, parseBirthDate } from "./birth-date";
 import { isBrazilianUf } from "./cep";
 import { isValidCpf } from "./cpf";
 import { digitsOnly, maskCep, maskCpf, maskPhone } from "./masks";
 import { internationalPhone } from "./phone";
 
-// Seus dados and Documentos of the Recebimento (SPEC-015 §6, R8, R10): what the producer types,
+// Seus dados and Documentos of the Recebimento (SPEC-015 §6, R8, R10, R12, R13): what the producer types,
 // how each passo is checked, and the customer the API takes. The values stay in the page's memory
 // until the submission; nothing here is stored.
 
@@ -28,17 +38,43 @@ export interface AddressFields {
   uf: string;
 }
 
+/** Seus dados · 4 Ocupação e renda and 5 O dinheiro da conta: "" while nothing is chosen. */
+export interface ProfileFields {
+  occupation: Occupation | "";
+  annualRevenue: AnnualRevenue | "";
+  monthlyVolume: MonthlyVolume | "";
+  fundsSource: FundsSource | "";
+  wealthSource: WealthSource | "";
+}
+
 export interface ReceivingForm {
   personal: PersonalFields;
   /** Seus dados · 2 Telefone, masked: "(11) 91234-5678". */
   phone: string;
   address: AddressFields;
+  profile: ProfileFields;
+  /** Documentos · 1: the number printed on the document chosen. */
+  documentNumber: string;
+  /** Documentos · 5 Comprovante de endereço: what the file is. */
+  proofType: ProofOfAddressType | "";
 }
+
+/** The passos of Seus dados. */
+export const DATA_PASSOS = 5;
 
 export const emptyForm: ReceivingForm = {
   personal: { firstName: "", lastName: "", cpf: "", birthDate: "" },
   phone: "",
   address: { cep: "", street: "", number: "", complement: "", city: "", uf: "" },
+  profile: {
+    occupation: "",
+    annualRevenue: "",
+    monthlyVolume: "",
+    fundsSource: "",
+    wealthSource: "",
+  },
+  documentNumber: "",
+  proofType: "",
 };
 
 /** A field left empty, or filled with what is not a CPF, a date or a phone. */
@@ -112,7 +148,7 @@ export function addressComplete(address: AddressFields): boolean {
 }
 
 /**
- * How many passos of Seus dados are done in a row, 0 to 3: the next one is the first pending.
+ * How many passos of Seus dados are done in a row, 0 to 5: the next one is the first pending.
  * A later passo never counts before an earlier one is right.
  */
 export function dataPassosDone(form: ReceivingForm, today: Date = new Date()): number {
@@ -122,7 +158,15 @@ export function dataPassosDone(form: ReceivingForm, today: Date = new Date()): n
   if (phoneProblem(form.phone) !== null) {
     return 1;
   }
-  return addressComplete(form.address) ? 3 : 2;
+  if (!addressComplete(form.address)) {
+    return 2;
+  }
+  const { profile } = form;
+  if (profile.occupation === "" || profile.annualRevenue === "") {
+    return 3;
+  }
+  const { monthlyVolume, fundsSource, wealthSource } = profile;
+  return monthlyVolume === "" || fundsSource === "" || wealthSource === "" ? 4 : DATA_PASSOS;
 }
 
 /** "Rua Augusta, 1200" back into the street and the number; without a comma, all is the street. */
@@ -165,6 +209,15 @@ export function formFromDraft(draft: CustomerDraft): {
         city: text(draft.city),
         uf: isBrazilianUf(uf) ? uf : "",
       },
+      profile: {
+        occupation: draft.occupation ?? "",
+        annualRevenue: draft.estimatedAnnualRevenue ?? "",
+        monthlyVolume: draft.expectedMonthlyVolume ?? "",
+        fundsSource: draft.sourceOfFundsDocType ?? "",
+        wealthSource: draft.sourceOfWealth ?? "",
+      },
+      documentNumber: text(draft.idDocNumber),
+      proofType: draft.proofOfAddressDocType ?? "",
     },
     documentType:
       draft.idDocType !== null && brazilianDocuments.includes(draft.idDocType)
@@ -179,19 +232,20 @@ export interface SentFile {
   fileUrl: string;
 }
 
-/** The document's sides and the selfie. */
-export type DocumentSlot = "front" | "back" | "selfie";
+/** The document's sides, the selfie and the proof of address. */
+export type DocumentSlot = "front" | "back" | "selfie" | "proof";
 
 /** The files each document asks for: RG and CNH have a back, the passport only its photo page. */
 export function documentSlots(type: IdDocumentType): readonly DocumentSlot[] {
-  return type === "PASSPORT" ? ["front", "selfie"] : ["front", "back", "selfie"];
+  return type === "PASSPORT" ? ["front", "selfie", "proof"] : ["front", "back", "selfie", "proof"];
 }
 
 /**
  * The customer of "Enviar para verificação" (SPEC-015 §6): an individual of KYC Standard with the
  * accepted terms. The CPF and the CEP go as digits, the phone as +55, the birth date as the API's
- * date-time, the street and the number as `addressLine1`, and the country is Brazil. Null while
- * something is missing, which the screens never let happen.
+ * date-time, the street and the number as `addressLine1`, and the country is Brazil. The nationality
+ * and the account's purpose are not asked: the producer confirms them when sending (R14). Null
+ * while something is missing, which the screens never let happen.
  */
 export function customerInput({
   form,
@@ -209,13 +263,25 @@ export function customerInput({
   const front = files.front;
   const back = files.back;
   const selfie = files.selfie;
+  const proof = files.proof;
+  const { occupation, annualRevenue, monthlyVolume, fundsSource, wealthSource } = form.profile;
+  const documentNumber = form.documentNumber.trim();
+  const { proofType } = form;
   const needsBack = documentType !== "PASSPORT";
   if (
-    dataPassosDone(form) < 3 ||
+    dataPassosDone(form) < DATA_PASSOS ||
     !birth.ok ||
     phone === null ||
     front === undefined ||
     selfie === undefined ||
+    proof === undefined ||
+    proofType === "" ||
+    documentNumber === "" ||
+    occupation === "" ||
+    annualRevenue === "" ||
+    monthlyVolume === "" ||
+    fundsSource === "" ||
+    wealthSource === "" ||
     (needsBack && back === undefined)
   ) {
     return null;
@@ -242,5 +308,15 @@ export function customerInput({
     idDocFrontFile: front.fileUrl,
     ...(needsBack && back !== undefined ? { idDocBackFile: back.fileUrl } : {}),
     selfieFile: selfie.fileUrl,
+    idDocNumber: documentNumber,
+    nationality: "BR",
+    accountPurpose: "receive_payments_for_goods_and_services",
+    occupation,
+    estimatedAnnualRevenue: annualRevenue,
+    expectedMonthlyVolume: monthlyVolume,
+    sourceOfFundsDocType: fundsSource,
+    sourceOfWealth: wealthSource,
+    proofOfAddressDocType: proofType,
+    proofOfAddressDocFile: proof.fileUrl,
   };
 }

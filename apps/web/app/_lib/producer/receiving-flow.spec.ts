@@ -31,7 +31,8 @@ const progress = (overrides: Partial<ReceivingProgress> = {}): ReceivingProgress
   termsAccepted: false,
   dataDone: 0,
   documentType: null,
-  sent: { front: false, back: false, selfie: false },
+  documentNumbered: false,
+  sent: { front: false, back: false, selfie: false, proof: false },
   ...overrides,
 });
 
@@ -107,45 +108,43 @@ describe("receivingStage", () => {
 });
 
 describe("currentStep", () => {
-  it("is the terms, then Seus dados until its three passos are right, then Documentos", () => {
+  it("is the terms, then Seus dados until its five passos are right, then Documentos", () => {
     expect(currentStep(progress())).toBe("terms");
     expect(currentStep(progress({ termsAccepted: true }))).toBe("data");
-    expect(currentStep(progress({ termsAccepted: true, dataDone: 2 }))).toBe("data");
-    expect(currentStep(progress({ termsAccepted: true, dataDone: 3 }))).toBe("documents");
+    expect(currentStep(progress({ termsAccepted: true, dataDone: 4 }))).toBe("data");
+    expect(currentStep(progress({ termsAccepted: true, dataDone: 5 }))).toBe("documents");
   });
 });
 
 describe("documentsPassos", () => {
-  it("has a back for RG and CNH, and none for the passport", () => {
-    expect(documentsPassos("ID_CARD")).toEqual(["choose", "front", "back", "selfie", "review"]);
-    expect(documentsPassos("DRIVERS")).toEqual(["choose", "front", "back", "selfie", "review"]);
-    expect(documentsPassos("PASSPORT")).toEqual(["choose", "front", "selfie", "review"]);
-    expect(documentsPassos(null)).toHaveLength(5);
+  it("has a back for RG and CNH, and none for the passport; the proof of address in all", () => {
+    const withBack = ["choose", "front", "back", "selfie", "proof", "review"];
+    expect(documentsPassos("ID_CARD")).toEqual(withBack);
+    expect(documentsPassos("DRIVERS")).toEqual(withBack);
+    expect(documentsPassos("PASSPORT")).toEqual(["choose", "front", "selfie", "proof", "review"]);
+    expect(documentsPassos(null)).toHaveLength(6);
   });
 
   it("counts the passos done in a row, never the review", () => {
+    const rg = { documentType: "ID_CARD" as const, documentNumbered: true };
+    const sent = { front: true, back: true, selfie: true, proof: true };
     expect(documentsPassosDone(progress())).toBe(0);
-    expect(documentsPassosDone(progress({ documentType: "ID_CARD" }))).toBe(1);
+    // The document chosen without its number is not done.
+    expect(documentsPassosDone(progress({ documentType: "ID_CARD" }))).toBe(0);
+    expect(documentsPassosDone(progress(rg))).toBe(1);
+    expect(documentsPassosDone(progress({ ...rg, sent: { ...sent, back: false } }))).toBe(2);
+    expect(documentsPassosDone(progress({ ...rg, sent: { ...sent, proof: false } }))).toBe(4);
+    expect(documentsPassosDone(progress({ ...rg, sent }))).toBe(5);
     expect(
       documentsPassosDone(
-        progress({ documentType: "ID_CARD", sent: { front: true, back: false, selfie: true } }),
-      ),
-    ).toBe(2);
-    expect(
-      documentsPassosDone(
-        progress({ documentType: "ID_CARD", sent: { front: true, back: true, selfie: true } }),
+        progress({ ...rg, documentType: "PASSPORT", sent: { ...sent, back: false } }),
       ),
     ).toBe(4);
-    expect(
-      documentsPassosDone(
-        progress({ documentType: "PASSPORT", sent: { front: true, back: false, selfie: true } }),
-      ),
-    ).toBe(3);
   });
 });
 
 describe("resolveRoute", () => {
-  const filled = progress({ termsAccepted: true, dataDone: 3 });
+  const filled = progress({ termsAccepted: true, dataDone: 5 });
 
   it("sends every step to the root once the verification was sent", () => {
     const closed: ReceivingStage = { open: false, retry: false, configuring: false };
@@ -198,16 +197,17 @@ describe("resolveRoute", () => {
     });
     // Going back to an earlier passo is always open.
     expect(resolveRoute(open, filled, "data", 1)).toMatchObject({ kind: "show", passo: 1 });
+    expect(resolveRoute(open, filled, "data", 5)).toMatchObject({ kind: "show", passo: 5 });
     expect(resolveRoute(open, filled, "data", 7)).toEqual({
       kind: "redirect",
-      href: "/producer/receiving/data?passo=3",
+      href: "/producer/receiving/data?passo=5",
     });
   });
 
   it("sends Documentos to the first pending passo of Seus dados", () => {
     expect(
-      resolveRoute(open, progress({ termsAccepted: true, dataDone: 2 }), "documents", 1),
-    ).toEqual({ kind: "redirect", href: "/producer/receiving/data?passo=3" });
+      resolveRoute(open, progress({ termsAccepted: true, dataDone: 3 }), "documents", 1),
+    ).toEqual({ kind: "redirect", href: "/producer/receiving/data?passo=4" });
   });
 
   it("opens a passo of Documentos only after the ones before it", () => {
@@ -216,26 +216,27 @@ describe("resolveRoute", () => {
       kind: "redirect",
       href: "/producer/receiving/documents",
     });
-    const front = { ...filled, documentType: "ID_CARD" as const };
+    const front = { ...filled, documentType: "ID_CARD" as const, documentNumbered: true };
     expect(resolveRoute(open, front, "documents", 2)).toMatchObject({ kind: "show", passo: 2 });
     expect(resolveRoute(open, front, "documents", 5)).toEqual({
       kind: "redirect",
       href: "/producer/receiving/documents?passo=2",
     });
-    const all = { ...front, sent: { front: true, back: true, selfie: true } };
-    expect(resolveRoute(open, all, "documents", 5)).toMatchObject({ kind: "show", passo: 5 });
+    const all = { ...front, sent: { front: true, back: true, selfie: true, proof: true } };
+    expect(resolveRoute(open, all, "documents", 6)).toMatchObject({ kind: "show", passo: 6 });
   });
 
-  it("gives the passport four passos: past the review leads back to it", () => {
+  it("gives the passport five passos: past the review leads back to it", () => {
     const passport = {
       ...filled,
       documentType: "PASSPORT" as const,
-      sent: { front: true, back: false, selfie: true },
+      documentNumbered: true,
+      sent: { front: true, back: false, selfie: true, proof: true },
     };
-    expect(resolveRoute(open, passport, "documents", 4)).toMatchObject({ kind: "show", passo: 4 });
-    expect(resolveRoute(open, passport, "documents", 5)).toEqual({
+    expect(resolveRoute(open, passport, "documents", 5)).toMatchObject({ kind: "show", passo: 5 });
+    expect(resolveRoute(open, passport, "documents", 6)).toEqual({
       kind: "redirect",
-      href: "/producer/receiving/documents?passo=4",
+      href: "/producer/receiving/documents?passo=5",
     });
   });
 });
@@ -257,7 +258,7 @@ describe("receivingSteps", () => {
       "in_progress:Conta de recebimento:Preparando…",
       "current:Termos da BlindPay:Agora",
       "pending:Seus dados:Nome, CPF e endereço",
-      "pending:Documentos:Documento com foto e selfie",
+      "pending:Documentos:Documento, selfie e comprovante",
       "pending:Verificação:Depois do envio",
     ]);
   });
@@ -265,9 +266,9 @@ describe("receivingSteps", () => {
   it("marks the steps before the one on the screen as done, with the passo on the desktop", () => {
     expect(
       summary(
-        receivingSteps(producer(), progress({ termsAccepted: true, dataDone: 3 }), {
+        receivingSteps(producer(), progress({ termsAccepted: true, dataDone: 5 }), {
           shown: "documents",
-          detail: "2 de 5",
+          detail: "2 de 6",
           retry: false,
         }),
       ),
@@ -275,7 +276,7 @@ describe("receivingSteps", () => {
       "done:Conta de recebimento:Pronta",
       "done:Termos da BlindPay:Aceitos",
       "done:Seus dados:Preenchidos",
-      "current:Documentos:2 de 5",
+      "current:Documentos:2 de 6",
       "pending:Verificação:Depois do envio",
     ]);
   });
@@ -337,5 +338,6 @@ describe("documentFileTitle", () => {
     expect(documentFileTitle("DRIVERS", "back")).toBe("Verso da CNH");
     expect(documentFileTitle("PASSPORT", "front")).toBe("Página com a foto");
     expect(documentFileTitle("PASSPORT", "selfie")).toBe("Selfie");
+    expect(documentFileTitle("PASSPORT", "proof")).toBe("Comprovante");
   });
 });

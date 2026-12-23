@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 
 import type { IdDocumentType } from "../../../_lib/api/onboarding";
 import { onboardingFileAccept } from "../../../_lib/producer/onboarding-files";
-import type { DocumentSlot } from "../../../_lib/producer/receiving-data";
+import { type DocumentSlot, documentSlots } from "../../../_lib/producer/receiving-data";
 import {
   documentFileTitle,
   documentsPassos,
@@ -23,10 +23,13 @@ import {
   receivingSteps,
   stepHref,
 } from "../../../_lib/producer/receiving-flow";
+import { proofOfAddressOptions } from "../../../_lib/producer/receiving-options";
 import { useProducer } from "../ProducerContext";
 import { StepCard, StepPage } from "./ReceivingFrame";
 import { useReceiving } from "./ReceivingProvider";
 import { ReceivingAccountNotice } from "./ReceivingResult";
+import { SelectField } from "./SelectField";
+import { TextField } from "./TextField";
 import { useStepRoute } from "./useStepRoute";
 
 const documentOptions: ReadonlyArray<{ type: IdDocumentType; title: string; detail: string }> = [
@@ -34,6 +37,13 @@ const documentOptions: ReadonlyArray<{ type: IdDocumentType; title: string; deta
   { type: "DRIVERS", title: "CNH", detail: "Frente e verso" },
   { type: "PASSPORT", title: "Passaporte brasileiro", detail: "A página com a foto" },
 ];
+
+/** What the number is called on each document. */
+const numberLabels: Record<IdDocumentType, string> = {
+  ID_CARD: "Número do RG",
+  DRIVERS: "Número de registro da CNH",
+  PASSPORT: "Número do passaporte",
+};
 
 const formats = {
   document: "Fotos em JPG ou PNG; PDF até 3 MB.",
@@ -71,8 +81,9 @@ function FileRowField({ slot, type }: { slot: DocumentSlot; type: IdDocumentType
 }
 
 /**
- * Figma: Documentos · 1 Escolher o documento (547:10491, 547:10342): only Brazilian documents, as a
- * list of options on the screen (R8, Item de lista with Selecionado).
+ * Figma: Documentos · 1 Escolher o documento, com o número (604:13076, 604:13163): only Brazilian
+ * documents, as a list of options on the screen (R8, Item de lista with Selecionado), and the number
+ * printed on the one chosen (R13).
  */
 function ChoosePasso({ total, onContinue }: { total: number; onContinue: () => void }) {
   const flow = useReceiving();
@@ -81,7 +92,10 @@ function ChoosePasso({ total, onContinue }: { total: number; onContinue: () => v
       eyebrow={`Documentos · 1 de ${total}`}
       title="Qual documento você vai usar?"
       description="Só documentos brasileiros, dentro da validade."
-      action={continueButton(flow.documentType === null, onContinue)}
+      action={continueButton(
+        flow.documentType === null || !flow.progress.documentNumbered,
+        onContinue,
+      )}
     >
       <div role="radiogroup" aria-label="Documento" className="flex flex-col">
         {documentOptions.map((option, index) => {
@@ -117,6 +131,18 @@ function ChoosePasso({ total, onContinue }: { total: number; onContinue: () => v
           );
         })}
       </div>
+      {flow.documentType === null ? null : (
+        <div className="grid gap-4 md:grid-cols-2">
+          <TextField
+            id="document-number"
+            label={numberLabels[flow.documentType]}
+            autoComplete="off"
+            maxLength={64}
+            value={flow.form.documentNumber}
+            onChange={(event) => flow.setDocumentNumber(event.target.value)}
+          />
+        </div>
+      )}
     </StepCard>
   );
 }
@@ -155,7 +181,44 @@ function FilePasso({
   );
 }
 
-/** Figma: Documentos · Conferir e enviar (547:12037, 547:11901; passport 548:15924, 548:15804). */
+/** Figma: Documentos · 5 Comprovante de endereço (604:13349, 604:13422): what it is and its file (R13). */
+function ProofPasso({
+  type,
+  passo,
+  total,
+  onContinue,
+  onBack,
+}: {
+  type: IdDocumentType;
+  passo: number;
+  total: number;
+  onContinue: () => void;
+  onBack: () => void;
+}) {
+  const flow = useReceiving();
+  return (
+    <StepCard
+      eyebrow={`Documentos · ${passo} de ${total}`}
+      title="Comprovante de endereço"
+      description="No seu nome, dos últimos 90 dias e com o endereço que você informou."
+      onBack={onBack}
+      action={continueButton(!flow.progress.sent.proof, onContinue)}
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <SelectField
+          id="proof-type"
+          label="Tipo de comprovante"
+          options={proofOfAddressOptions}
+          value={flow.form.proofType}
+          onChange={flow.setProofType}
+        />
+      </div>
+      <FileRowField slot="proof" type={type} />
+    </StepCard>
+  );
+}
+
+/** Figma: Documentos · 6 Conferir e enviar (604:13597, 604:13698; passport 548:15804, 548:15924). */
 function ReviewPasso({
   type,
   passo,
@@ -168,9 +231,7 @@ function ReviewPasso({
   onBack: () => void;
 }) {
   const flow = useReceiving();
-  const slots = documentsPassos(type).filter(
-    (item): item is DocumentSlot => item === "front" || item === "back" || item === "selfie",
-  );
+  const slots = documentSlots(type);
   const allSent = slots.every((slot) => flow.progress.sent[slot]);
   return (
     <StepCard
@@ -189,7 +250,9 @@ function ReviewPasso({
           Enviar para verificação
         </Button>
       }
-      note="Ao enviar, você confirma que os dados e os documentos são seus."
+      note="Ao enviar, você confirma que tem nacionalidade brasileira, que os dados e os documentos são seus e que a conta é para receber pelas suas vendas."
+      // After a submission that did not go, the producer has already confirmed it.
+      noteOnPhone={flow.submission.problem === null}
     >
       <div className="flex flex-col gap-2 md:gap-3">
         {slots.map((slot) => (
@@ -214,7 +277,7 @@ function SubmissionNotice() {
             </Button>
           }
         >
-          <AlertTitle>Não deu para enviar para verificação</AlertTitle>
+          <AlertTitle>Não deu para enviar</AlertTitle>
           <AlertDescription>
             Seus arquivos continuam aqui. Tente de novo em instantes.
           </AlertDescription>
@@ -258,7 +321,7 @@ function SubmissionNotice() {
 /**
  * Figma: Documentos, one screen per item (SPEC-015 R10, §6), at
  * `/producer/receiving/documents?passo=N`: choose the document, its front, its back (RG and CNH),
- * the selfie, and check and send. Each file goes to BlindPay as soon as it is chosen.
+ * the selfie, the proof of address, and check and send. Each file goes to BlindPay as soon as it is chosen.
  */
 export function DocumentsScreen({ atRoot = false }: { atRoot?: boolean }) {
   const { producer, account } = useProducer();
@@ -283,6 +346,8 @@ export function DocumentsScreen({ atRoot = false }: { atRoot?: boolean }) {
     card = <ChoosePasso total={total} onContinue={next} />;
   } else if (kind === "review") {
     card = <ReviewPasso type={type} passo={passo} total={total} onBack={back} />;
+  } else if (kind === "proof") {
+    card = <ProofPasso type={type} passo={passo} total={total} onContinue={next} onBack={back} />;
   } else {
     card = (
       <FilePasso

@@ -70,6 +70,48 @@ export type ProofOfAddressType =
   | "TAX_DOCUMENT"
   | "GOVERNMENT_CORRESPONDENCE";
 
+// What BlindPay asks of a Brazilian since 18/12/2026 (SPEC-015 15E), in BlindPay's values.
+export type Occupation =
+  | "Employee"
+  | "Public servant"
+  | "Business owner or self-employed"
+  | "Student"
+  | "Retired"
+  | "Unemployed";
+
+export type AnnualRevenue =
+  | "0_99999"
+  | "100000_999999"
+  | "1000000_9999999"
+  | "10000000_49999999"
+  | "50000000_249999999"
+  | "250000000_plus";
+
+export type MonthlyVolume = "under_1k" | "1k_5k" | "5k_10k";
+
+export type FundsSource =
+  | "business_income"
+  | "salary"
+  | "investment_proceeds"
+  | "esops"
+  | "sale_of_assets_real_estate"
+  | "savings"
+  | "pension_retirement"
+  | "government_benefits"
+  | "inheritance"
+  | "gifts"
+  | "investment_loans";
+
+export type WealthSource =
+  | "salary_or_wages"
+  | "business_dividends_or_profits"
+  | "pro_labore"
+  | "investments"
+  | "asset_sales"
+  | "savings"
+  | "inheritance"
+  | "affiliate_or_royalty_income";
+
 /**
  * The individual customer of the API (KYC Standard): only individuals in the pilot (SPEC-015 P1).
  * `dateOfBirth` is an ISO 8601 date-time with an offset; the `*File` fields are `fileUrl`s.
@@ -94,8 +136,17 @@ export interface IndividualCustomerInput {
   idDocFrontFile: string;
   idDocBackFile?: string;
   selfieFile: string;
-  proofOfAddressDocType?: ProofOfAddressType;
-  proofOfAddressDocFile?: string;
+  idDocNumber: string;
+  /** Always these two: the producer confirms them when sending (R14). */
+  nationality: "BR";
+  accountPurpose: "receive_payments_for_goods_and_services";
+  occupation: Occupation;
+  estimatedAnnualRevenue: AnnualRevenue;
+  expectedMonthlyVolume: MonthlyVolume;
+  sourceOfFundsDocType: FundsSource;
+  sourceOfWealth: WealthSource;
+  proofOfAddressDocType: ProofOfAddressType;
+  proofOfAddressDocFile: string;
 }
 
 export interface CreatedCustomer {
@@ -156,6 +207,13 @@ export interface CustomerDraft {
   country: string | null;
   idDocCountry: string | null;
   idDocType: IdDocumentType | null;
+  idDocNumber: string | null;
+  occupation: Occupation | null;
+  estimatedAnnualRevenue: AnnualRevenue | null;
+  expectedMonthlyVolume: MonthlyVolume | null;
+  sourceOfFundsDocType: FundsSource | null;
+  sourceOfWealth: WealthSource | null;
+  proofOfAddressDocType: ProofOfAddressType | null;
 }
 
 export interface CustomerAttempt {

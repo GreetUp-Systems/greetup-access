@@ -39,6 +39,16 @@ const customer: IndividualCustomerInput = {
   idDocFrontFile: "https://files.example/front.jpg",
   idDocBackFile: "https://files.example/back.jpg",
   selfieFile: "https://files.example/selfie.jpg",
+  idDocNumber: "12.345.678-9",
+  nationality: "BR",
+  accountPurpose: "receive_payments_for_goods_and_services",
+  occupation: "Business owner or self-employed",
+  estimatedAnnualRevenue: "0_99999",
+  expectedMonthlyVolume: "1k_5k",
+  sourceOfFundsDocType: "business_income",
+  sourceOfWealth: "business_dividends_or_profits",
+  proofOfAddressDocType: "UTILITY_BILL",
+  proofOfAddressDocFile: "https://files.example/proof.pdf",
 };
 
 describe("onboarding API", () => {
