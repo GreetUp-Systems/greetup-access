@@ -1,3 +1,5 @@
+import { Logger } from "@nestjs/common";
+
 import { BlindPayHttpGateway } from "./blindpay.gateway";
 import { BlindPayAmountOutOfRangeError, BlindPayProviderError } from "./blindpay.types";
 
@@ -9,6 +11,12 @@ const gateway = new BlindPayHttpGateway({
 });
 
 describe("BlindPayHttpGateway", () => {
+  let warn: jest.SpyInstance;
+
+  beforeEach(() => {
+    warn = jest.spyOn(Logger.prototype, "warn").mockImplementation();
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
   });
@@ -184,6 +192,24 @@ describe("BlindPayHttpGateway", () => {
     ).rejects.toMatchObject({ operation: "create_customer", retryable: false, statusCode: 400 });
   });
 
+  it("logs why BlindPay refused, without the data that was sent", async () => {
+    jest
+      .spyOn(global, "fetch")
+      .mockResolvedValue(
+        json({ message: "validation_failed", errors: ["id_doc_number", "Quilombo"] }, 400),
+      );
+
+    await expect(
+      gateway.createCustomer({ last_name: "Quilombo" }, "idempotency-key"),
+    ).rejects.toMatchObject({ statusCode: 400, providerCode: "validation_failed" });
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = String(warn.mock.calls[0]?.[0]);
+    expect(line).toContain("create_customer with 400");
+    expect(line).toContain("id_doc_number");
+    expect(line).not.toContain("Quilombo");
+  });
+
   it("registers a Stellar Testnet wallet by direct address", async () => {
     const address = `G${"A".repeat(55)}`;
     const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(
@@ -208,6 +234,9 @@ describe("BlindPayHttpGateway", () => {
         network: "stellar_testnet",
         is_account_abstraction: true,
         address,
+        owner_type: "self_custody",
+        payin_purpose: "other_services",
+        payout_purpose: "transfer_between_own_accounts",
       }),
     );
   });

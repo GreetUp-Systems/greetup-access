@@ -1,3 +1,6 @@
+import { Logger } from "@nestjs/common";
+
+import { describeRefusal, refusalCode } from "./blindpay-refusal";
 import {
   BlindPayAmountOutOfRangeError,
   type BlindPayCreatedCustomer,
@@ -35,7 +38,20 @@ interface RequestOptions {
   allowNotFound?: boolean;
 }
 
+/**
+ * What the producer's wallet is for, which the Central Bank rules ask of every wallet that receives
+ * a Pix: from 25/12/2026 BlindPay refuses the payin quote without it (SPEC-003 §9). The producer
+ * holds the wallet (D-28), receives for tickets and withdraws to their own bank account.
+ */
+const walletDeclaration = {
+  owner_type: "self_custody",
+  payin_purpose: "other_services",
+  payout_purpose: "transfer_between_own_accounts",
+} as const;
+
 export class BlindPayHttpGateway implements BlindPayGateway {
+  private readonly logger = new Logger(BlindPayHttpGateway.name);
+
   constructor(private readonly options: BlindPayHttpGatewayOptions) {}
 
   async createTermsOfServiceUrl(input: {
@@ -204,6 +220,7 @@ export class BlindPayHttpGateway implements BlindPayGateway {
           network: "stellar_testnet",
           is_account_abstraction: true,
           address: input.address,
+          ...walletDeclaration,
         }),
       },
     );
@@ -336,16 +353,20 @@ export class BlindPayHttpGateway implements BlindPayGateway {
 
     const text = await response.text();
     if (!response.ok) {
-      const outOfRange = this.amountOutOfRange(response.status, this.tryParseJson(text));
+      const payload = this.tryParseJson(text);
+      const outOfRange = this.amountOutOfRange(response.status, payload);
       if (outOfRange !== undefined) {
         throw new BlindPayAmountOutOfRangeError(operation, outOfRange);
       }
-      const providerCode = this.optionalString(this.tryParseJson(text), "code");
+      const sent = typeof options.body === "string" ? this.tryParseJson(options.body) : undefined;
+      this.logger.warn(
+        `BlindPay answered ${operation} with ${response.status}: ${describeRefusal(payload, sent)}`,
+      );
       throw new BlindPayProviderError(
         operation,
         response.status === 429 || response.status >= 500,
         response.status,
-        providerCode,
+        refusalCode(payload),
       );
     }
 
