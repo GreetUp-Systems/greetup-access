@@ -1,7 +1,7 @@
+import { STELLAR_MAX_FEE_PER_OPERATION } from "@access/config";
 import {
   Account,
   Asset,
-  BASE_FEE,
   Horizon,
   Keypair,
   Networks,
@@ -42,7 +42,7 @@ export function buildSponsoredProvisioningTransaction(input: {
   }
 
   let builder = new TransactionBuilder(input.sponsorAccount, {
-    fee: BASE_FEE,
+    fee: STELLAR_MAX_FEE_PER_OPERATION,
     networkPassphrase: Networks.TESTNET,
   }).addOperation(
     Operation.beginSponsoringFutureReserves({

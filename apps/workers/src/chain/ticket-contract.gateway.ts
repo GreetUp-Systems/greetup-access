@@ -1,3 +1,4 @@
+import { STELLAR_MAX_FEE_PER_OPERATION } from "@access/config";
 import { Keypair } from "@stellar/stellar-sdk";
 import { basicNodeSigner, Client } from "@stellar/stellar-sdk/contract";
 
@@ -62,7 +63,10 @@ interface AssembledCall<T> {
   signAndSend(): Promise<{ result: T; sendTransactionResponse?: { hash: string } }>;
 }
 
-type DynamicMethod<T> = (args: Record<string, unknown>) => Promise<AssembledCall<T>>;
+type DynamicMethod<T> = (
+  args: Record<string, unknown>,
+  options?: { fee: string },
+) => Promise<AssembledCall<T>>;
 
 /**
  * Talks to the deployed TicketContract through the SDK's spec-driven client, which loads the
@@ -131,7 +135,7 @@ export class SorobanTicketContractGateway implements TicketContractGateway {
       if (method === undefined) {
         throw new TicketContractError(`${name}_missing`, undefined);
       }
-      return method(args);
+      return method(args, { fee: STELLAR_MAX_FEE_PER_OPERATION });
     };
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePrivy } from "@privy-io/react-auth";
+import { usePrivy, useUser } from "@privy-io/react-auth";
 import { useSignRawHash } from "@privy-io/react-auth/extended-chains";
 import {
   createContext,
@@ -26,6 +26,7 @@ import { type AccountView, bootstrapAccount, type BootstrapOrigin } from "./api/
 import { ApiError } from "./api/client";
 import { E2E_ANONYMOUS, type E2EState, useE2ESession } from "./e2e-session";
 import { restoreSession } from "./session-restore";
+import { knowsWallet, signingToken } from "./signing-wallet";
 
 export type SessionState =
   | { status: "loading" }
@@ -127,6 +128,7 @@ function e2eSessionValue(
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { ready, authenticated, user, getAccessToken, logout: privyLogout } = usePrivy();
+  const { refreshUser } = useUser();
   const { signRawHash } = useSignRawHash();
   const { session: e2e, signOut: e2eSignOut } = useE2ESession();
   const [state, setState] = useState<SessionState>({ status: "loading" });
@@ -138,9 +140,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const openingChecked = useRef(false);
   // A queued activation signs when its turn comes, with the wallet hook of that moment.
   const signRawHashRef = useRef(signRawHash);
+  const userRef = useRef(user);
   useEffect(() => {
     signRawHashRef.current = signRawHash;
-  }, [signRawHash]);
+    userRef.current = user;
+  }, [signRawHash, user]);
 
   const getToken = useCallback(async (): Promise<string> => {
     const token = await getAccessToken();
@@ -161,6 +165,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return signature;
       },
     [],
+  );
+
+  // The user is read again before the API prepares the transaction, so by the time the wallet signs
+  // its hash this page has rendered with the wallet in it.
+  const signingTokenFor = useCallback(
+    (address: string) =>
+      signingToken({
+        getToken,
+        hasWallet: () => knowsWallet(userRef.current, address),
+        refreshUser,
+      }),
+    [getToken, refreshUser],
   );
 
   useEffect(() => {
@@ -203,24 +219,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     setActivationRequested(false);
-    const sign = signerFor(state.account.wallet.address);
+    const { address } = state.account.wallet;
+    const sign = signerFor(address);
     // Activation is by intent and idempotent: if it fails here, the next intent (a confirmed
     // payment) tries again, so it never blocks the navigation. In the queue, it holds the
     // producer's until the network confirms it or it fails (R7).
     void activations
-      .run("account", () => activateAndConfirm(accountActivationRoutes, getToken, sign))
+      .run("account", () =>
+        activateAndConfirm(accountActivationRoutes, signingTokenFor(address), sign),
+      )
       .catch(() => undefined);
-  }, [activationRequested, state, user, getToken, signerFor, activations]);
+  }, [activationRequested, state, user, signingTokenFor, signerFor, activations]);
 
   const activateProducerAccount = useCallback(
     (options: ProducerActivationOptions = {}): Promise<ConfirmedActivation> => {
       if (state.status !== "authenticated") {
         return Promise.reject(noSession());
       }
-      const sign = signerFor(state.account.wallet.address);
-      return runProducerActivation(activations, getToken, sign, options);
+      const { address } = state.account.wallet;
+      return runProducerActivation(
+        activations,
+        signingTokenFor(address),
+        signerFor(address),
+        options,
+      );
     },
-    [state, getToken, signerFor, activations],
+    [state, signingTokenFor, signerFor, activations],
   );
 
   const completeLogin = useCallback(
