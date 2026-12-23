@@ -3,13 +3,14 @@
 > **Status:** gates 3A/3B e implementação automatizada de 3C (v1.4) validados localmente; smokes
 > reais BlindPay e Stellar/Privy/BlindPay pendentes
 >
-> **Versão:** 1.9 (eventos do customer fora de ordem: só grava a versão mais nova, pelo `updated_at`
+> **Versão:** 1.10 (teto de taxa na Stellar e releitura do usuário da Privy no primeiro acesso,
+> achados na validação real de 23/12/2026); 1.9 (eventos do customer fora de ordem: só grava a versão mais nova, pelo `updated_at`
 > da BlindPay); 1.8 (o IP sai do cadastro, a tentativa pendurada é confirmada pelo webhook, `failed`
 > só em erro definitivo e arquivos até 3 MB, decisões da SPEC-015 15C); 1.7 (envio de verificação
 > pendurado e nova tentativa após recusa, SPEC-015 R1 e R2); 1.6 (assinatura do produtor no
 > navegador, D-28)
 >
-> **Atualizada em:** 30/10/2026
+> **Atualizada em:** 23/12/2026
 >
 > **Aprovada em:** 30/09/2026
 >
@@ -511,10 +512,18 @@ configurado. O KYC não é pré-condição da configuração Stellar (D-23).
    patrocinadora dedicada à Testnet;
 6. submeter diretamente, com taxa paga pelo sponsor, e persistir somente hash/estado/código
    sanitizado;
-7. confirmar conta e trustlines via Horizon;
-8. se o customer atual estiver operacional, registrar o endereço como wallet externa na BlindPay;
-   caso contrário, encerrar com o produtor em `compliance_pending`;
-9. derivar o produtor como `ready` quando as duas trilhas estiverem concluídas.
+
+**Primeiro acesso (v1.10).** A Privy assina só com wallets que estão na cópia do usuário que o
+navegador guarda, e no primeiro login essa cópia é anterior à wallet criada pela API. Antes de
+preparar a transação, o app relê o usuário (`refreshUser`) se ainda não conhece a wallet. Sem isso, a
+assinatura falha com "Wallet not found" até a página recarregar. Vale também para a ativação do
+comprador.
+
+**Taxa (v1.10).** A conta patrocinadora oferece até 100.000 stroops (0,01 XLM) por operação, no máximo
+0,05 XLM por ativação; a emissão do ingresso usa o mesmo teto. A rede cobra só o necessário para
+entrar no ledger, 100 quando há espaço. Com a taxa mínima, a transação fica para trás num ledger cheio
+e expira: em 23/12/2026 a Testnet pediu cerca de 4.000 por operação. 7. confirmar conta e trustlines via Horizon; 8. se o customer atual estiver operacional, registrar o endereço como wallet externa na BlindPay;
+caso contrário, encerrar com o produtor em `compliance_pending`; 9. derivar o produtor como `ready` quando as duas trilhas estiverem concluídas.
 
 Persistir só o envelope sem assinaturas da transação preparada; nunca o XDR assinado, a assinatura,
 JWT ou chave privada. Timeout após submissão exige consulta
