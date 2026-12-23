@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { generateKeyPairSync } from "node:crypto";
 import {
   chmodSync,
   mkdtempSync,
@@ -41,11 +42,14 @@ function fill(file, values) {
 }
 
 const contract = `C${"A".repeat(55)}`;
+const verificationPem = generateKeyPairSync("ec", { namedCurve: "P-256" })
+  .publicKey.export({ type: "spki", format: "pem" })
+  .trim();
 const filled = {
   "api.env": {
     PRIVY_APP_ID: "privy-app",
     PRIVY_APP_SECRET: "filled-by-hand-privy",
-    PRIVY_JWT_VERIFICATION_KEY: "filled-by-hand-verification",
+    PRIVY_JWT_VERIFICATION_KEY: verificationPem.replaceAll("\n", ""),
     BLINDPAY_API_KEY: "filled-by-hand-blindpay",
     BLINDPAY_INSTANCE_ID: "in_staging",
     BLINDPAY_WEBHOOK_SECRET: "whsec_filledbyhand",
@@ -140,6 +144,40 @@ describe("env:hosted check", () => {
       "NEXT_PUBLIC_PRIVY_APP_ID (web.env) diferente de PRIVY_APP_ID (api.env)",
     ]) {
       assert.ok(problems.includes(expected), expected);
+    }
+  });
+
+  it("refuses the Privy key in several lines, incomplete or that is not a key", () => {
+    const invalid = (problems) =>
+      problems.some((problem) =>
+        problem.startsWith("api.env: PRIVY_JWT_VERIFICATION_KEY inválida"),
+      );
+
+    create(directory);
+    fillAll();
+    fill("api.env", { PRIVY_JWT_VERIFICATION_KEY: verificationPem });
+    const problems = check(directory);
+    assert.ok(invalid(problems));
+    // The base64 line ends in "=", like a variable, so both of the remaining lines are named.
+    assert.ok(
+      problems.filter((problem) => problem.includes("fora do formato NOME=valor")).length > 1,
+    );
+
+    for (const value of [
+      "-----BEGIN PUBLIC KEY-----",
+      "-----BEGIN PUBLIC KEY-----AAAA-----END PUBLIC KEY-----",
+    ]) {
+      const other = join(root, `case-${value.length}`);
+      create(other);
+      const path = join(other, "api.env");
+      writeFileSync(
+        path,
+        readFileSync(path, "utf8").replace(
+          /^PRIVY_JWT_VERIFICATION_KEY=.*$/m,
+          `PRIVY_JWT_VERIFICATION_KEY=${value}`,
+        ),
+      );
+      assert.ok(invalid(check(other)), value);
     }
   });
 
