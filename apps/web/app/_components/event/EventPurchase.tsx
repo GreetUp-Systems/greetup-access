@@ -9,10 +9,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@access/ui/components/drawer";
+import { FloatingBar } from "@access/ui/components/floating-bar";
 import { cn } from "@access/ui/lib/utils";
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { changeScreen } from "../../_lib/change-screen";
 import type { PublicEvent, PublicTicketType } from "../../_lib/api/events";
 import { formatPrice } from "../../_lib/format";
 import { useSession } from "../../_lib/session";
@@ -176,13 +178,25 @@ export function EventPurchase({
     </>
   );
 
+  // The bar grows into the sheet, and back (SPEC-018 B5). It hides meanwhile, so the focus it had is
+  // given back by hand.
+  const buyRef = useRef<HTMLButtonElement>(null);
+  const showSheet = (open: boolean): void => {
+    if (open !== sheetOpen) {
+      changeScreen(() => setSheetOpen(open));
+    }
+  };
+
   const onSale = sale === "on_sale";
   const closedTexts = sale === "on_sale" ? null : closed[sale];
 
   return (
     <>
       {/* Phone: Barra de compra, floating over the page. */}
-      <div className="fixed inset-x-4 bottom-4 z-20 flex h-bar items-center gap-3 rounded-xl border border-glass-rim bg-glass-surface pr-3 pl-5 shadow-glass-superficie backdrop-blur-glass-superficie md:hidden">
+      <FloatingBar
+        data-morph={sheetOpen ? undefined : "purchase"}
+        className={cn(sheetOpen && "invisible")}
+      >
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="type-body-s text-text-secondary">
             {closedTexts?.label ?? "A partir de"}
@@ -192,15 +206,23 @@ export function EventPurchase({
           </span>
         </div>
         {onSale ? (
-          <Button variant="inverse" onClick={() => setSheetOpen(true)}>
+          <Button ref={buyRef} variant="inverse" onClick={() => showSheet(true)}>
             Comprar ingresso
           </Button>
         ) : null}
-      </div>
+      </FloatingBar>
 
       {onSale ? (
-        <Drawer open={sheetOpen} onOpenChange={setSheetOpen}>
-          <DrawerContent className="md:hidden" aria-describedby={undefined}>
+        <Drawer open={sheetOpen} onOpenChange={showSheet}>
+          <DrawerContent
+            data-morph="purchase"
+            className="md:hidden"
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              buyRef.current?.focus({ preventScroll: true });
+            }}
+          >
             <DrawerHeader className="h-12">
               <DrawerTitle>Escolha seu ingresso</DrawerTitle>
               <DrawerClose asChild>

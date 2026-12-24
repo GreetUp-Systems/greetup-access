@@ -3,6 +3,7 @@
 import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert";
 import { Button } from "@access/ui/components/button";
 import { EventThumbnail } from "@access/ui/components/event-cover";
+import { FloatingBar } from "@access/ui/components/floating-bar";
 import { TopBar } from "@access/ui/components/top-bar";
 import { ArrowLeft } from "lucide-react";
 
@@ -193,7 +194,7 @@ export function ReviewView({
       </div>
 
       {/* Phone: Barra de pagamento, floating over the page. */}
-      <div className="fixed inset-x-4 bottom-4 z-20 flex h-bar items-center gap-3 rounded-xl border border-glass-rim bg-glass-surface pr-3 pl-5 shadow-glass-superficie backdrop-blur-glass-superficie md:hidden">
+      <FloatingBar>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="type-body-s text-text-secondary">Total</span>
           <span className="truncate type-heading-h3 text-text-primary">{total}</span>
@@ -201,7 +202,7 @@ export function ReviewView({
         <Button variant="inverse" loading={busy} onClick={action}>
           {label(false)}
         </Button>
-      </div>
+      </FloatingBar>
     </>
   );
 }

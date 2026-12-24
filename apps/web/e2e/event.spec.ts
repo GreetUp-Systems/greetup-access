@@ -123,3 +123,82 @@ test("an unknown event answers 404", async ({ page }) => {
   const response = await page.goto("/e/nao-existe");
   expect(response?.status()).toBe(404);
 });
+
+// --- The glass of the phone's purchase bar (SPEC-018 18A).
+const bar = (page: Page) => page.locator("[data-slot=floating-bar]");
+const glassOf = (page: Page) =>
+  bar(page).evaluate((element) => {
+    const { backdropFilter, backgroundColor } = getComputedStyle(element);
+    return { backdropFilter, backgroundColor };
+  });
+
+test("the purchase bar grows into the sheet and comes back", async ({ page }) => {
+  test.skip(!isPhone(page), "The bar is the phone's.");
+  // Every transition of the page, and whether the browser could run it.
+  await page.addInitScript(() => {
+    const ran: boolean[] = [];
+    Object.assign(window, { accessTransitions: ran });
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (update) => {
+      const transition = start(update);
+      transition.ready.then(
+        () => ran.push(true),
+        () => ran.push(false),
+      );
+      return transition;
+    };
+  });
+  await page.goto("/e/festival-de-inverno");
+  const buy = bar(page).getByRole("button", { name: "Comprar ingresso" });
+  await expect(buy).toBeVisible();
+
+  await buy.click();
+  const sheet = page.getByRole("dialog", { name: "Escolha seu ingresso" });
+  await expect(sheet).toBeVisible();
+  // One piece: the bar is not left behind the sheet.
+  await expect(bar(page)).toBeHidden();
+
+  await sheet.getByRole("button", { name: "Fechar" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(bar(page)).toBeVisible();
+
+  // Escape too, and the button takes the focus back.
+  await buy.click();
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(buy).toBeFocused();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { accessTransitions: boolean[] }).accessTransitions,
+    ),
+  ).toEqual([true, true, true, true]);
+});
+
+test("the glass bends its edges, and is solid for who asks for less transparency", async ({
+  page,
+}) => {
+  test.skip(!isPhone(page), "The bar is the phone's.");
+  await page.goto("/e/festival-de-inverno");
+  await expect
+    .poll(async () => (await glassOf(page)).backdropFilter)
+    .toMatch(/^url\(.*blur\(4px\)/);
+
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+  });
+  expect(await glassOf(page)).toEqual({
+    backdropFilter: "none",
+    backgroundColor: "rgb(36, 19, 31)",
+  });
+});
+
+test("a device short of memory gets the solid glass", async ({ page }) => {
+  test.skip(!isPhone(page), "The bar is the phone's.");
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 2 });
+  });
+  await page.goto("/e/festival-de-inverno");
+  await expect.poll(async () => (await glassOf(page)).backdropFilter).toBe("none");
+});

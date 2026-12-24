@@ -1,5 +1,6 @@
 import "@access/ui/globals.css";
 
+import { GlassLevel } from "@access/ui/components/glass";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -17,7 +18,10 @@ export const metadata: Metadata = {
 export default function ProducerRootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" className={fontVariables}>
-      <body>{children}</body>
+      <body>
+        <GlassLevel />
+        {children}
+      </body>
     </html>
   );
 }

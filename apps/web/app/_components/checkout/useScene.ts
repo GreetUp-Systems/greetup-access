@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 
+import { changeScreen } from "../../_lib/change-screen";
 import { nextScene, type PurchaseScene, sceneMinimumMs } from "../../_lib/checkout";
 
 // A short touch where the browser offers it: the payment received and the ticket ready.
@@ -10,24 +10,6 @@ const vibrations: Partial<Record<PurchaseScene, number[]>> = {
   received: [12],
   ready: [10, 40, 14],
 };
-
-/**
- * Changes the screen inside a view transition, which carries the plate and the card from one scene
- * to the next (packages/ui, motion.css). Without them in the browser, the scene changes at once.
- */
-function changeScreen(change: () => void): void {
-  if (typeof document.startViewTransition !== "function") {
-    change();
-    window.scrollTo(0, 0);
-    return;
-  }
-  const transition = document.startViewTransition(() => {
-    flushSync(change);
-    window.scrollTo(0, 0);
-  });
-  // Skipped (a hidden tab, another change right after): the scene has changed all the same.
-  transition.ready.catch(() => undefined);
-}
 
 /**
  * The scene on the screen, on its way to `target` one scene at a time and never shorter than it
@@ -57,6 +39,7 @@ export function useScene(target: PurchaseScene | null): {
         changeScreen(() => {
           shownAt.current = performance.now();
           setShown({ scene, moved: true });
+          window.scrollTo(0, 0);
         });
         const vibration = vibrations[scene];
         if (vibration !== undefined && "vibrate" in navigator) {
