@@ -28,7 +28,8 @@ export function EventPoster({
     if (!image) {
       return;
     }
-    landPoster(slug, image);
+    // The page of the event opens at its top, which Next.js scrolls to right after this.
+    landPoster(slug, image, leaves ? window.scrollY : 0);
     return leaves ? () => launchPoster(slug, image) : undefined;
   }, [slug, coverUrl, leaves]);
 

@@ -258,6 +258,23 @@ test.describe("opening an event", () => {
     await page.goto("/");
     await card(page, "Riso Solto").click();
     await expect.poll(flights).toBeGreaterThan(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Riso Solto" })).toBeVisible();
+    await expect.poll(flights).toBe(0);
+    await page.evaluate(() => window.history.back());
+    await expect.poll(flights).toBeGreaterThan(0);
+
+    // A swipe on an iPhone already moves the page: the browser says so in the event.
+    await page.goto("/e/subsolo");
+    await page.goto("/");
+    await card(page, "Riso Solto").click();
+    await expect(page.getByRole("heading", { level: 1, name: "Riso Solto" })).toBeVisible();
+    await expect.poll(flights).toBe(0);
+    await page.evaluate(() => {
+      Object.defineProperty(PopStateEvent.prototype, "hasUAVisualTransition", { get: () => true });
+      window.history.back();
+    });
+    await expect(card(page, "Riso Solto")).toBeVisible();
+    expect(await flights()).toBe(0);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
