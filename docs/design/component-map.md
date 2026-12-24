@@ -22,7 +22,7 @@ Componente ainda não implementado é feito na primeira tela que precisar dele, 
 | Rótulo                              | `children`                            |
 | Ícone esquerdo + troca              | `iconLeft` (ícone `lucide-react`)     |
 | Ícone direito + troca               | `iconRight`                           |
-| Estado = Carregando                 | `loading`                             |
+| Estado = Carregando                 | `loading` (o Arco, na cor do rótulo)  |
 | Estado = Desabilitado               | `disabled`                            |
 | Estado = Hover · Foco · Pressionado | `hover:`, `focus-visible:`, `active:` |
 
@@ -160,7 +160,7 @@ conhecidas (Header · Sessão carregando, `231:5834`).
 | Figma               | Nó      | Código                                     |
 | ------------------- | ------- | ------------------------------------------ |
 | Status              | `46:85` | `<Status status="cancelled" size="s">`     |
-| Status = 15 estados |         | `status` (o texto e o ícone vêm do estado) |
+| Status = 16 estados |         | `status` (o texto e o ícone vêm do estado) |
 | Tamanho = S · M     |         | `size="s" \| "m"`                          |
 | Mostrar ícone       |         | `showIcon` (desligar só em tabela densa)   |
 
@@ -193,16 +193,33 @@ superior e sem esmaecimento; no desktop, o mesmo cartaz.
 
 ### Pix · `pix.tsx` (composição)
 
-| Figma                                  | Nó       | Código                                                       |
-| -------------------------------------- | -------- | ------------------------------------------------------------ |
-| Pix                                    | `61:678` | `<Pix state total description code onCopy onRetry retrying>` |
-| Estado = Aguardando · Copiado · Falhou |          | `state="awaiting" \| "copied" \| "failed"`                   |
+| Figma                                                   | Nó                                     | Código                                                                     |
+| ------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------- |
+| Pix                                                     | `61:678`                               | `<Pix state total description code wait onCopy onRetry retrying refunded>` |
+| Estado = Gerando · Aguardando · Copiado · Pago · Falhou | `614:91`, `61:127`, `61:630`, `61:649` | `state="generating" \| "awaiting" \| "copied" \| "received" \| "failed"`   |
 
-Os textos são do estado e não se reescrevem. Expirado e Pago não aparecem no fluxo (SPEC-014 9C.3):
-o pagamento confirmado troca o Pix pela tela Pagamento confirmado, e um Pix vencido chega como
-pagamento não concluído (Falhou). O tempo da cotação (Tempo) fica oculto até a validade do Pix ser
-medida (A4). Placa e QR em `size/qr-plate` e `size/qr`; o círculo do Falhou em `size/state-circle`
-com ícone `size/icon-xl`.
+Os textos são do estado e da duração da espera (`wait`, SPEC-014 9E e M16) e não se reescrevem. A placa
+é a mesma em todos os estados (M14). Gerando já tem o tamanho do cartão com o código. Expirado não
+aparece no fluxo (9C.3): um Pix vencido chega como Falhou. O tempo da cotação (Tempo) fica oculto até a
+validade do Pix ser medida (A4).
+
+### Placa do QR · `qr-plate.tsx`
+
+`<QrPlate state="loading" | "code" | "received" | "failed" value label>` (`61:266`, `59:366`): sempre
+`brand/creme`, em `size/qr-plate`, com o QR em `size/qr`. O código se monta do centro para fora e se fecha
+no check ou no alerta; pronto, nunca se mexe. `listening` acende a luz em volta e `entering` monta o
+código que já chega com a placa. Serve ao Pix e ao Ingresso.
+
+### Arco · `arch-loader.tsx`
+
+| Figma                            | Nó       | Código                                                       |
+| -------------------------------- | -------- | ------------------------------------------------------------ |
+| Arco, Tamanho = S · M · L        | `613:41` | `<ArchLoader size="s" \| "m" \| "l">`                        |
+| Tom = Sobre escuro · Sobre claro |          | `on="surface" \| "plate"`; `on="button"` usa a cor do rótulo |
+
+A espera do Access. É decorativo: o que se espera vai escrito ao lado. `useWaiting` segura os 200 ms antes
+de aparecer e os 400 ms no mínimo; os botões já o usam. Os arcos que se abrem uma vez na confirmação
+são `<ArchWave>` (`arch-wave.tsx`, M18).
 
 ### Ingresso · `ticket.tsx` (composição)
 
@@ -213,8 +230,8 @@ com ícone `size/icon-xl`.
 
 O Topo usa duas artes exportadas do componente: a luz (`ticket-top.svg`), que estica com a largura,
 e os arcos (`ticket-arcs.svg`), no tamanho e no lugar do Figma a partir da borda esquerda. A placa do
-QR é sempre `brand/creme` com módulos escuros, em qualquer modo; Emitindo mostra o esqueleto
-(`ticket-qr-skeleton.svg`) com a Sobreposição (`59:385`). Nas telas de acompanhamento, a coluna
+QR é sempre `brand/creme` com módulos escuros, em qualquer modo; Emitindo espera com o Arco na placa, e
+o código se monta nela quando o ingresso sai. Nas telas de acompanhamento, a coluna
 principal do desktop usa `size/content-column` (520).
 
 Cancelado (SPEC-014 9D) põe as duas metades e a perfuração em `border/danger`, tira a luz e os arcos e

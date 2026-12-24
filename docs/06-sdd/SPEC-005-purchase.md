@@ -2,7 +2,7 @@
 
 > **Status:** 6A a 6D implementadas (6D validada na Testnet pelo app); smoke ponta a ponta pendente
 >
-> **Versão:** 1.9 (a ativação da conta do comprador vem depois da emissão); 1.8 (evento e tipo de ingresso na visão da compra)
+> **Versão:** 1.10 (o Pix recebido antes da entrega, SPEC-014 9E); 1.9 (a ativação da conta do comprador vem depois da emissão); 1.8 (evento e tipo de ingresso na visão da compra)
 >
 > **Atualizada em:** 24/12/2026
 >
@@ -160,6 +160,7 @@ model Purchase {
   idempotencyKey     String         @map("idempotency_key") @db.VarChar(128)
   status             PurchaseStatus @default(INITIATED)
   failureCode        String?        @map("failure_code") @db.VarChar(80)
+  paymentReceivedAt  DateTime?      @map("payment_received_at") // SPEC-014 9E
   paymentConfirmedAt DateTime?      @map("payment_confirmed_at")
   createdAt          DateTime       @default(now()) @map("created_at")
   updatedAt          DateTime       @updatedAt @map("updated_at")
@@ -250,6 +251,7 @@ Autenticado, com `Idempotency-Key`:
   "serviceFeeCents": 980,
   "totalCents": 16980,
   "pixCode": null,
+  "paymentReceived": false,
   "tickets": []
 }
 ```
@@ -307,9 +309,14 @@ O endpoint `POST /api/webhooks/blindpay` passa a aceitar `payin.new`, `payin.upd
 | Evento / status do payin             | Efeito na compra                                                |
 | ------------------------------------ | --------------------------------------------------------------- |
 | `payin.new`, `processing`, `on_hold` | nada além de registrar a entrega                                |
+| o Pix chegou à BlindPay (abaixo)     | `paymentReceivedAt`, uma vez; o `status` não muda               |
 | `payin.complete` (`completed`)       | `payment_confirmed`, cria os `Ticket` `pending_mint` e o Outbox |
 | `failed`                             | `payment_failed`, libera a reserva                              |
 | `refunded`                           | `payment_refunded`, libera a reserva                            |
+
+O Pix chegou quando `tracking_transaction` vem com `step: "completed"` e `status` diferente de `failed`,
+com o payin ainda aberto (SPEC-014 9E). Falta a entrega ao produtor, e só ela confirma a compra. Se o
+payin ainda não está gravado, a resposta é `503` e a BlindPay reenvia.
 
 A confirmação grava, na mesma transação, a compra, os ingressos e:
 

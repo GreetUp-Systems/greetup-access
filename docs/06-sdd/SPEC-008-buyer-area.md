@@ -2,10 +2,10 @@
 
 > **Status:** 7A, 7B e v1.5 implementadas; e-mail real pendente do smoke pelo front
 >
-> **Versão:** 1.5 (emenda da SPEC-014 9D: cidade do evento no ingresso; 1.4: capa do evento no
+> **Versão:** 1.6 (estágio `payment_received`, SPEC-014 9E); 1.5 (emenda da SPEC-014 9D: cidade do evento no ingresso; 1.4: capa do evento no
 > ingresso e grafia única do QR)
 >
-> **Atualizada em:** 11/10/2026
+> **Atualizada em:** 24/12/2026
 >
 > **Aprovada em:** 04/10/2026
 >
@@ -157,14 +157,15 @@ Mensagem `status`:
 { "purchaseId": "uuid", "stage": "awaiting_payment", "status": "awaiting_payment" }
 ```
 
-| `status` interno    | `stage` para o comprador |
-| ------------------- | ------------------------ |
-| `initiated`         | `order_placed`           |
-| `awaiting_payment`  | `awaiting_payment`       |
-| `payment_confirmed` | `payment_confirmed`      |
-| `ticket_issued`     | `ticket_issued`          |
-| `payment_failed`    | `not_completed`          |
-| `payment_refunded`  | `not_completed`          |
+| `status` interno                                                | `stage` para o comprador |
+| --------------------------------------------------------------- | ------------------------ |
+| `initiated`                                                     | `order_placed`           |
+| `awaiting_payment`                                              | `awaiting_payment`       |
+| `awaiting_payment`, com o Pix já recebido (`paymentReceivedAt`) | `payment_received`       |
+| `payment_confirmed`                                             | `payment_confirmed`      |
+| `ticket_issued`                                                 | `ticket_issued`          |
+| `payment_failed`                                                | `not_completed`          |
+| `payment_refunded`                                              | `not_completed`          |
 
 Os textos exibidos ("pedido feito", "pagamento confirmado, emitindo ingresso"…) são do front.
 
