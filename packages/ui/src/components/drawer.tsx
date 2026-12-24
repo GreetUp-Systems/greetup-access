@@ -38,15 +38,20 @@ function DrawerOverlay({ className, ...props }: ComponentProps<typeof DrawerPrim
 function DrawerContent({
   className,
   children,
+  surface = "glass",
   ...props
-}: ComponentProps<typeof DrawerPrimitive.Content>) {
+}: ComponentProps<typeof DrawerPrimitive.Content> & {
+  /** Solid for the sheets of a task (Folha · Tipo de ingresso, Publicar), on bg/surface. */
+  surface?: "glass" | "solid";
+}) {
   return (
     <DrawerPrimitive.Portal>
       <DrawerOverlay />
       <DrawerPrimitive.Content
         data-slot="drawer-content"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col rounded-t-xl border border-b-0 border-glass-rim bg-glass-surface text-text-primary shadow-glass-superficie backdrop-blur-glass-superficie outline-none",
+          "fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col rounded-t-xl text-text-primary outline-none",
+          surface === "glass" ? "glass" : "bg-bg-surface",
           className,
         )}
         {...props}

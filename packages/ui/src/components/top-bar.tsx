@@ -95,7 +95,7 @@ function TopBar(props: TopBarProps) {
       ) : null}
 
       {props.type !== "modal" && props.actions !== undefined && props.actions !== "loading" ? (
-        <span className="flex shrink-0 rounded-full border border-glass-rim bg-glass-surface shadow-glass-superficie backdrop-blur-glass-superficie">
+        <span className="glass relative flex shrink-0 rounded-full p-px">
           {props.actions.map((action) => (
             <Button
               key={action.label}

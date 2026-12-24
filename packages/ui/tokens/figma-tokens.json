@@ -537,7 +537,7 @@
           "name": "glass/surface",
           "type": "COLOR",
           "web": "var(--color-glass-surface)",
-          "values": { "Dark": "#2a16269e", "Light": "#ffffffb8" }
+          "values": { "Dark": "#1d0f1ad4", "Light": "#ffffffd6" }
         },
         {
           "name": "glass/lens",
@@ -555,7 +555,7 @@
           "name": "shadow/glass",
           "type": "COLOR",
           "web": "var(--color-shadow-glass)",
-          "values": { "Dark": "#00000073", "Light": "#140b1229" }
+          "values": { "Dark": "#00000099", "Light": "#140b1252" }
         },
         {
           "name": "glass/scrim",
@@ -598,6 +598,42 @@
           "type": "COLOR",
           "web": "var(--color-bg-overlay)",
           "values": { "Dark": "#0a050aa8", "Light": "#140b1266" }
+        },
+        {
+          "name": "glass/light",
+          "type": "COLOR",
+          "web": "var(--color-glass-light)",
+          "values": { "Dark": "#fffffff0", "Light": "#ffffff" }
+        },
+        {
+          "name": "glass/glow",
+          "type": "COLOR",
+          "web": "var(--color-glass-glow)",
+          "values": { "Dark": "#ebc9f7a8", "Light": "#d24fc659" }
+        },
+        {
+          "name": "glass/inner",
+          "type": "COLOR",
+          "web": "var(--color-glass-inner)",
+          "values": { "Dark": "#ffffff40", "Light": "#ffffffe5" }
+        },
+        {
+          "name": "glass/accent",
+          "type": "COLOR",
+          "web": "var(--color-glass-accent)",
+          "values": { "Dark": { "alias": "brand/lilas" }, "Light": { "alias": "brand/ameixa" } }
+        },
+        {
+          "name": "glass/solid",
+          "type": "COLOR",
+          "web": "var(--color-glass-solid)",
+          "values": { "Dark": "#24131f", "Light": "#ffffff" }
+        },
+        {
+          "name": "chart/bar",
+          "type": "COLOR",
+          "web": "var(--color-chart-bar)",
+          "values": { "Dark": { "alias": "plum/550" }, "Light": { "alias": "sand/400" } }
         }
       ]
     },
@@ -930,13 +966,13 @@
           "name": "size/chart",
           "type": "FLOAT",
           "web": "var(--size-chart)",
-          "values": { "Value": 236 }
+          "values": { "Value": 300 }
         },
         {
           "name": "size/chart-compact",
           "type": "FLOAT",
           "web": "var(--size-chart-compact)",
-          "values": { "Value": 132 }
+          "values": { "Value": 256 }
         },
         {
           "name": "size/dashboard-aside",
@@ -1364,7 +1400,7 @@
       "effects": [
         {
           "type": "BACKGROUND_BLUR",
-          "radius": 30,
+          "radius": 8,
           "spread": null,
           "offset": null,
           "color": null,
@@ -1372,11 +1408,19 @@
         },
         {
           "type": "DROP_SHADOW",
-          "radius": 32,
-          "spread": -2,
-          "offset": { "x": 0, "y": 10 },
-          "color": "#00000073",
+          "radius": 34,
+          "spread": -8,
+          "offset": { "x": 0, "y": 14 },
+          "color": "#00000099",
           "colorVariable": "shadow/glass"
+        },
+        {
+          "type": "INNER_SHADOW",
+          "radius": 1,
+          "spread": 0,
+          "offset": { "x": 0, "y": 1 },
+          "color": "#ffffff40",
+          "colorVariable": "glass/inner"
         }
       ]
     }

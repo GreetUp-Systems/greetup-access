@@ -101,8 +101,8 @@
   --size-section-aside: 280px;
   --size-menu: 208px;
   --size-empty-text: 420px;
-  --size-chart: 236px;
-  --size-chart-compact: 132px;
+  --size-chart: 300px;
+  --size-chart-compact: 256px;
   --size-dashboard-aside: 360px;
   --size-footer-brand: 320px;
   --size-account-content: 880px;
@@ -187,10 +187,10 @@
   --color-bg-warning: var(--palette-amber-400);
   --color-border-success: var(--palette-green-400);
   --color-border-warning: var(--palette-amber-400);
-  --color-glass-surface: #2a16269e;
+  --color-glass-surface: #1d0f1ad4;
   --color-glass-lens: #ffffff24;
   --color-glass-rim: #ffffff33;
-  --color-shadow-glass: #00000073;
+  --color-shadow-glass: #00000099;
   --color-glass-scrim: #140b12eb;
   --color-glass-clear: #140b1200;
   --color-glass-tint-success: #4ade9b38;
@@ -198,6 +198,12 @@
   --color-glass-tint-warning: #f5b84c38;
   --color-glass-tint-accent: #d24fc63d;
   --color-bg-overlay: #0a050aa8;
+  --color-glass-light: #fffffff0;
+  --color-glass-glow: #ebc9f7a8;
+  --color-glass-inner: #ffffff40;
+  --color-glass-accent: var(--palette-brand-lilas);
+  --color-glass-solid: #24131f;
+  --color-chart-bar: var(--palette-plum-550);
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -275,8 +281,8 @@
   --shadow-focus-ring: 0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-effect-focus);
   --shadow-elevation-1: 0 4px 12px -2px #00000029, 0 1px 2px 0 #0000003d;
   --shadow-elevation-2: 0 12px 32px -8px #00000052;
-  --blur-glass-superficie: 15px;
-  --shadow-glass-superficie: 0 10px 32px -2px var(--color-shadow-glass);
+  --blur-glass-superficie: 4px;
+  --shadow-glass-superficie: inset 0 1px 1px 0 var(--color-glass-inner), 0 14px 34px -8px var(--color-shadow-glass);
 }
 
 :root,
@@ -329,10 +335,10 @@
   --color-bg-warning: var(--palette-amber-400);
   --color-border-success: var(--palette-green-400);
   --color-border-warning: var(--palette-amber-400);
-  --color-glass-surface: #2a16269e;
+  --color-glass-surface: #1d0f1ad4;
   --color-glass-lens: #ffffff24;
   --color-glass-rim: #ffffff33;
-  --color-shadow-glass: #00000073;
+  --color-shadow-glass: #00000099;
   --color-glass-scrim: #140b12eb;
   --color-glass-clear: #140b1200;
   --color-glass-tint-success: #4ade9b38;
@@ -340,6 +346,12 @@
   --color-glass-tint-warning: #f5b84c38;
   --color-glass-tint-accent: #d24fc63d;
   --color-bg-overlay: #0a050aa8;
+  --color-glass-light: #fffffff0;
+  --color-glass-glow: #ebc9f7a8;
+  --color-glass-inner: #ffffff40;
+  --color-glass-accent: var(--palette-brand-lilas);
+  --color-glass-solid: #24131f;
+  --color-chart-bar: var(--palette-plum-550);
 }
 
 [data-theme="light"] {
@@ -388,10 +400,10 @@
   --color-bg-warning: var(--palette-amber-700);
   --color-border-success: var(--palette-green-700);
   --color-border-warning: var(--palette-amber-700);
-  --color-glass-surface: #ffffffb8;
+  --color-glass-surface: #ffffffd6;
   --color-glass-lens: #140b1212;
   --color-glass-rim: #ffffffe5;
-  --color-shadow-glass: #140b1229;
+  --color-shadow-glass: #140b1252;
   --color-glass-scrim: #fbf7efeb;
   --color-glass-clear: #fbf7ef00;
   --color-glass-tint-success: #0f7a4e24;
@@ -399,6 +411,12 @@
   --color-glass-tint-warning: #8f540029;
   --color-glass-tint-accent: #a42a9324;
   --color-bg-overlay: #140b1266;
+  --color-glass-light: #ffffff;
+  --color-glass-glow: #d24fc659;
+  --color-glass-inner: #ffffffe5;
+  --color-glass-accent: var(--palette-brand-ameixa);
+  --color-glass-solid: #ffffff;
+  --color-chart-bar: var(--palette-sand-400);
 }
 
 @media (prefers-color-scheme: light) {
@@ -448,10 +466,10 @@
     --color-bg-warning: var(--palette-amber-700);
     --color-border-success: var(--palette-green-700);
     --color-border-warning: var(--palette-amber-700);
-    --color-glass-surface: #ffffffb8;
+    --color-glass-surface: #ffffffd6;
     --color-glass-lens: #140b1212;
     --color-glass-rim: #ffffffe5;
-    --color-shadow-glass: #140b1229;
+    --color-shadow-glass: #140b1252;
     --color-glass-scrim: #fbf7efeb;
     --color-glass-clear: #fbf7ef00;
     --color-glass-tint-success: #0f7a4e24;
@@ -459,6 +477,12 @@
     --color-glass-tint-warning: #8f540029;
     --color-glass-tint-accent: #a42a9324;
     --color-bg-overlay: #140b1266;
+    --color-glass-light: #ffffff;
+    --color-glass-glow: #d24fc659;
+    --color-glass-inner: #ffffffe5;
+    --color-glass-accent: var(--palette-brand-ameixa);
+    --color-glass-solid: #ffffff;
+    --color-chart-bar: var(--palette-sand-400);
   }
 }
 
