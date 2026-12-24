@@ -168,11 +168,14 @@ test("the purchase bar grows into the sheet and comes back", async ({ page }) =>
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(buy).toBeFocused();
-  expect(
-    await page.evaluate(
-      () => (window as unknown as { accessTransitions: boolean[] }).accessTransitions,
-    ),
-  ).toEqual([true, true, true, true]);
+  // The browser says that a transition runs a moment after the screen has changed.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { accessTransitions: boolean[] }).accessTransitions,
+      ),
+    )
+    .toEqual([true, true, true, true]);
 });
 
 test("the glass bends its edges, and is solid for who asks for less transparency", async ({
