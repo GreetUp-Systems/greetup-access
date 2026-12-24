@@ -21,8 +21,9 @@ const stages: Record<PurchaseStatusView, PurchaseStage> = {
 };
 const finalStages = new Set<PurchaseStage>(["ticket_issued", "not_completed"]);
 
-export function purchaseStage(status: PurchaseStatusView): PurchaseStage {
-  return stages[status];
+/** A Pix that arrived is a stage of its own while the purchase still waits for the delivery. */
+export function purchaseStage(status: PurchaseStatusView, paymentReceived = false): PurchaseStage {
+  return status === "awaiting_payment" && paymentReceived ? "payment_received" : stages[status];
 }
 
 /**
@@ -59,7 +60,7 @@ export class PurchaseStreamService {
 
       const emit = (current: PurchaseRecord): void => {
         const status = current.status.toLowerCase() as PurchaseStatusView;
-        const stage = purchaseStage(status);
+        const stage = purchaseStage(status, current.paymentReceivedAt !== null);
         if (stage === lastStage) {
           return;
         }

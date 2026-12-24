@@ -372,6 +372,7 @@ export class PurchasesService {
       serviceFeeCents: purchase.serviceFeeCents,
       totalCents: purchase.totalCents,
       pixCode: status === "awaiting_payment" ? purchase.pixCode : null,
+      paymentReceived: purchase.paymentReceivedAt !== null,
       createdAt: purchase.createdAt.toISOString(),
       tickets: purchase.tickets.map((ticket) => ({
         id: ticket.id,

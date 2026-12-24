@@ -8,8 +8,11 @@ const principal = { privyUserId: "did:privy:buyer", sessionId: "session", access
 const purchaseId = "00000000-0000-4000-8000-000000000001";
 const timing = { pollMs: 1_000, heartbeatMs: 5_000, timeoutMs: 20_000 };
 
-function record(status: PurchaseRecord["status"]): PurchaseRecord {
-  return { id: purchaseId, status } as PurchaseRecord;
+function record(
+  status: PurchaseRecord["status"],
+  paymentReceivedAt: Date | null = null,
+): PurchaseRecord {
+  return { id: purchaseId, status, paymentReceivedAt } as PurchaseRecord;
 }
 
 describe("PurchaseStreamService", () => {
@@ -50,22 +53,28 @@ describe("PurchaseStreamService", () => {
     expect(purchaseStage("ticket_issued")).toBe("ticket_issued");
     expect(purchaseStage("payment_failed")).toBe("not_completed");
     expect(purchaseStage("payment_refunded")).toBe("not_completed");
+    // The Pix that arrived only shows while the purchase still waits.
+    expect(purchaseStage("awaiting_payment", true)).toBe("payment_received");
+    expect(purchaseStage("payment_confirmed", true)).toBe("payment_confirmed");
+    expect(purchaseStage("payment_refunded", true)).toBe("not_completed");
   });
 
   it("emits the stage on open and only on changes, then closes on a final stage", async () => {
     find
       .mockResolvedValueOnce(record("AWAITING_PAYMENT"))
       .mockResolvedValueOnce(record("AWAITING_PAYMENT"))
+      .mockResolvedValueOnce(record("AWAITING_PAYMENT", new Date()))
       .mockResolvedValueOnce(record("PAYMENT_CONFIRMED"))
       .mockResolvedValueOnce(record("TICKET_ISSUED"));
     const stream = await collect();
 
-    for (let tick = 0; tick < 3; tick += 1) {
+    for (let tick = 0; tick < 4; tick += 1) {
       await jest.advanceTimersByTimeAsync(timing.pollMs);
     }
 
     expect(stream.events.map((event) => (event.data as { stage: string }).stage)).toEqual([
       "awaiting_payment",
+      "payment_received",
       "payment_confirmed",
       "ticket_issued",
     ]);

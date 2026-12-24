@@ -640,8 +640,13 @@ describe("purchases integration", () => {
   describe("payin webhooks (6B)", () => {
     let messageSequence = 0;
 
-    function payinWebhook(payinId: string, status: string, event = "payin.complete") {
-      const body = JSON.stringify({ webhook_event: event, id: payinId, status });
+    function payinWebhook(
+      payinId: string,
+      status: string,
+      event = "payin.complete",
+      tracking: Record<string, unknown> = {},
+    ) {
+      const body = JSON.stringify({ webhook_event: event, id: payinId, status, ...tracking });
       const messageId = `msg_payin_${(messageSequence += 1)}`;
       const timestamp = Math.floor(Date.now() / 1_000);
       const signature = createHmac("sha256", Buffer.from("test", "utf8"))
@@ -684,6 +689,7 @@ describe("purchases integration", () => {
       });
       expect(purchase.status).toBe("PAYMENT_CONFIRMED");
       expect(purchase.paymentConfirmedAt).not.toBeNull();
+      expect(purchase.paymentReceivedAt).toEqual(purchase.paymentConfirmedAt);
       expect(purchase.tickets).toHaveLength(2);
       for (const ticket of purchase.tickets) {
         expect(ticket).toMatchObject({
@@ -742,8 +748,55 @@ describe("purchases integration", () => {
       await expect(ownerPrisma.ticket.count()).resolves.toBe(0);
     });
 
+    it("says the Pix arrived before the delivery, without issuing or charging again (9E)", async () => {
+      const { purchaseId, payinId } = await awaitingPurchase(2);
+      const leg = (step: string, status: string | null) => ({
+        tracking_transaction: { step, status },
+      });
+      const read = () => api(users.buyerA).get(`/api/purchases/${purchaseId}`).expect(200);
+
+      await payinWebhook(payinId, "processing", "payin.new", leg("processing", null))
+        .send()
+        .expect(200);
+      await payinWebhook(payinId, "processing", "payin.update", leg("completed", "failed"))
+        .send()
+        .expect(200);
+      expect((await read()).body).toMatchObject({ paymentReceived: false });
+
+      const arrived = leg("completed", "completed");
+      await payinWebhook(payinId, "processing", "payin.update", arrived).send().expect(200);
+      const first = await ownerPrisma.purchase.findUniqueOrThrow({ where: { id: purchaseId } });
+      await payinWebhook(payinId, "processing", "payin.update", arrived).send().expect(200);
+      const second = await ownerPrisma.purchase.findUniqueOrThrow({ where: { id: purchaseId } });
+      expect(first).toMatchObject({ status: "AWAITING_PAYMENT", paymentConfirmedAt: null });
+      expect(first.paymentReceivedAt).not.toBeNull();
+      expect(second.paymentReceivedAt).toEqual(first.paymentReceivedAt);
+      await expect(ownerPrisma.ticket.count()).resolves.toBe(0);
+      await expect(ownerPrisma.outboxEvent.count()).resolves.toBe(0);
+
+      // "Gerar Pix" again answers with the same order, never with another Pix.
+      const view = (await read()).body;
+      expect(view).toMatchObject({ status: "awaiting_payment", paymentReceived: true });
+      const again = await pay(users.buyerA, purchaseId, view.totalCents).expect(200);
+      expect(again.body).toMatchObject({ pixCode: view.pixCode, paymentReceived: true });
+
+      await payinWebhook(payinId, "completed", "payin.complete", arrived).send().expect(200);
+      const confirmed = await ownerPrisma.purchase.findUniqueOrThrow({ where: { id: purchaseId } });
+      expect(confirmed).toMatchObject({
+        status: "PAYMENT_CONFIRMED",
+        paymentReceivedAt: first.paymentReceivedAt,
+      });
+      // A late update changes nothing after the confirmation.
+      await payinWebhook(payinId, "processing", "payin.update", arrived).send().expect(200);
+    });
+
     it("asks BlindPay to retry a final status for a payin it does not know yet", async () => {
       await payinWebhook("pi_unknown", "completed").send().expect(503);
+      await payinWebhook("pi_unknown", "processing", "payin.update", {
+        tracking_transaction: { step: "completed", status: "completed" },
+      })
+        .send()
+        .expect(503);
       await payinWebhook("pi_unknown", "processing", "payin.new").send().expect(200);
       await expect(ownerPrisma.blindPayWebhookDelivery.count()).resolves.toBe(1);
     });

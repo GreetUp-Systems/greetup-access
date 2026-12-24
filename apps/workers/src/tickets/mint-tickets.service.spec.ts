@@ -48,6 +48,7 @@ function purchase(overrides: Partial<PurchaseToMint> = {}): PurchaseToMint {
     idempotencyKey: "k",
     status: "PAYMENT_CONFIRMED",
     failureCode: null,
+    paymentReceivedAt: now,
     paymentConfirmedAt: now,
     createdAt: now,
     updatedAt: now,
