@@ -28,6 +28,13 @@ describe("event slug", () => {
     expect(publicSlugPattern.test(slug)).toBe(true);
   });
 
+  it("never takes the path of the listing's counts", () => {
+    expect(slugCandidates("Facets", 3)).toHaveLength(3);
+    for (const candidate of slugCandidates("Facets", 3)) {
+      expect(candidate).toMatch(/^facets-[a-z0-9]{6}$/);
+    }
+  });
+
   it("tries the plain base first and then distinct suffixed candidates", () => {
     const candidates = slugCandidates("Festival Access", 5);
 

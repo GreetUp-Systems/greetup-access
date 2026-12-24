@@ -33,7 +33,14 @@ const user: UserWithWallet = {
 };
 const producerId = "00000000-0000-4000-8000-000000000003";
 const eventId = "00000000-0000-4000-8000-000000000010";
-const city = { ibgeCode: 3550308, name: "São Paulo", uf: "SP", searchName: "sao paulo" };
+const city = {
+  ibgeCode: 3550308,
+  name: "São Paulo",
+  uf: "SP",
+  searchName: "sao paulo",
+  latitude: -23.55,
+  longitude: -46.58,
+};
 const coverKey = `events/${eventId}/00000000-0000-4000-8000-0000000000c1.jpg`;
 const newKey = `events/${eventId}/00000000-0000-4000-8000-0000000000c2.png`;
 const publicBaseUrl = "https://covers.example.com";

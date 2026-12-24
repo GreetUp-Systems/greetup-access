@@ -192,6 +192,9 @@ model City {
   uf         String @db.Char(2)
   // Lowercase name without accents, filled with the data, for search.
   searchName String @map("search_name") @db.VarChar(80)
+  // The seat of the municipality (IBGE), for the nearest city with events (SPEC-016 16B).
+  latitude   Float
+  longitude  Float
 
   events Event[]
 
@@ -231,6 +234,8 @@ model Event {
   @@unique([id, producerId])
   @@index([producerId, createdAt])
   @@index([cityCode])
+  @@index([status, startsAt])
+  @@index([category])
   @@map("events")
 }
 
