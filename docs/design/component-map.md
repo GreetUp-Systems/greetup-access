@@ -141,7 +141,8 @@ cheia, e a tela traz a sua Barra superior.
 | Mostrar ação                                       |          | `action` (um Fantasma S, no fim da sua linha)                      |
 | Mostrar fechar                                     |          | `onClose` (Botão de ícone/Fantasma S no lugar de um ícone de 20)   |
 
-O ícone vem do tom. O toast temporário (Sonner) entra quando uma tela usar.
+O ícone e a tinta vêm do tom; o título e a mensagem ficam em `text/primary`, que se lê sobre qualquer tinta
+(SPEC-018 B2). O toast temporário (Sonner) entra quando uma tela usar.
 
 ### Barra superior · `top-bar.tsx` (composição)
 
@@ -374,8 +375,8 @@ tooltip (`tooltip.tsx`, só no código, como pede a descrição do Item de naveg
 ### Barra de abas · `tab-bar.tsx` (composição)
 
 `<TabBar>` com `<TabBarItem selected asChild>` (`73:376` e `73:39`): cápsula de vidro fixa no pé do
-celular; selecionada com a lente e a cor de destaque, pressionada só com a lente, foco com o anel
-interno. Ícones sempre preenchidos (`fill-icons.tsx`). O Selo da aba entra quando uma tela usar.
+celular. A lente é uma peça só, que escorrega até a aba selecionada (`glass.css`); nela, o ícone fica na cor
+de destaque e o rótulo em `glass/accent`. Pressionada, só a lente; foco, o anel interno. Ícones sempre preenchidos (`fill-icons.tsx`). O Selo da aba entra quando uma tela usar.
 No sistema do produtor, Painel · Eventos · Recebimento; no site (`SiteTabBar`), Início · Ingressos ·
 Conta, com `HouseFill`, `TicketFill` e `UserFill` (Mobile · Conta, `300:4512`).
 
@@ -472,12 +473,34 @@ A lista sob um campo de busca (a cidade do evento): `bg/surface`, `border/subtle
 (`apps/web/app/_components/producer/event/CityField.tsx`): guarda o foco, aponta a opção ativa por
 `aria-activedescendant` e anda com as setas; Enter escolhe e Esc volta à cidade escolhida.
 
+### Vidro · `styles/glass.css` e `glass.tsx`
+
+A classe `glass` junta superfície, desfoque, sombra e a borda que pega a luz (`Glass/Superfície` e `glass/*`,
+seção Vidro `100:2119`); o elemento precisa de `position`. Nenhum componente repete essas propriedades.
+`<GlassLens>` entorta o que passa por baixo das bordas da barra, só no Chromium. `<GlassLevel>`, nos layouts
+raiz, liga a versão sólida em aparelho com pouca memória; quem pede menos transparência a recebe pelo CSS
+(SPEC-018 B7).
+
+### Gráfico de vendas · `apps/web/app/_components/producer/SalesChart.tsx` (composição)
+
+| Figma                       | Nó        | Código                                          |
+| --------------------------- | --------- | ----------------------------------------------- |
+| Gráfico de vendas           | `626:568` | `<SalesChart summary period compact published>` |
+| Período = Dias · Semanas    |           | `period`: 90 dias vão por semana                |
+| Largura = Desktop · Celular |           | `compact`                                       |
+
+As contas e os textos ficam em `_lib/producer/sales-chart.ts`. Barra comum em `chart/bar`, a lida em `bg/accent`;
+alturas em `size/chart` (300) e `size/chart-compact` (256).
+
 ### Barra de ações · `action-bar.tsx` (composição)
+
+`<FloatingBar>` (`floating-bar.tsx`): a barra de vidro do celular com um preço ou nome e a sua ação (Barra de
+compra `138:1058`, Barra de pagamento `145:1668` e a do ingresso pronto `146:2568`).
 
 `<ActionBar>` (`354:15101`): a barra de vidro das ações no celular, com os botões M dividindo a
 largura (uma ação: a principal, Inverso; duas: a secundária à esquerda). Fixa no pé da página do
 evento (Publicar evento; Ver página e Copiar link) e no fim das folhas do evento. As folhas do
-evento (Tipo de ingresso `594:12889`, Publicar `595:13523`) usam o `Drawer` sobre `bg/surface`, com o
+evento (Tipo de ingresso `594:12889`, Publicar `595:13523`) usam o `Drawer` com `surface="solid"`, com o
 Cabeçalho da folha (`354:15055`): título em Heading/H4 e o fechar de 44.
 
 ### Janela ou folha · `hooks/use-media-query.ts`
