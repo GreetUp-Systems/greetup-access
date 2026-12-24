@@ -1,10 +1,10 @@
 # SPEC-016 — App web · Site público
 
-> **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33)
+> **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33) e 16B em 24/12/2026
 >
-> **Versão:** 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
+> **Versão:** 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
 >
-> **Atualizada em:** 09/10/2026
+> **Atualizada em:** 24/12/2026
 >
 > **Depende de:** SPEC-004 (eventos e leitura pública), SPEC-005 (disponibilidade e compras),
 > SPEC-008 (ingressos do comprador), SPEC-014 (base do web, página do evento, checkout, 9D; a 16A
@@ -72,6 +72,14 @@ Quem compra acha o evento sem depender do link do produtor; quem produz chega ao
 | S20 | O checkout fica com o cabeçalho focado da SPEC-014: o logo e a conta no desktop; no celular, a barra de cada passo.                                                                                                                                                                                                                                    |
 | S21 | A 16A troca só o cabeçalho da página do evento e põe a capa como imagem de compartilhamento (S13). A capa no cartaz entra na SPEC-015 15D, com o envio da capa.                                                                                                                                                                                        |
 | S22 | `/` só ganha página com o Início (16C). Até lá, o logo, a aba Início e o "Sair" já apontam para ele, sem página provisória.                                                                                                                                                                                                                            |
+
+### Decisões da 16B (24/12/2026)
+
+| #   | Decisão                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S23 | **Coordenadas das cidades (Q1):** o ponto da sede de cada município, das Localidades do Brasil 2022 do IBGE, a mesma origem da lista de cidades. O termo de dados abertos do governo federal (Resolução CGINDA nº 2/2017) libera o uso, inclusive comercial, com a fonte citada, e ela fica na migration; não há licença própria do arquivo. O centro do território não serve: quem está no centro de São Paulo cairia em São Caetano do Sul. |
+| S24 | **Localização com duas casas decimais** (cerca de 1 km): basta para a cidade mais próxima, e a API recusa mais do que isso, para o ponto exato da pessoa nunca chegar ao servidor.                                                                                                                                                                                                                                                            |
+| S25 | **Preço e esgotado:** o preço do cartão é o menor entre os tipos ainda à venda; esgotado não tem preço e não entra em nenhuma faixa. R$ 100 fica em "Até R$ 100", e R$ 200, em "R$ 100 a R$ 200".                                                                                                                                                                                                                                             |
 
 ## 4. Entregas
 
@@ -214,14 +222,20 @@ soldOut, producerName }`.
 - **`GET /api/public/events/facets`,** com os mesmos filtros → `{ total, when: { today, tomorrow,
 weekend, week, month }, categories: [{ category, count }], prices: [{ band, count }] }`; cada
   faceta conta sem o próprio filtro.
-- **`GET /api/public/cities?query=&when=&category=&price=`** → as cidades com evento à venda, com a
+- **`GET /api/public/cities?query=&q=&when=&from=&to=&category=&price=`** → até 100 cidades com evento à venda, com a
   contagem, por contagem (sem `query`) ou por nome (com `query`, sem acento).
 - **`GET /api/public/home?city=`** → `{ featured, upcoming, recent, cities }`, nas regras do §6;
-  `cities` traz, de cada uma, `coverUrl` do evento mais vendido.
+  `cities` traz, de cada uma, `coverUrl` do evento mais vendido entre os que têm capa, e é sempre do
+  país inteiro.
+- **Consulta inválida:** `400 invalid_listing_query`. Um evento chamado "Facets" recebe sufixo no slug, para
+  não ocupar o caminho das contagens.
+- **Números de venda:** `public_listing_numbers()` devolve, por evento, o menor preço à venda, se esgotou e
+  os ingressos dos últimos 7 dias, que só ordenam e nunca saem na resposta. Com 500 eventos e 60 mil
+  compras, leva 90 ms.
 - **Índices e extensão:** `unaccent` no Postgres; índices em `events (status, starts_at)`,
   `events (city_code)` e `events (category)`.
-- **"Usar minha localização"** depende da Q1 (§13): com coordenadas na tabela `cities`, a rota
-  `GET /api/public/cities/nearest?lat=&lng=` devolve a cidade com eventos mais próxima.
+- **"Usar minha localização":** `GET /api/public/cities/nearest?lat=&lng=` → `{ city }`, a cidade com eventos
+  mais próxima, com a contagem, ou `null` sem nenhum evento à venda (S23 e S24).
 
 ## 9. Configuração
 
@@ -260,15 +274,15 @@ em 09/10/2026. As capturas de Para produtores ficam em `apps/web/public/` na 16D
 - [x] 16A: moldura, Conta e a página do evento com o cabeçalho do site e a capa como imagem de
       compartilhamento, com conferência visual (PR #33, 11/10/2026)
       (Meus ingressos e o ingresso, dentro da moldura, são o 9D da SPEC-014).
-- [ ] 16B: rotas do §8, com testes.
+- [x] 16B: rotas do §8, com testes (24/12/2026).
 - [ ] 16C: Início e Explorar com conferência visual (360/1440 e modo claro).
 - [ ] 16D: Para produtores com conferência visual.
 - [ ] Build, lint, typecheck, unitários, integração e ponta a ponta passam.
 
 ## 13. Questões resolvidas em 07/10/2026
 
-| #   | Questão                                                                                                                  | Resolução                                                                                                                                                                     |
-| --- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Q1  | "Usar minha localização" precisa das coordenadas de cada município. A lista de Localidades do IBGE não traz coordenadas. | O recurso fica. A 16B confirma uma base pública de coordenadas das sedes municipais e a licença dela; sem base aceitável, a opção sai e a cidade é sempre escolhida na lista. |
-| Q2  | Para produtores responde "Como o dinheiro vai para o meu banco?" com o saque, que é da SPEC-011, ainda a reescrever.     | A página só vai ao ar com o saque pronto.                                                                                                                                     |
-| Q3  | A página do evento (SPEC-014, implementada) passa a usar o cabeçalho do site no desktop.                                 | Sim: quem chega por link compartilhado ganha a busca e a vitrine. O checkout fica com o cabeçalho focado.                                                                     |
+| #   | Questão                                                                                                                  | Resolução                                                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Q1  | "Usar minha localização" precisa das coordenadas de cada município. A lista de Localidades do IBGE não traz coordenadas. | O recurso fica. Confirmada na 16B (S23): as sedes municipais das Localidades do Brasil 2022, do IBGE.     |
+| Q2  | Para produtores responde "Como o dinheiro vai para o meu banco?" com o saque, que é da SPEC-011, ainda a reescrever.     | A página só vai ao ar com o saque pronto.                                                                 |
+| Q3  | A página do evento (SPEC-014, implementada) passa a usar o cabeçalho do site no desktop.                                 | Sim: quem chega por link compartilhado ganha a busca e a vitrine. O checkout fica com o cabeçalho focado. |
