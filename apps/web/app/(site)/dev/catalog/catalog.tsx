@@ -14,9 +14,18 @@ import {
   BreadcrumbSeparator,
 } from "@access/ui/components/breadcrumb";
 import { Button, type ButtonProps } from "@access/ui/components/button";
-import { Category, CategoryIcon, CategoryLabel } from "@access/ui/components/category";
+import {
+  Category,
+  CategoryCount,
+  CategoryIcon,
+  CategoryLabel,
+} from "@access/ui/components/category";
+import { ChoiceRow, ChoiceRowItem } from "@access/ui/components/choice-row";
 import { CoverField, type CoverFieldState } from "@access/ui/components/cover-field";
+import { FilterChip } from "@access/ui/components/filter-chip";
 import { Option, OptionList } from "@access/ui/components/option";
+import { PosterDeck, PosterDeckDots, usePosterDeck } from "@access/ui/components/poster-deck";
+import { ShowcaseCard } from "@access/ui/components/showcase-card";
 import { Textarea } from "@access/ui/components/textarea";
 import {
   Carousel,
@@ -95,7 +104,7 @@ import {
   User,
   Wallet,
 } from "lucide-react";
-import { type CSSProperties, type ReactNode, useEffect } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 
 import { CheckoutHeaderView } from "../../../_components/checkout/CheckoutHeader";
 import { IdentificationView } from "../../../_components/identification/IdentificationView";
@@ -274,6 +283,35 @@ function ProducerNav({ collapsed }: { collapsed: boolean }) {
         </SidebarFooter>
       </Sidebar>
     </SidebarProvider>
+  );
+}
+
+const deckPosters = ["Festival de Inverno", "Samba no Pé", "Noite de Jazz"].map((name) => ({
+  id: name,
+  src: coverArt.src,
+  alt: name,
+}));
+
+function DeckExample() {
+  const deck = usePosterDeck(deckPosters.length);
+  return (
+    <div className="flex w-feature-art flex-col gap-4 pr-16">
+      <PosterDeck deck={deck} posters={deckPosters} aria-label="Cartazes" onOpen={noop} />
+      <PosterDeckDots deck={deck} labels={deckPosters.map(({ alt }) => alt)} />
+    </div>
+  );
+}
+
+function ChoiceExample() {
+  const [value, setValue] = useState("Qualquer data");
+  return (
+    <ChoiceRow aria-label="Data" value={value} onValueChange={setValue}>
+      {["Qualquer data", "Hoje", "Amanhã", "Este fim de semana"].map((label) => (
+        <ChoiceRowItem key={label} value={label}>
+          {label}
+        </ChoiceRowItem>
+      ))}
+    </ChoiceRow>
   );
 }
 
@@ -527,8 +565,52 @@ export function Catalog({
                 <Music />
               </CategoryIcon>
               <CategoryLabel>Shows</CategoryLabel>
+              <CategoryCount>12</CategoryCount>
             </Category>
           ))}
+        </div>
+      </Section>
+
+      <Section id="showcase-card" title="Cartão da vitrine">
+        <div className="grid grid-cols-4 gap-6">
+          {[false, true].flatMap((row) =>
+            ["R$ 120,00", null].map((price) => (
+              <div
+                key={`${row}-${price}`}
+                style={row ? frame.phone : undefined}
+                className={row ? "col-span-2" : undefined}
+              >
+                <ShowcaseCard
+                  title="Festival de Inverno"
+                  coverUrl={coverArt.src}
+                  date={{ weekday: "Seg", day: "12", month: "out" }}
+                  place="Casa Fluida · São Paulo, SP"
+                  price={price}
+                  rowOnPhone={row}
+                />
+              </div>
+            )),
+          )}
+        </div>
+      </Section>
+
+      <Section id="poster-deck" title="Destaque da vitrine">
+        <DeckExample />
+      </Section>
+
+      <Section id="choice-row" title="Datas · Chip de filtro">
+        <div className="flex flex-col items-start gap-6">
+          <ChoiceExample />
+          <div className="flex gap-2">
+            <FilterChip selected>Qualquer preço</FilterChip>
+            <FilterChip count={9}>Até R$ 100</FilterChip>
+            <FilterChip count={3} icon={<Music aria-hidden />}>
+              Shows
+            </FilterChip>
+            <FilterChip count={0} disabled>
+              Acima de R$ 200
+            </FilterChip>
+          </div>
         </div>
       </Section>
 
@@ -554,6 +636,17 @@ export function Catalog({
             </Option>
           ))}
         </OptionList>
+        <ul role="listbox" aria-label="Cidades com eventos" style={frame.fileFieldPhone}>
+          <Option size="l" count={348} chosen>
+            Todo o Brasil
+          </Option>
+          <Option size="l" count={124} active>
+            São Paulo, SP
+          </Option>
+          <Option size="l" count={96}>
+            Rio de Janeiro, RJ
+          </Option>
+        </ul>
       </Section>
 
       <Section id="action-bar" title="Barra de ações">
@@ -771,7 +864,7 @@ export function Catalog({
       </Section>
 
       <Section id="site-header" title="Cabeçalho do site">
-        {/* The 16A state (SPEC-016 S5): without the search and "Para produtores". Desktop only. */}
+        {/* Without "Para produtores", which comes with its page (SPEC-016 S5). Desktop only. */}
         <div className="grid gap-6">
           <SiteHeader account={{ kind: "loading" }} onSignIn={noop} onSignOut={noop} />
           <SiteHeader account={{ kind: "visitor" }} onSignIn={noop} onSignOut={noop} />

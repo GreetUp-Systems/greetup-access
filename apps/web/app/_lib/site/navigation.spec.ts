@@ -3,6 +3,7 @@ import { activeTab, footerColumns, showsSiteTabBar, siteTabs } from "./navigatio
 describe("activeTab", () => {
   it.each([
     ["/", "home"],
+    ["/explore", "home"],
     ["/me/tickets", "tickets"],
     ["/me/tickets/", "tickets"],
     ["/me/tickets/0b0c", "tickets"],
@@ -19,6 +20,7 @@ describe("activeTab", () => {
 describe("showsSiteTabBar", () => {
   it.each([
     ["/", true],
+    ["/explore", true],
     ["/me", true],
     ["/me/", true],
     ["/me/tickets", true],
@@ -41,9 +43,15 @@ describe("siteTabs", () => {
 });
 
 describe("footerColumns", () => {
-  it("only link places that exist or arrive before the validation (S16)", () => {
+  it("only link places that exist (S16)", () => {
     expect(footerColumns).toEqual([
-      { title: "Para você", links: [{ href: "/me/tickets", label: "Meus ingressos" }] },
+      {
+        title: "Para você",
+        links: [
+          { href: "/explore", label: "Explorar eventos" },
+          { href: "/me/tickets", label: "Meus ingressos" },
+        ],
+      },
       {
         title: "Para produtores",
         links: [

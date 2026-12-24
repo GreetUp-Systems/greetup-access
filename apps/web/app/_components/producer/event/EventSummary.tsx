@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 
 import type { EventDetail } from "../../../_lib/api/producer-events";
+import { categoryIcons } from "../../../_lib/event-categories";
 import { editHref } from "../../../_lib/producer/event-flow";
 import {
   type EventSection,
@@ -23,7 +24,6 @@ import {
   sectionSummary,
   sectionTitles,
 } from "../../../_lib/producer/event-sections";
-import { categoryIcons } from "./EventFields";
 import { useEventFlow } from "./EventFlowProvider";
 
 const sectionIcons: Record<Exclude<EventSection, "nome" | "capa">, LucideIcon> = {

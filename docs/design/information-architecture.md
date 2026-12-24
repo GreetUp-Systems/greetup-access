@@ -38,13 +38,13 @@ ela mora.
 | Conta    | Menu da conta: Meus ingressos, Conta, Vender ingressos (ou Painel do produtor) e Sair |
 
 O rodapé repete os caminhos que existem, para quem compra e para quem produz; os termos entram
-quando houver os textos. Até o Início (SPEC-016 16C), aparece só no desktop da área do comprador;
-a página do evento e o celular ficam sem ele.
+quando houver os textos. Aparece no Início e no Explorar nas duas larguras, e só no desktop na página
+do evento e na área do comprador.
 
 ### Celular: Barra de abas
 
 **Início · Ingressos · Conta.** Para visitante, Ingressos e Conta levam a "Entrar". O topo do Início
-tem o logo, "Entrar" (ou o avatar), a cidade como seletor e a busca com o botão de filtros. Ficam
+tem o logo, "Entrar" (ou a conta) e a busca com a cidade; os filtros ficam na lista. Ficam
 sem abas: a página do evento, que tem a barra de compra e, no topo, a ação da conta; o checkout; o
 ingresso aberto; o seletor de cidade; a folha de filtros; e Para produtores, que tem a barra fixa
 "Começar a vender".

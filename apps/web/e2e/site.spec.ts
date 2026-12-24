@@ -52,9 +52,9 @@ test.describe("event page header", () => {
       // The session has arrived before checking what the visitor does not see.
       await expect(header.getByRole("button", { name: "Entrar" })).toBeVisible();
       await expect(header.getByRole("link", { name: "Meus ingressos" })).toHaveCount(0);
-      // S5: no search and no "Para produtores" until their pages exist.
-      await expect(page.getByText("Para produtores")).toHaveCount(0);
-      await expect(page.getByRole("searchbox")).toHaveCount(0);
+      await expect(header.getByRole("button", { name: /^Buscar evento/ })).toBeVisible();
+      // S5: no "Para produtores" until its page exists; the footer's is a title.
+      await expect(header.getByText("Para produtores")).toHaveCount(0);
     }
     await page.getByRole("button", { name: "Entrar" }).filter({ visible: true }).click();
     await expect(page.getByRole("dialog", { name: "Entre no Access" })).toBeVisible();
@@ -73,11 +73,13 @@ test.describe("event page header", () => {
       await expect(page).toHaveURL(/\/me$/);
       return;
     }
-    await expect(page.getByRole("link", { name: "Meus ingressos" })).toHaveAttribute(
+    // The footer has both for everyone.
+    const header = page.getByRole("banner").filter({ visible: true });
+    await expect(header.getByRole("link", { name: "Meus ingressos" })).toHaveAttribute(
       "href",
       "/me/tickets",
     );
-    await expect(page.getByRole("link", { name: "Painel do produtor" })).toHaveCount(0);
+    await expect(header.getByRole("link", { name: "Painel do produtor" })).toHaveCount(0);
     const menu = await openMenu(page);
     await expect(menu).toContainText("comprador@example.com");
     await expect(menu.getByRole("menuitem", { name: "Meus ingressos" })).toHaveAttribute(
@@ -104,7 +106,8 @@ test.describe("event page header", () => {
       return;
     }
 
-    await expect(page.getByRole("link", { name: "Painel do produtor" })).toHaveAttribute(
+    const header = page.getByRole("banner").filter({ visible: true });
+    await expect(header.getByRole("link", { name: "Painel do produtor" })).toHaveAttribute(
       "href",
       "/producer",
     );
@@ -134,8 +137,9 @@ test.describe("event page header", () => {
       return;
     }
 
-    await expect(page.getByRole("link", { name: "Meus ingressos" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Painel do produtor" })).toHaveCount(0);
+    const header = page.getByRole("banner").filter({ visible: true });
+    await expect(header.getByRole("link", { name: "Meus ingressos" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Painel do produtor" })).toHaveCount(0);
     const menu = await openMenu(page);
     await expect(menu.getByRole("menuitem", { name: "Vender ingressos" })).toBeVisible();
   });
@@ -224,8 +228,11 @@ test.describe("Conta", () => {
       "href",
       "/producer",
     );
-    // S16: no Explorar before 16C and no terms before their texts.
-    await expect(footer.getByText("Explorar eventos")).toHaveCount(0);
+    await expect(footer.getByRole("link", { name: "Explorar eventos" })).toHaveAttribute(
+      "href",
+      "/explore",
+    );
+    // S16: no terms before their texts.
     await expect(footer.getByText("Termos de uso")).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Navegação" })).toBeHidden();
   });

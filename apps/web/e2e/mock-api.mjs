@@ -97,8 +97,269 @@ function event(slug) {
               };
             }),
           }
-        : null;
+        : listedEvent(slug);
   }
+}
+
+// --- The public listing (SPEC-016 §8): the events of the site's Figma, by days from today.
+// [slug, name, days from today, venue, city, price in reais (0 is sold out), category, sold in the
+// last 7 days, published days ago, has a cover]
+const listedEvents = [
+  ["riso-solto", "Riso Solto", 0, "Teatro da Praça", "bh", 60, "standup", 9, 40, true],
+  [
+    "cine-ao-ar-livre",
+    "Cine ao Ar Livre",
+    1,
+    "Praça Central",
+    "portoAlegre",
+    60,
+    "festivals",
+    12,
+    40,
+    true,
+  ],
+  ["subsolo", "Subsolo", 1, "Clube Subsolo", "saoPaulo", 70, "parties", 21, 40, true],
+  ["samba-no-pe", "Samba no Pé", 20, "Lapa", "rio", 60, "shows", 34, 40, true],
+  ["sunset-sessions", "Sunset Sessions", 21, "Terraço Alto", "recife", 0, "parties", 5, 40, true],
+  [
+    "festival-de-inverno",
+    "Festival de Inverno",
+    30,
+    "Casa Fluida",
+    "saoPaulo",
+    120,
+    "festivals",
+    48,
+    40,
+    true,
+  ],
+  ["noite-de-jazz", "Noite de Jazz", 41, "Blue Note", "rio", 140, "shows", 30, 40, true],
+  ["o-ultimo-ato", "O Último Ato", 42, "Teatro Paulista", "saoPaulo", 90, "theater", 18, 40, true],
+  ["feira-criativa", "Feira Criativa", 43, "Parque da Cidade", "curitiba", 60, "food", 7, 4, true],
+  ["asfalto", "Asfalto", 44, "Galpão 9", "saoPaulo", 80, "shows", 11, 3, true],
+  [
+    "corrida-noturna-10k",
+    "Corrida Noturna 10K",
+    45,
+    "Aterro do Flamengo",
+    "rio",
+    95,
+    "sports",
+    8,
+    2,
+    true,
+  ],
+  [
+    "encontro-de-makers",
+    "Encontro de Makers",
+    80,
+    "Porto Digital",
+    "recife",
+    210,
+    "courses",
+    3,
+    1,
+    true,
+  ],
+  [
+    "oficina-de-ceramica",
+    "Oficina de Cerâmica",
+    81,
+    "Ateliê Barro",
+    "curitiba",
+    180,
+    "courses",
+    0,
+    30,
+    false,
+  ],
+];
+const listedCities = {
+  saoPaulo: { code: 3550308, name: "São Paulo", uf: "SP" },
+  rio: { code: 3304557, name: "Rio de Janeiro", uf: "RJ" },
+  bh: { code: 3106200, name: "Belo Horizonte", uf: "MG" },
+  portoAlegre: { code: 4314902, name: "Porto Alegre", uf: "RS" },
+  recife: { code: 2611606, name: "Recife", uf: "PE" },
+  curitiba: { code: 4106902, name: "Curitiba", uf: "PR" },
+};
+const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+/** A day of Brasília (UTC-3), as the API counts them. */
+const dayInBrasilia = (days) => new Date(Date.now() - 3 * 60 * 60 * 1000 + days * day);
+const isoDay = (days) => dayInBrasilia(days).toISOString().slice(0, 10);
+
+function listing() {
+  return listedEvents.map(
+    ([slug, name, days, venueName, city, price, category, sold, published, cover]) => ({
+      sold,
+      published,
+      date: isoDay(days),
+      item: {
+        slug,
+        name,
+        coverUrl: cover ? coverUrl(slug) : null,
+        category,
+        startsAt: `${isoDay(days + 1)}T00:00:00.000Z`,
+        venueName,
+        city: listedCities[city],
+        minPriceCents: price === 0 ? null : price * 100,
+        soldOut: price === 0,
+        producerName: venueName,
+      },
+    }),
+  );
+}
+
+const bandOf = (cents) => (cents <= 10000 ? "lt100" : cents <= 20000 ? "100to200" : "gt200");
+function daysOf(when, query) {
+  const weekday = dayInBrasilia(0).getUTCDay();
+  const toSunday = (7 - weekday) % 7;
+  const friday = weekday === 0 || weekday === 6 ? 0 : 5 - weekday;
+  const monthEnd = dayInBrasilia(0);
+  monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1, 0);
+  return {
+    today: [isoDay(0), isoDay(0)],
+    tomorrow: [isoDay(1), isoDay(1)],
+    weekend: [isoDay(friday), isoDay(toSunday)],
+    week: [isoDay(0), isoDay(toSunday)],
+    month: [isoDay(0), monthEnd.toISOString().slice(0, 10)],
+    range: [query.get("from"), query.get("to")],
+  }[when];
+}
+
+function filtered(query, without = []) {
+  const read = (name) => (without.includes(name) ? null : query.get(name));
+  const [q, city, when, category, price] = ["q", "city", "when", "category", "price"].map(read);
+  const days = when === null ? null : daysOf(when, query);
+  return listing().filter(({ item, date }) => {
+    const text = [item.name, item.venueName, item.city.name, item.producerName].join(" ");
+    return (
+      (q === null || fold(text).includes(fold(q))) &&
+      (city === null || item.city.code === Number(city)) &&
+      (days === null || (date >= days[0] && date <= days[1])) &&
+      (category === null || item.category === category) &&
+      (price === null || (item.minPriceCents !== null && bandOf(item.minPriceCents) === price))
+    );
+  });
+}
+
+const tally = (keys) => {
+  const counts = new Map();
+  for (const key of keys) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].sort(([, a], [, b]) => b - a);
+};
+
+function citiesOf(events) {
+  return tally(events.map(({ item }) => item.city.code)).map(([code, count]) => ({
+    ...Object.values(listedCities).find((city) => city.code === code),
+    count,
+  }));
+}
+
+/** The answer of a route of the listing; null when the URL is another. */
+function listingRoute(path, query) {
+  const bySales = (events) => [...events].sort((a, b) => b.sold - a.sold);
+  switch (path) {
+    case "/api/public/events": {
+      const events = filtered(query);
+      const sorted = query.get("sort") === "popular" ? bySales(events) : events;
+      const start = Number(query.get("cursor") ?? 0);
+      const end = start + Number(query.get("limit") ?? 12);
+      return {
+        items: sorted.slice(start, end).map(({ item }) => item),
+        nextCursor: end < sorted.length ? String(end) : null,
+        total: sorted.length,
+      };
+    }
+    case "/api/public/events/facets": {
+      const when = new URLSearchParams(query);
+      const counted = (preset) => {
+        when.set("when", preset);
+        return filtered(when).length;
+      };
+      const prices = filtered(query, ["price"]).filter(({ item }) => !item.soldOut);
+      return {
+        total: filtered(query).length,
+        when: Object.fromEntries(
+          ["today", "tomorrow", "weekend", "week", "month"].map((preset) => [
+            preset,
+            counted(preset),
+          ]),
+        ),
+        categories: tally(filtered(query, ["category"]).map(({ item }) => item.category)).map(
+          ([category, count]) => ({ category, count }),
+        ),
+        prices: ["lt100", "100to200", "gt200"].map((band) => ({
+          band,
+          count: prices.filter(({ item }) => bandOf(item.minPriceCents) === band).length,
+        })),
+      };
+    }
+    case "/api/public/cities": {
+      const name = fold(query.get("query") ?? "");
+      return citiesOf(filtered(query)).filter((city) => fold(city.name).includes(name));
+    }
+    case "/api/public/cities/nearest":
+      // Two decimals at most: where the person is never leaves the browser (S24).
+      return /^-?\d+(\.\d{1,2})?$/.test(query.get("lat") ?? "")
+        ? { city: citiesOf(listing()).find((city) => city.name === "Recife") }
+        : null;
+    case "/api/public/home": {
+      const events = filtered(query);
+      const items = (list, count) => list.slice(0, count).map(({ item }) => item);
+      return {
+        featured: items(
+          bySales(events).filter(({ item }) => item.coverUrl !== null),
+          5,
+        ),
+        upcoming: items(events, 8),
+        recent: items(
+          events
+            .filter(({ published }) => published <= 14)
+            .sort((a, b) => b.published - a.published),
+          4,
+        ),
+        cities: citiesOf(listing()).map((city) => ({
+          ...city,
+          coverUrl: bySales(listing()).find(({ item }) => item.city.code === city.code).item
+            .coverUrl,
+        })),
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/** The page of a listed event, the way the others are. */
+function listedEvent(slug) {
+  const found = listing().find(({ item }) => item.slug === slug)?.item;
+  if (found === undefined) {
+    return null;
+  }
+  const { name, coverUrl: cover, venueName, city, startsAt: starts, minPriceCents } = found;
+  return {
+    ...base,
+    slug,
+    name,
+    coverUrl: cover,
+    venueName,
+    city,
+    startsAt: starts,
+    endsAt: null,
+    producer: { displayName: found.producerName },
+    status: "published",
+    ticketTypes: [
+      {
+        id: `${slug}-pista`,
+        name: "Pista",
+        description: null,
+        priceCents: minPriceCents ?? 6000,
+        available: minPriceCents === null ? 0 : 50,
+      },
+    ],
+  };
 }
 
 // --- Purchases (SPEC-005 §9), for the test session's buyer only.
@@ -328,6 +589,18 @@ const coverColors = {
   jazz: ["#0f1b3d", "#e8c26a"],
   feira: ["#fdf3e1", "#ff7a3d"],
   makers: ["#c9f0df", "#ff6b57"],
+  // The public listing's.
+  "riso-solto": ["#c8a705", "#17120a"],
+  "cine-ao-ar-livre": ["#141b45", "#f3e6c4"],
+  subsolo: ["#0a120a", "#a5f04a"],
+  "samba-no-pe": ["#e23a3f", "#ffcf3f"],
+  "sunset-sessions": ["#c86073", "#ffb35c"],
+  "noite-de-jazz": ["#0f1b3d", "#e8c26a"],
+  "o-ultimo-ato": ["#5a1016", "#f3dcc4"],
+  "feira-criativa": ["#fdf3e1", "#ff7a3d"],
+  asfalto: ["#2b2b2b", "#ff7a00"],
+  "corrida-noturna-10k": ["#1877f2", "#0c1c4d"],
+  "encontro-de-makers": ["#c9f0df", "#ff6b57"],
 };
 
 function coverSvg(name) {
@@ -2011,6 +2284,13 @@ createServer(async (request, response) => {
   }
   const url = request.url ?? "";
 
+  const { pathname, searchParams } = new URL(url, `http://localhost:${port}`);
+  const listed = pathname.startsWith("/api/public/") ? listingRoute(pathname, searchParams) : null;
+  if (listed !== null) {
+    send(response, 200, listed);
+    return;
+  }
+
   const publicEvent = /^\/api\/public\/events\/([^/?]+)/.exec(url);
   if (publicEvent !== null) {
     const found = event(decodeURIComponent(publicEvent[1]));
@@ -2121,7 +2401,7 @@ createServer(async (request, response) => {
     return;
   }
 
-  const cover = /^\/covers\/([a-z]+)\.svg$/.exec(url);
+  const cover = /^\/covers\/([a-z0-9-]+)\.svg$/.exec(url);
   if (cover !== null) {
     response.writeHead(200, { "Content-Type": "image/svg+xml" });
     response.end(coverSvg(cover[1]));

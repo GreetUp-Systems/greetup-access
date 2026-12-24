@@ -67,6 +67,12 @@ export function formatEventStart(startsAt: string): string {
   return `${capitalize(p.weekday.slice(0, 3))}, ${p.day} de ${p.month}, ${time(p)}`;
 }
 
+/** "Sex", "9" and "out": the day of an event in a card of the site. */
+export function formatEventDay(startsAt: string): { weekday: string; day: string; month: string } {
+  const p = parts(startsAt);
+  return { weekday: capitalize(p.weekday.slice(0, 3)), day: p.day, month: p.month.slice(0, 3) };
+}
+
 /** "Segunda, 6 de outubro": today, under the Painel's greeting. */
 export function formatWeekdayDate(iso: string): string {
   const p = parts(iso);

@@ -1,6 +1,7 @@
 import type { EventDetail } from "../api/producer-events";
 import { formatShortDate, formatShortDayMonth } from "../format";
-import { categoryLabels, cityLabel } from "./event-form";
+import { categoryLabels } from "../event-categories";
+import { cityLabel } from "./event-form";
 import { isoToBrasilia } from "./event-schedule";
 import { seatsInTypes } from "./ticket-types";
 

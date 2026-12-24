@@ -47,8 +47,8 @@ type CarouselProps = ComponentProps<"div"> & {
  * shadcn/ui Carousel (embla), horizontal. One slide at a time, swiped on the phone and moved with
  * the arrow keys once it has the focus (it is a tab stop, with the focus ring of border/accent); the
  * position goes to CarouselDots and to `onSelectedIndexChange`. Without the
- * shadcn arrows for now: the tickets of an event are swiped (SPEC-014 M11), and the vitrine's
- * arrows come with SPEC-016 16C.
+ * shadcn arrows: the tickets of an event are swiped (SPEC-014 M11). The site's highlights are another
+ * component, the deck of posters (poster-deck.tsx).
  */
 function Carousel({
   opts,

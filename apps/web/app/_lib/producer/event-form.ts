@@ -13,19 +13,6 @@ import { seatsInTypes } from "./ticket-types";
 // (name and category, date and time, capacity) and the details' location and texts, checked when
 // leaving a field and on "Continuar", and turned into what the API takes.
 
-/** The categories in the order of the screen (SPEC-015 E2, Figma 586:11098). */
-export const categoryLabels: Record<EventCategory, string> = {
-  shows: "Shows",
-  parties: "Festas",
-  theater: "Teatro",
-  standup: "Stand-up",
-  sports: "Esportes",
-  festivals: "Festivais",
-  kids: "Infantil",
-  courses: "Cursos",
-  food: "Gastronomia",
-};
-
 /** The draft as typed in its three passos; kept in the page's memory until "Criar rascunho". */
 export interface DraftForm extends ScheduleFields {
   name: string;
