@@ -1,0 +1,206 @@
+/*
+ * The movement of the design system (Figma "Fundações · Movimento", docs/design/README.md). The
+ * times and curves of a change come from the tokens; the loops here have their own pace. With
+ * reduced motion the loops stop and the entrances only fade.
+ */
+
+/* Arco: the logo's arch with a light running along it, while the dot breathes. */
+@keyframes arch-light {
+  from {
+    stroke-dashoffset: 34;
+  }
+
+  to {
+    stroke-dashoffset: -90;
+  }
+}
+
+@keyframes arch-dot {
+  50% {
+    transform: scale(1.4);
+  }
+}
+
+/* The light around the plate of a QR Code that waits: never over the code. */
+@keyframes plate-light {
+  to {
+    stroke-dashoffset: -800;
+  }
+}
+
+/* A mark (check, alert) drawn by its stroke. */
+@keyframes mark-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes plate-pop {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* The brand's arches opening once behind a confirmation. */
+@keyframes arch-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  25% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes ticket-open {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+}
+
+@keyframes bar-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(150%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility arch-light {
+  stroke-dasharray: 34 90;
+  animation: arch-light 1400ms cubic-bezier(0.5, 0.1, 0.4, 0.9) infinite;
+}
+
+@utility arch-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: arch-dot 1400ms ease-in-out infinite;
+}
+
+@utility plate-light {
+  stroke-dasharray: 90 710;
+  animation:
+    plate-light 3600ms linear infinite,
+    fade var(--duration-entrada) var(--easing-entrada);
+}
+
+@utility mark-draw {
+  stroke-dasharray: 100;
+  animation: mark-draw var(--duration-entrada) var(--easing-entrada) backwards;
+}
+
+@utility plate-pop {
+  animation: plate-pop var(--duration-entrada) var(--easing-mola);
+}
+
+@utility arch-wave {
+  opacity: 0;
+  animation: arch-wave 1500ms var(--easing-entrada) both;
+}
+
+@utility rise {
+  animation: rise var(--duration-entrada) var(--easing-entrada) backwards;
+}
+
+@utility bar-arrive {
+  animation: bar-arrive var(--duration-cena) var(--easing-mola) var(--duration-cena) backwards;
+}
+
+/*
+ * The purchase in motion (SPEC-014 9E): the browser's view transitions carry the plate and the card
+ * from one scene to the next. A browser without them changes the scene at once.
+ */
+[data-purchase-scene] [data-slot="pix"],
+[data-purchase-scene] [data-slot="ticket-base"] {
+  view-transition-name: purchase-card;
+}
+
+[data-purchase-scene] [data-slot="qr-plate"] {
+  view-transition-name: qr-plate;
+}
+
+[data-purchase-scene] [data-slot="ticket-top"] {
+  view-transition-name: ticket-top;
+}
+
+/* The screen answers to a click while it changes. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* The plate is the same on both sides: what is on the new one shows at once. */
+::view-transition-old(qr-plate),
+::view-transition-new(qr-plate) {
+  animation-duration: var(--duration-toque);
+}
+
+::view-transition-group(purchase-card),
+::view-transition-group(qr-plate) {
+  animation-duration: var(--duration-cena);
+  animation-timing-function: var(--easing-entrada);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-troca);
+}
+
+/* The card's words change faster than the card moves: the old and the new are not read together. */
+::view-transition-old(purchase-card),
+::view-transition-new(purchase-card) {
+  animation-duration: var(--duration-troca);
+}
+
+/* Only when it was not there before: the ticket opens once. */
+::view-transition-new(ticket-top):only-child {
+  animation: ticket-open var(--duration-cena) var(--easing-entrada) both;
+}
+
+/* Less motion: the loops stop, what was drawn is there, and the scenes only fade. */
+@media (prefers-reduced-motion: reduce) {
+  .arch-light,
+  .arch-dot,
+  .plate-light,
+  .mark-draw,
+  .plate-pop,
+  .arch-wave {
+    animation: none;
+  }
+
+  .rise,
+  .bar-arrive {
+    animation: fade var(--duration-troca) backwards;
+  }
+
+  ::view-transition-group(*) {
+    animation: none;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--duration-troca);
+  }
+
+  ::view-transition-new(ticket-top):only-child {
+    animation: fade var(--duration-troca) both;
+  }
+}

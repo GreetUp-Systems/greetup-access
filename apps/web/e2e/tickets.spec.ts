@@ -284,8 +284,8 @@ test.describe("opened ticket", () => {
     test.setTimeout(60_000);
     await useBuyer(page, "issuing", info);
     await page.goto(`/me/tickets/${ticketId(0, 1)}`);
-    await expect(ticketCard(page, "Emitindo")).toBeVisible();
-    await expect(qrOf(page, "Emitindo")).toHaveCount(0);
+    await expect(ticketCard(page, "Leva alguns segundos")).toBeVisible();
+    await expect(qrOf(page, "Leva alguns segundos")).toHaveCount(0);
     // Ready on its third read, five seconds apart; its code shows in the list too on the desktop.
     await expect(qrOf(page, "AX-0043")).toBeVisible({ timeout: 20_000 });
     if (!isPhone(page)) {

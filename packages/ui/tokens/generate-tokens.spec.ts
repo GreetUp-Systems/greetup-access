@@ -116,6 +116,38 @@ describe("generateTokensCss", () => {
     expect(theme).not.toContain("--stroke-focus");
   });
 
+  it("writes durations in ms and gives each easing its utility", () => {
+    const css = generateTokensCss({
+      file: "f",
+      textStyles: [],
+      effectStyles: [],
+      collections: [
+        {
+          name: "Movimento",
+          modes: ["Value"],
+          variables: [
+            {
+              name: "duration/cena",
+              type: "FLOAT",
+              web: "var(--duration-cena)",
+              values: { Value: 760 },
+            },
+            {
+              name: "easing/entrada",
+              type: "STRING",
+              web: "var(--easing-entrada)",
+              values: { Value: "cubic-bezier(0.16, 0.9, 0.24, 1)" },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(css).toContain("  --duration-cena: 760ms;");
+    expect(css).toContain("  --easing-entrada: cubic-bezier(0.16, 0.9, 0.24, 1);");
+    expect(themeBlock(css)).toContain("  --ease-entrada: var(--easing-entrada);");
+  });
+
   it("turns each text style into a type-* utility with tracking in em and text case", () => {
     const css = generateTokensCss(
       minimal({

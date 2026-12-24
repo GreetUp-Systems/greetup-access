@@ -2,12 +2,11 @@
 
 import ticketArcs from "@access/ui/assets/ticket-arcs.svg";
 import ticketTop from "@access/ui/assets/ticket-top.svg";
-import qrSkeleton from "@access/ui/assets/ticket-qr-skeleton.svg";
-import { Calendar, CircleX, LoaderCircle, MapPin } from "lucide-react";
-import type { ComponentProps } from "react";
+import { Calendar, CircleX, MapPin } from "lucide-react";
+import { type ComponentProps, useState } from "react";
 
 import { Logo } from "@access/ui/components/logo";
-import { QrCode } from "@access/ui/components/qr-code";
+import { QrPlate } from "@access/ui/components/qr-plate";
 import { Status, type StatusState } from "@access/ui/components/status";
 import { cn } from "@access/ui/lib/utils";
 
@@ -49,7 +48,8 @@ type TicketProps = Omit<ComponentProps<"article">, "children"> & {
 /**
  * Figma: Ingresso (56:409). The top keeps the brand's light and arcs (exported from the
  * component, the arcs at their place from the left edge); a perforation separates the base, whose plate is always light with dark modules,
- * in any mode, for the reader. Emitindo shows the plate's skeleton while the ticket is minted.
+ * in any mode, for the reader. Emitindo waits with the Arco on the plate while the ticket is minted;
+ * issued on this screen, its code is built there and the number arrives with it (SPEC-014 9E).
  * Cancelado (59:486) turns both halves and the perforation danger, drops the light and arcs and
  * puts the rotated stamp in the plate's place: the QR never renders, even with `qrValue`
  * (SPEC-014 M3), and the code stays, muted.
@@ -68,6 +68,8 @@ function Ticket({
   const { status, hint, hintClassName } = states[state];
   const valid = state === "valid";
   const cancelled = state === "cancelled";
+  const [firstState] = useState(state);
+  const issuedHere = valid && firstState === "issuing";
 
   return (
     <article
@@ -159,27 +161,21 @@ function Ticket({
             </span>
           </div>
         ) : (
-          <div className="relative flex size-qr-plate items-center justify-center rounded-lg border border-border-subtle bg-(--palette-brand-creme)">
-            {valid && qrValue !== undefined ? (
-              <QrCode value={qrValue} label="QR Code do ingresso" className="size-qr" />
-            ) : (
-              <>
-                <img
-                  src={qrSkeleton.src}
-                  alt=""
-                  aria-hidden
-                  draggable={false}
-                  className="size-qr"
-                />
-                <span className="absolute flex flex-col items-center gap-2 rounded-lg bg-(--palette-brand-creme) px-8 py-4 type-body-m-strong text-(--palette-green-700)">
-                  <LoaderCircle aria-hidden className="size-icon-xl animate-spin" />
-                  Emitindo
-                </span>
-              </>
-            )}
-          </div>
+          <QrPlate
+            state={valid && qrValue !== undefined ? "code" : "loading"}
+            value={qrValue}
+            label="QR Code do ingresso"
+            openingMs={950}
+          />
         )}
-        <span className={cn("type-mono-l", valid ? "text-text-primary" : "text-text-tertiary")}>
+        <span
+          key={code}
+          className={cn(
+            "type-mono-l",
+            valid ? "text-text-primary" : "text-text-tertiary",
+            issuedHere && "rise delay-(--duration-entrada)",
+          )}
+        >
           {code ?? "AX-····"}
         </span>
         <p className={cn("text-center type-body-s", hintClassName)}>{hint}</p>

@@ -30,6 +30,8 @@ export interface PurchaseView {
   serviceFeeCents: number | null;
   totalCents: number | null;
   pixCode: string | null;
+  /** The Pix arrived; the tickets wait for its delivery to the producer (SPEC-014 9E). */
+  paymentReceived: boolean;
   createdAt: string;
   tickets: Array<{ id: string; status: "pending_mint" | "issued"; tokenId: number | null }>;
 }
@@ -62,7 +64,12 @@ export function createPix(
 
 /** The order's stage for the buyer, from the stream (SPEC-008 §7). */
 export type PurchaseStage =
-  "order_placed" | "awaiting_payment" | "payment_confirmed" | "ticket_issued" | "not_completed";
+  | "order_placed"
+  | "awaiting_payment"
+  | "payment_received"
+  | "payment_confirmed"
+  | "ticket_issued"
+  | "not_completed";
 
 export interface PurchaseStreamHandlers {
   onStage: (stage: PurchaseStage) => void;

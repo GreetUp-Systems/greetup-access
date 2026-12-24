@@ -1,9 +1,10 @@
 # SPEC-014 — App web · Compra
 
-> **Status:** 9A a 9D implementadas (9D no PR #34, 12/10/2026); falta a validação real na Testnet
-> (§11), depois da SPEC-015 15C e 15D
+> **Status:** 9A a 9E implementadas (9D no PR #34, 12/10/2026; 9E em 24/12/2026). A compra foi validada
+> no staging em 24/12/2026, antes da 9E; falta ver a 9E num Pix do staging (§11)
 >
-> **Versão:** 1.7 (a ativação da conta espera o ingresso sair); 1.6 (cópia recusada pelo navegador e a cidade na página do evento, achados na validação real);
+> **Versão:** 1.8 (9E: a compra em movimento e o "Pagamento recebido", M14 a M19, aprovada em 24/12/2026);
+> 1.7 (a ativação da conta espera o ingresso sair); 1.6 (cópia recusada pelo navegador e a cidade na página do evento, achados na validação real);
 > 1.5 (decisões da 9D que o Figma não fechava, M7–M13); 1.4 (decisões da 9D, M1–M6); 1.3
 > (o "Entrar" fica na página; a capa no cartaz passa à SPEC-015 15D; 9D na moldura da SPEC-016 16A)
 >
@@ -65,14 +66,29 @@ Privy no navegador, que valida os fluxos adiados (ativação da conta, e-mail de
 | M12 | Teto de 200 ingressos da SPEC-008, com a ordem pela data do evento: quem passar disso perde os eventos mais distantes. Aceito no piloto, como dívida consciente.                                                                                                                                                  |
 | M13 | Sem nenhum ingresso, Próximos mostra "Meus ingressos vazio" e Anteriores, "Anteriores vazio"; com ingressos só em Anteriores, Próximos mostra "Sem próximos".                                                                                                                                                     |
 
+### Decisões da 9E · Compra em movimento (24/12/2026)
+
+A direção foi aprovada num protótipo animado e está no Figma, na linha "Compra em movimento" da página
+Compra e em "Fundações · Movimento".
+
+| #   | Decisão                                                                                                                                                                                                                                                                                                                                                                                              |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M14 | **Uma peça só:** a placa do QR Code é a mesma do Pix ao ingresso. O Pix se fecha, vira a confirmação e depois o ingresso se abre por cima dela, sem trocar de tela.                                                                                                                                                                                                                                  |
+| M15 | **"Pagamento recebido"** é uma etapa própria, entre o Pix e a emissão, com "Não precisa pagar de novo.". Aparece quando a BlindPay avisa que o dinheiro chegou, antes de entregá-lo ao produtor. O ingresso continua saindo só depois da entrega confirmada.                                                                                                                                         |
+| M16 | **Entrega demorada:** 2 minutos em "Pagamento recebido" trocam o texto por "Está demorando mais que o normal. Pode fechar esta tela: o ingresso vai para o seu e-mail quando sair.".                                                                                                                                                                                                                 |
+| M17 | **O Arco** (o logo com uma luz que o percorre) substitui o ícone de carregar em toda espera da compra, botões incluídos. O botão é um só no app inteiro, então os do produtor mudam junto. Aparece só depois de 200 ms e fica no mínimo 400 ms.                                                                                                                                                      |
+| M18 | **Arcos da marca em tela de tarefa:** abrem uma vez, no pagamento recebido e no ingresso pronto, nunca atrás de texto que se está lendo. Emenda o guia da marca, que não os admitia no checkout.                                                                                                                                                                                                     |
+| M19 | **Sem biblioteca de animação:** CSS, `canvas` para o QR em movimento e as transições de tela do navegador (View Transitions), que levam a placa e o cartão de uma cena à outra. Navegador sem elas troca a cena de uma vez. Tempos e curvas vêm dos tokens. Só `transform`, `opacity` e traço são animados. Com `prefers-reduced-motion`, as cenas viram trocas de opacidade e o que se repete para. |
+
 ## 4. Entregas
 
-| Parte | Conteúdo                                                                                                                          |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 9A    | Backend: compra em dois passos, página pública ampliada, código do ingresso, CORS                                                 |
-| 9B    | Base do web: Privy, cliente de API, cabeçalho, identificação, catálogo dos componentes usados                                     |
-| 9C    | Compra: evento, escolha, identificação, revisão, Pix e acompanhamento                                                             |
-| 9D    | Área do comprador: Meus ingressos (próximos e anteriores) e o ingresso, na moldura da 16A, e a cidade no ingresso (SPEC-008 v1.5) |
+| Parte | Conteúdo                                                                                                                                     |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 9A    | Backend: compra em dois passos, página pública ampliada, código do ingresso, CORS                                                            |
+| 9B    | Base do web: Privy, cliente de API, cabeçalho, identificação, catálogo dos componentes usados                                                |
+| 9C    | Compra: evento, escolha, identificação, revisão, Pix e acompanhamento                                                                        |
+| 9E    | Compra em movimento: o estado "Pagamento recebido" na API e no stream, os tokens de movimento, o Arco e as cinco cenas da compra (M14 a M19) |
+| 9D    | Área do comprador: Meus ingressos (próximos e anteriores) e o ingresso, na moldura da 16A, e a cidade no ingresso (SPEC-008 v1.5)            |
 
 Cada parte é um PR próprio, com a conferência visual 360/1440 registrada. A 9C vem em três:
 9C.1, evento e escolha; 9C.2, do "Continuar" até o Pix na tela (criar o pedido, revisar e gerar o
@@ -174,6 +190,28 @@ Ajustes feitos no Figma em 11/10/2026, ao implementar a 9D:
   - a segunda linha do celular passou a Feira Criativa, na ordem de M2;
   - as datas perderam o zero à esquerda.
 
+### 9E · Compra em movimento
+
+| Cena                  | Celular    | Desktop    | O que se move                                                                                 |
+| --------------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------- |
+| Gerando o Pix         | `615:3452` | —          | O Arco na placa; o cartão já tem o tamanho final                                              |
+| Esperando o pagamento | `615:3547` | `615:3767` | O QR se monta do centro para fora (800 ms) e para; uma luz dá a volta na placa a cada 3600 ms |
+| Pagamento recebido    | `615:3603` | `615:3800` | O QR se fecha (620 ms), o check se risca e o arco se abre uma vez (1500 ms)                   |
+| Emitindo o ingresso   | `615:3677` | `615:3874` | A placa desce e o topo do ingresso se abre por cima dela (`duration/cena`)                    |
+| Ingresso pronto       | `615:3746` | `615:3892` | O QR do ingresso nasce no lugar do Pix (950 ms); a barra chega por último                     |
+| Pix não concluído     | `615:3760` | —          | O QR se fecha e dá lugar ao aviso; o botão começa outro pedido igual                          |
+
+- **O QR pronto nunca se mexe:** a luz passa por fora da placa e da margem de leitura.
+- **Texto da espera:** "Abra o app do seu banco e escolha Pix."; aos 30 s, "Esperando a confirmação do
+  seu banco. Esta tela muda sozinha."; aos 2 min, "Ainda não recebemos o Pix. Se você já pagou, pode
+  fechar: o ingresso vai para o seu e-mail.".
+- **Cenas curtas demais para ler:** "Pagamento recebido" fica no mínimo 1200 ms, mesmo que a entrega
+  já esteja confirmada, e "Emitindo ingresso", 760 ms, o tempo de o ingresso se abrir. Pagamento,
+  emissão e ingresso passam um a um, mesmo que cheguem juntos. Abrir a página numa etapa adiantada
+  mostra a cena pronta, sem encenar as anteriores.
+- **Leitor de tela:** cada cena é anunciada uma vez, por `aria-live="polite"`; o Arco é decorativo.
+- **Vibração:** curta no pagamento recebido e no ingresso pronto, onde o navegador a oferece.
+
 ## 7. Arquitetura do app
 
 - **Login:** `@privy-io/react-auth` sem UI pronta (`useLoginWithEmail`): as telas de e-mail e
@@ -255,6 +293,22 @@ Tiradas da tabela "Regras de negócio em cada etapa" do FigJam, com a origem.
 - **SPEC-008 v1.3:** `code` (`AX-0042`) e `event.status` em cada ingresso.
 - **CORS:** `API_CORS_ORIGINS` (lista separada por vírgula), obrigatória fora de `development`.
 
+### Pagamento recebido (9E)
+
+- A BlindPay manda `payin.update` quando o acompanhamento do payin muda. `tracking_transaction` com
+  `step: "completed"` e `status` diferente de `failed` significa que o Pix chegou; a entrega ao
+  produtor vem depois, e só ela leva o payin a `completed`.
+- `Purchase` ganha `paymentReceivedAt` (nulo até lá), gravado uma vez, na transação do webhook. O
+  `status` não muda: continua `awaiting_payment`, e o ingresso só nasce em `payment_confirmed`
+  (SPEC-005 §6). Um `payin.complete` sem aviso anterior grava os dois juntos.
+- A visão da compra traz `paymentReceived: boolean`, e o stream emite o estágio `payment_received`
+  entre `awaiting_payment` e `payment_confirmed` (SPEC-008 §7).
+- `POST /api/purchases/:id/pix` numa compra com `paymentReceivedAt` devolve a visão atual e nunca gera
+  outro Pix. Payin devolvido depois do recebimento: o aviso diz "O Pix foi devolvido para você.".
+- **Confirmado no staging (24/12/2026):** num Pix real do sandbox, `tracking_transaction` chegou a
+  `completed` às 18:08:27 e o `payin.update` entrou no Access no segundo seguinte; a entrega ao produtor
+  terminou às 18:13:39. Sem o aviso, a compra segue como antes, direto para a confirmação.
+
 ## 10. Configuração
 
 ```dotenv
@@ -291,6 +345,10 @@ A 9D acrescenta ao snapshot `packages/ui/tokens/figma-tokens.json` estes tokens,
   reler; evento sem término que já começou é Anterior e nunca "Agora"; a virada do dia no fuso de
   Brasília; `?aba=` inválida abre Próximos; o selo do tipo compara o tipo, não o nome; a API recusando
   a sessão leva à identificação (M10).
+- **Na 9E:** o Pix recebido gravado uma vez, sem emitir nem gerar outro Pix, e o aviso de um payin ainda
+  desconhecido (integração); a ordem das cenas, mesmo com pagamento e emissão chegando juntos; a página
+  reaberta já pronta; os textos aos 30 s e aos 2 min; o Pix devolvido; o cartão do mesmo tamanho enquanto
+  gera; nada rolando para o lado; e, com menos movimento pedido, nenhuma animação repetida.
 - **Conferência visual:** cada tela em 360 e 1440 comparada com o nó do §5, registrada no PR.
 - **Backend (9A):** unitários e integração dos dois passos, da cotação vencida, do total alterado,
   da disponibilidade pública e do código.

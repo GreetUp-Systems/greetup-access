@@ -36,6 +36,8 @@ export interface PurchaseView {
   serviceFeeCents: number | null;
   totalCents: number | null;
   pixCode: string | null;
+  /** BlindPay has the Pix; the tickets wait for the money to reach the producer (SPEC-014 9E). */
+  paymentReceived: boolean;
   createdAt: string;
   tickets: PurchaseTicketView[];
 }
@@ -51,7 +53,12 @@ export const PURCHASE_CHECKOUT_CONFIG = Symbol("PURCHASE_CHECKOUT_CONFIG");
 
 /** What the waiting screen shows; the texts belong to the frontend (SPEC-008 §7). */
 export type PurchaseStage =
-  "order_placed" | "awaiting_payment" | "payment_confirmed" | "ticket_issued" | "not_completed";
+  | "order_placed"
+  | "awaiting_payment"
+  | "payment_received"
+  | "payment_confirmed"
+  | "ticket_issued"
+  | "not_completed";
 
 export interface PurchaseStreamTiming {
   pollMs: number;

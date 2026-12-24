@@ -1,8 +1,8 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 import type { ComponentProps, ReactNode } from "react";
 
+import { WaitingIcon } from "@access/ui/components/waiting-icon";
 import { cn } from "@access/ui/lib/utils";
 
 /**
@@ -71,7 +71,7 @@ const buttonVariants = cva(
 type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     /**
-     * Figma: Estado=Carregando. The spinner takes the left icon's place (the icon's, in an icon
+     * Figma: Estado=Carregando. The Arco takes the left icon's place (the icon's, in an icon
      * button) and clicks are ignored.
      */
     loading?: boolean;
@@ -96,6 +96,7 @@ function Button({
   ...props
 }: ButtonProps) {
   const classes = cn(buttonVariants({ variant, size }), className);
+  const iconOnly = size?.startsWith("icon") ?? false;
 
   if (asChild) {
     return (
@@ -113,9 +114,12 @@ function Button({
       className={classes}
       {...props}
     >
-      {loading ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden /> : iconLeft}
-      {/* An icon button's only content is the icon, which the spinner replaces. */}
-      {loading && size?.startsWith("icon") ? null : children}
+      {/* An icon button's only content is the icon, which the Arco replaces. */}
+      <WaitingIcon waiting={loading}>
+        {iconLeft}
+        {iconOnly ? children : null}
+      </WaitingIcon>
+      {iconOnly ? null : children}
       {iconRight}
     </button>
   );

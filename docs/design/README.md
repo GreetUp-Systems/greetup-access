@@ -58,6 +58,20 @@ Padrão de qualidade de toda tela, no Figma e no código (definido pelo Matheus 
 5. **Nenhuma tela sem saída.** Espera diz o que está acontecendo e o que vem depois; falha oferece
    "Tentar de novo" ou o caminho para corrigir.
 
+## Movimento
+
+Padrão de toda tela nova e de cada tela revista. Fonte no Figma: "Fundações · Movimento"; a compra é a
+primeira a usar (SPEC-014 9E).
+
+1. **Movimento explica, não enfeita.** Se a tela já se entende parada, ela fica parada. Uma animação
+   principal por vez.
+2. **Quatro tempos:** toque 120 ms, troca 240, entrada 420 e cena 760, com as curvas entrada, saída e
+   mola (só para confirmar). Vêm dos tokens, nunca soltos no código.
+3. **Toda espera usa o Arco**, só depois de 200 ms e por no mínimo 400. Espera longa ganha palavras.
+4. **Esqueleto tem o formato do conteúdo**, com uma luz só atravessando a tela.
+5. **Quem prefere menos, recebe menos:** `prefers-reduced-motion` troca cenas por opacidade e para o que
+   se repete.
+
 ## Tailwind e tokens
 
 O gerador transforma cada variável do Figma em tema do Tailwind, pelo nome da sintaxe de código:

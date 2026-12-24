@@ -7,6 +7,8 @@
  *   Dark is the default; Light applies by system preference or by data-theme="light".
  * - `space/*` and `size/*` feed `--spacing-*`: `p-4` is space/4, `h-control-md` is size/control-md.
  * - `radius/*` is the `--radius-*` theme: `rounded-md`.
+ * - `duration/*` are times in ms, used as `duration-(--duration-cena)`; `easing/*` is the `--ease-*`
+ *   theme: `ease-entrada`.
  * - Text styles are `type-*` utilities (`type-body-m`) and effect styles are `shadow-*` and
  *   `backdrop-blur-*` theme values.
  *
@@ -87,6 +89,7 @@ const resetNamespaces = [
   "--drop-shadow-*",
   "--text-shadow-*",
   "--blur-*",
+  "--ease-*",
 ];
 
 export class TokenSnapshotError extends Error {}
@@ -139,6 +142,9 @@ export function generateTokensCss(snapshot: TokenSnapshot): string {
       return reference(value.alias);
     }
     if (typeof value === "number") {
+      if (variable.name.startsWith("duration/")) {
+        return `${value}ms`;
+      }
       return variable.type === "FLOAT" ? px(value) : String(value);
     }
     return value;
@@ -179,6 +185,8 @@ export function generateTokensCss(snapshot: TokenSnapshot): string {
         spacing.push(`  --spacing-${name.slice("--space-".length)}: var(${name});`);
       } else if (name.startsWith("--size-")) {
         spacing.push(`  --spacing-${name.slice("--size-".length)}: var(${name});`);
+      } else if (name.startsWith("--easing-")) {
+        theme.push(`  --ease-${name.slice("--easing-".length)}: var(${name});`);
       }
     }
   }

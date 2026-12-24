@@ -245,6 +245,9 @@ export class BlindPayWebhookService {
       if (!openPayinStatuses.has(status)) {
         this.logger.warn(`Unknown BlindPay payin status for event ${messageId} and ${payinId}.`);
       }
+      if (this.pixArrived(payload)) {
+        await this.markPaymentReceived(transaction, payinId);
+      }
       return;
     }
 
@@ -252,11 +255,7 @@ export class BlindPayWebhookService {
       where: { externalPayinId: payinId },
     });
     if (purchase === null) {
-      // The payin id is stored right after its creation; a retry finds it.
-      throw new ServiceUnavailableException({
-        code: "webhook_resource_not_ready",
-        message: "The webhook resource is not available yet.",
-      });
+      throw this.purchaseNotReady();
     }
 
     if (purchase.status !== "AWAITING_PAYMENT") {
@@ -287,14 +286,63 @@ export class BlindPayWebhookService {
     });
   }
 
+  /**
+   * The Pix arrived when the payin's first leg completed; delivering the money to the producer, the
+   * next leg, is what completes the payin (SPEC-014 9E).
+   */
+  private pixArrived(payload: Record<string, unknown>): boolean {
+    const leg = payload.tracking_transaction;
+    return (
+      typeof leg === "object" &&
+      leg !== null &&
+      "step" in leg &&
+      leg.step === "completed" &&
+      !("status" in leg && leg.status === "failed")
+    );
+  }
+
+  /** Written once and only while waiting: the status, and so the tickets, are left alone. */
+  private async markPaymentReceived(
+    transaction: Prisma.TransactionClient,
+    payinId: string,
+  ): Promise<void> {
+    const marked = await transaction.purchase.updateMany({
+      where: { externalPayinId: payinId, status: "AWAITING_PAYMENT", paymentReceivedAt: null },
+      data: { paymentReceivedAt: new Date() },
+    });
+    if (marked.count === 0 && !(await this.purchaseExists(transaction, payinId))) {
+      throw this.purchaseNotReady();
+    }
+  }
+
+  private async purchaseExists(
+    transaction: Prisma.TransactionClient,
+    payinId: string,
+  ): Promise<boolean> {
+    return (await transaction.purchase.count({ where: { externalPayinId: payinId } })) > 0;
+  }
+
+  /** The payin id is stored right after its creation; a retry of the webhook finds it. */
+  private purchaseNotReady(): ServiceUnavailableException {
+    return new ServiceUnavailableException({
+      code: "webhook_resource_not_ready",
+      message: "The webhook resource is not available yet.",
+    });
+  }
+
   // The purchase, its tickets and payment.confirmed are written in one transaction (D-14).
   private async confirmPayment(
     transaction: Prisma.TransactionClient,
     purchase: Prisma.PurchaseGetPayload<Record<string, never>>,
   ): Promise<void> {
+    const now = new Date();
     const updated = await transaction.purchase.updateMany({
       where: { id: purchase.id, status: "AWAITING_PAYMENT" },
-      data: { status: "PAYMENT_CONFIRMED", paymentConfirmedAt: new Date() },
+      data: {
+        status: "PAYMENT_CONFIRMED",
+        paymentReceivedAt: purchase.paymentReceivedAt ?? now,
+        paymentConfirmedAt: now,
+      },
     });
     if (updated.count !== 1) {
       return;

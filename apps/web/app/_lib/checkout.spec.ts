@@ -6,9 +6,13 @@ import {
   creationNotice,
   issuingLead,
   issuingStep,
+  nextScene,
   orderDescription,
   pixNotice,
+  type PurchaseScene,
+  purchaseScene,
   readyLead,
+  sceneAnnouncement,
 } from "./checkout";
 
 const apiError = (status: number, code: string, body: unknown = null) =>
@@ -34,6 +38,7 @@ const purchase: PurchaseView = {
   serviceFeeCents: 2_520,
   totalCents: 26_520,
   pixCode: null,
+  paymentReceived: false,
   createdAt: "2026-10-05T12:00:00.000Z",
   tickets: [],
 };
@@ -95,6 +100,67 @@ describe("activationDue", () => {
     ] as const) {
       expect(activationDue(status)).toBe(false);
     }
+  });
+});
+
+describe("purchaseScene", () => {
+  const scene = (
+    status: PurchaseView["status"],
+    { paymentReceived = false, generating = false, ticket = undefined as unknown } = {},
+  ) =>
+    purchaseScene(
+      { status, paymentReceived },
+      generating,
+      ticket as { status: string } | null | undefined,
+    );
+
+  it("follows the order from the review to the issue", () => {
+    expect(scene("initiated")).toBe("review");
+    expect(scene("initiated", { generating: true })).toBe("generating");
+    expect(scene("awaiting_payment")).toBe("waiting");
+    expect(scene("awaiting_payment", { paymentReceived: true })).toBe("received");
+    expect(scene("payment_confirmed", { paymentReceived: true })).toBe("issuing");
+  });
+
+  it("is ready only with the first ticket, and waits while it is read", () => {
+    expect(scene("ticket_issued")).toBeNull();
+    expect(scene("ticket_issued", { ticket: null })).toBe("issuing");
+    expect(scene("ticket_issued", { ticket: { status: "pending_mint" } })).toBe("issuing");
+    expect(scene("ticket_issued", { ticket: { status: "issued" } })).toBe("ready");
+  });
+
+  it("fails with a payment that failed or went back", () => {
+    expect(scene("payment_failed")).toBe("failed");
+    expect(scene("payment_refunded", { paymentReceived: true })).toBe("failed");
+  });
+});
+
+describe("nextScene", () => {
+  it("shows every scene from the Pix to the ticket, even when the news arrive together", () => {
+    const seen: PurchaseScene[] = ["waiting"];
+    while (seen.at(-1) !== "ready") {
+      seen.push(nextScene(seen.at(-1) ?? "ready", "ready"));
+    }
+    expect(seen).toEqual(["waiting", "received", "issuing", "ready"]);
+  });
+
+  it("goes straight to anything else", () => {
+    expect(nextScene("review", "generating")).toBe("generating");
+    expect(nextScene("review", "waiting")).toBe("waiting");
+    expect(nextScene("generating", "review")).toBe("review");
+    // An order already paid, found when the Pix was asked again.
+    expect(nextScene("generating", "issuing")).toBe("issuing");
+    expect(nextScene("waiting", "failed")).toBe("failed");
+    expect(nextScene("received", "failed")).toBe("failed");
+  });
+});
+
+describe("sceneAnnouncement", () => {
+  it("says each scene of the purchase to a screen reader", () => {
+    expect(sceneAnnouncement("review", 1)).toBe("");
+    expect(sceneAnnouncement("received", 1)).toBe("Pagamento recebido. Não precisa pagar de novo.");
+    expect(sceneAnnouncement("issuing", 2)).toBe("Estamos emitindo seus 2 ingressos.");
+    expect(sceneAnnouncement("ready", 1)).toBe("Ingresso pronto. O ingresso está na sua conta.");
   });
 });
 

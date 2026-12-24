@@ -88,6 +88,7 @@ function purchase(overrides: Partial<PurchaseRecord> = {}): PurchaseRecord {
     idempotencyKey,
     status: "INITIATED",
     failureCode: null,
+    paymentReceivedAt: null,
     paymentConfirmedAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),

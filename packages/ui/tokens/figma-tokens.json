@@ -1022,6 +1022,54 @@
           }
         }
       ]
+    },
+    {
+      "name": "Movimento",
+      "modes": ["Value"],
+      "variables": [
+        {
+          "name": "duration/toque",
+          "type": "FLOAT",
+          "web": "var(--duration-toque)",
+          "values": { "Value": 120 }
+        },
+        {
+          "name": "duration/troca",
+          "type": "FLOAT",
+          "web": "var(--duration-troca)",
+          "values": { "Value": 240 }
+        },
+        {
+          "name": "duration/entrada",
+          "type": "FLOAT",
+          "web": "var(--duration-entrada)",
+          "values": { "Value": 420 }
+        },
+        {
+          "name": "duration/cena",
+          "type": "FLOAT",
+          "web": "var(--duration-cena)",
+          "values": { "Value": 760 }
+        },
+        {
+          "name": "easing/entrada",
+          "type": "STRING",
+          "web": "var(--easing-entrada)",
+          "values": { "Value": "cubic-bezier(0.16, 0.9, 0.24, 1)" }
+        },
+        {
+          "name": "easing/saida",
+          "type": "STRING",
+          "web": "var(--easing-saida)",
+          "values": { "Value": "cubic-bezier(0.4, 0, 0.9, 0.4)" }
+        },
+        {
+          "name": "easing/mola",
+          "type": "STRING",
+          "web": "var(--easing-mola)",
+          "values": { "Value": "cubic-bezier(0.3, 1.5, 0.5, 1)" }
+        }
+      ]
     }
   ],
   "textStyles": [
