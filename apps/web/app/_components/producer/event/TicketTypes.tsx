@@ -240,7 +240,7 @@ function TicketTypeSheet({ event, type, onClose }: EditorProps) {
   const texts = editorTexts(type);
   return (
     <Drawer open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DrawerContent className="border-0 bg-bg-surface shadow-none backdrop-blur-none">
+      <DrawerContent surface="solid">
         <DrawerHeader className="pr-2 pb-2">
           <DrawerTitle className="min-w-0 flex-1 type-heading-h4">{texts.title}</DrawerTitle>
           <DrawerClose asChild>

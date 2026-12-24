@@ -2,7 +2,7 @@
 
 > **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026
 >
-> **Versão:** 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
+> **Versão:** 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
 > 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
 > página do evento com o resumo por seção e a publicação, E4–E7; a capa no cartaz do celular); 1.8
 > (formulários do Recebimento em passos curtos, sem rolar, e o CEP preenchendo o
@@ -281,8 +281,8 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   "Tudo pronto para vender" (sucesso, dispensável). Miniaturas dos eventos usam a capa; sem capa, a
   arte da marca.
 - **Período:** Últimos 7, 30 ou 90 dias (30 por padrão); a tendência compara com o período anterior
-  de mesma duração e some quando ele não teve venda. O gráfico tem uma barra por dia do período e
-  destaca o melhor dia, ou o dia apontado, com a data e o valor. A configuração em etapas leva a etapa
+  de mesma duração e some quando ele não teve venda. O gráfico tem uma barra por dia, ou por semana nos
+  90 dias, com escala, média e a leitura da melhor barra ou da apontada (SPEC-018, 18B). A configuração em etapas leva a etapa
   atual ao Recebimento ("Continuar"); os eventos do Painel abrem nos rascunhos enquanto ela aparece.
 - **Eventos:** abas À venda, Rascunhos e Encerrados (encerrado: `endsAt`, ou `startsAt`, no
   passado), busca por nome no navegador, colunas evento, data, status, vendidos (com barra) e receita.

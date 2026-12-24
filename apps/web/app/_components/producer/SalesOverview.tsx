@@ -4,11 +4,13 @@ import { Skeleton } from "@access/ui/components/skeleton";
 import { Trend } from "@access/ui/components/trend";
 import { cn } from "@access/ui/lib/utils";
 import { Ticket, Wallet } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 import type { SalesPeriod, SalesSummary } from "../../_lib/api/producer";
-import { brasiliaDay, formatReais, formatShortDayMonth } from "../../_lib/format";
-import { chartLabelStep, peakDay, periodDays, salesTrend } from "../../_lib/producer/dashboard";
+import { formatReais } from "../../_lib/format";
+import { periodDays, salesTrend } from "../../_lib/producer/dashboard";
+import { useCountUp } from "../../_lib/use-count-up";
+import { SalesChart } from "./SalesChart";
 
 interface OverviewProps {
   /** Null while it loads. */
@@ -134,130 +136,6 @@ function MobileTrend({ current, previous }: { current: number; previous: number 
   return trend === null ? null : <Trend direction={trend.direction}>{trend.percent}%</Trend>;
 }
 
-const tooltip =
-  "rounded-sm bg-bg-inverse px-2 py-1 type-badge-s whitespace-nowrap text-text-inverse";
-
-/**
- * Figma: Vendas por dia (Gráfico): a bar per day of the period, the best day in bg/accent with its
- * date and value, or the day pointed at. On the desktop the dates go under the bars; on the phone
- * the value sits at the top right. Without anything published yet, it says when it fills.
- */
-function SalesChart({
-  summary,
-  period,
-  compact,
-  published,
-}: {
-  summary: SalesSummary | null;
-  period: SalesPeriod;
-  compact: boolean;
-  published: boolean;
-}) {
-  const [pointed, setPointed] = useState<number | null>(null);
-  const height = compact ? "h-chart-compact" : "h-chart";
-
-  if (!published) {
-    return (
-      <div className={cn("flex flex-col", height, compact ? "pb-1" : "pb-10")}>
-        <div className="relative flex flex-1 items-center justify-center border-b border-border-subtle">
-          <p className="w-full text-center type-body-s text-balance text-text-tertiary md:max-w-empty-text">
-            As vendas por dia aparecem aqui quando o primeiro evento estiver à venda.
-          </p>
-        </div>
-      </div>
-    );
-  }
-  if (summary === null) {
-    return <Skeleton className={cn("w-full rounded-md", height)} />;
-  }
-
-  const daily = summary.daily;
-  const max = Math.max(0, ...daily.map((day) => day.salesCents));
-  const peak = peakDay(daily);
-  const highlight = pointed ?? peak;
-  const many = daily.length > 30;
-  const step = chartLabelStep(period);
-  const label = (index: number) => {
-    const day = daily[index]!;
-    return `${formatShortDayMonth(brasiliaDay(day.date))} · R$ ${formatReais(day.salesCents)}`;
-  };
-  const description =
-    peak === null
-      ? `Vendas por dia, últimos ${periodDays[period]} dias: nenhuma venda.`
-      : `Vendas por dia, últimos ${periodDays[period]} dias. Melhor dia: ${label(peak)}.`;
-
-  return (
-    <div className={cn("relative flex flex-col", height, compact ? "pb-2" : "pb-3")}>
-      <div
-        role="img"
-        aria-label={description}
-        className={cn(
-          "flex min-h-0 flex-1 items-end pt-8",
-          compact ? (many ? "gap-0" : "gap-0-5") : many ? "gap-0-5" : "gap-1",
-          max === 0 && "border-b border-border-subtle",
-        )}
-        onPointerLeave={() => setPointed(null)}
-      >
-        {daily.map((day, index) => {
-          const share = max === 0 ? 0 : (day.salesCents / max) * 100;
-          const lit = index === highlight && day.salesCents > 0;
-          const edge = index / daily.length;
-          return (
-            <div
-              key={day.date}
-              className="flex h-full min-w-0 flex-1 items-end"
-              onPointerEnter={() => setPointed(index)}
-              onPointerDown={() => setPointed(index)}
-            >
-              <div
-                className={cn(
-                  "relative w-full",
-                  share > 0 && "min-h-0-5",
-                  compact || many ? "rounded-xs" : "rounded-sm",
-                  lit ? "bg-bg-accent" : "bg-bg-subtle",
-                )}
-                style={{ height: `${share}%` }}
-              >
-                {lit && !compact ? (
-                  <span
-                    className={cn(
-                      "absolute bottom-full mb-2",
-                      tooltip,
-                      edge < 0.15
-                        ? "left-0"
-                        : edge > 0.85
-                          ? "right-0"
-                          : "left-1/2 -translate-x-1/2",
-                    )}
-                  >
-                    {label(index)}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {compact && highlight !== null && daily[highlight]!.salesCents > 0 ? (
-        <span className={cn("absolute top-0 right-0", tooltip)}>{label(highlight)}</span>
-      ) : null}
-      {compact ? null : (
-        <div aria-hidden className={cn("mt-3 flex h-4", many ? "gap-0-5" : "gap-1")}>
-          {daily.map((day, index) => (
-            <span key={day.date} className="min-w-0 flex-1 overflow-visible">
-              {index % step === 0 ? (
-                <span className="block type-label-s whitespace-nowrap text-text-tertiary">
-                  {formatShortDayMonth(brasiliaDay(day.date))}
-                </span>
-              ) : null}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /**
  * Figma: Visão geral of the Painel (284:1571; phone 291:2431): tickets sold and sales of the
  * period against the previous one, and the sales per day.
@@ -272,6 +150,8 @@ export function SalesOverview({
   const days = periodDays[period];
   const tickets = summary?.tickets ?? 0;
   const sales = summary?.salesCents ?? 0;
+  const ticketsShown = useCountUp(tickets);
+  const salesShown = useCountUp(sales);
   const previous = summary?.previous ?? { tickets: 0, salesCents: 0 };
 
   return (
@@ -293,7 +173,7 @@ export function SalesOverview({
           label="Ingressos vendidos"
           value={
             summary === null ? null : (
-              <span className="type-numeric-display text-text-primary">{tickets}</span>
+              <span className="type-numeric-display text-text-primary">{ticketsShown}</span>
             )
           }
           comparison={<Comparison current={tickets} previous={previous.tickets} days={days} />}
@@ -302,7 +182,7 @@ export function SalesOverview({
           icon={<Wallet aria-hidden />}
           label="Vendas"
           highlighted
-          value={summary === null ? null : <SalesValue cents={sales} />}
+          value={summary === null ? null : <SalesValue cents={salesShown} />}
           comparison={<Comparison current={sales} previous={previous.salesCents} days={days} />}
         />
       </div>
@@ -312,7 +192,7 @@ export function SalesOverview({
           icon={<Wallet aria-hidden />}
           label="Vendas"
           trend={<MobileTrend current={sales} previous={previous.salesCents} />}
-          value={summary === null ? null : <SalesValue cents={sales} compact />}
+          value={summary === null ? null : <SalesValue cents={salesShown} compact />}
         />
         <div role="separator" className="h-px bg-border-subtle" />
         <MobileStat
@@ -321,28 +201,17 @@ export function SalesOverview({
           trend={<MobileTrend current={tickets} previous={previous.tickets} />}
           value={
             summary === null ? null : (
-              <span className="type-heading-h1 text-text-primary">{tickets}</span>
+              <span className="type-heading-h1 text-text-primary">{ticketsShown}</span>
             )
           }
         />
       </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="type-body-s text-text-secondary md:type-body-m-strong md:text-text-primary">
-            Vendas por dia
-          </h3>
-          <span className="type-body-s text-text-tertiary">
-            <span className="md:hidden">{days} dias</span>
-            <span className="hidden md:inline">Últimos {days} dias</span>
-          </span>
-        </div>
-        <div className="hidden md:block">
-          <SalesChart summary={summary} period={period} compact={false} published={published} />
-        </div>
-        <div className="md:hidden">
-          <SalesChart summary={summary} period={period} compact published={published} />
-        </div>
+      <div className="hidden md:block">
+        <SalesChart summary={summary} period={period} compact={false} published={published} />
+      </div>
+      <div className="md:hidden">
+        <SalesChart summary={summary} period={period} compact published={published} />
       </div>
     </section>
   );

@@ -1,4 +1,4 @@
-import type { ProducerEvent, ProducerProfile, SalesPeriod, SalesSummary } from "../api/producer";
+import type { ProducerEvent, ProducerProfile, SalesPeriod } from "../api/producer";
 
 /**
  * The Painel's two shapes (SPEC-015 §6): before the producer can sell, the setup in steps; then the
@@ -51,22 +51,6 @@ export function salesTrend(current: number, previous: number): Trend | null {
 
 export const salesPeriods: readonly SalesPeriod[] = ["7d", "30d", "90d"];
 export const periodDays: Record<SalesPeriod, number> = { "7d": 7, "30d": 30, "90d": 90 };
-
-/** The chart dates every day of a week, every week of a month, every three weeks of 90 days. */
-export function chartLabelStep(period: SalesPeriod): number {
-  return { "7d": 1, "30d": 7, "90d": 21 }[period];
-}
-
-/** The day the chart picks when nothing is pointed: the best one, the latest on a tie. */
-export function peakDay(daily: SalesSummary["daily"]): number | null {
-  let best: number | null = null;
-  daily.forEach((day, index) => {
-    if (day.salesCents > 0 && (best === null || day.salesCents >= daily[best]!.salesCents)) {
-      best = index;
-    }
-  });
-  return best;
-}
 
 export type SetupStepState = "done" | "current" | "in_progress" | "pending" | "error";
 

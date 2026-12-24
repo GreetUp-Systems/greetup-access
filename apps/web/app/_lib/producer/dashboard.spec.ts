@@ -1,12 +1,5 @@
 import type { ProducerEvent, ProducerProfile } from "../api/producer";
-import {
-  chartLabelStep,
-  dashboardNotice,
-  dashboardView,
-  peakDay,
-  salesTrend,
-  setupSteps,
-} from "./dashboard";
+import { dashboardNotice, dashboardView, salesTrend, setupSteps } from "./dashboard";
 
 const producer = (overrides: Partial<ProducerProfile> = {}): ProducerProfile => ({
   id: "p1",
@@ -62,21 +55,6 @@ describe("salesTrend", () => {
   it("has nothing to compare with when nothing sold before", () => {
     expect(salesTrend(50, 0)).toBeNull();
     expect(salesTrend(0, 0)).toBeNull();
-  });
-});
-
-describe("the chart", () => {
-  it("dates every day, week or three weeks", () => {
-    expect([chartLabelStep("7d"), chartLabelStep("30d"), chartLabelStep("90d")]).toEqual([
-      1, 7, 21,
-    ]);
-  });
-
-  it("picks the best day, the latest on a tie, and none without sales", () => {
-    const day = (salesCents: number) => ({ date: "2026-10-01", tickets: 0, salesCents });
-    expect(peakDay([day(10), day(30), day(20)])).toBe(1);
-    expect(peakDay([day(30), day(10), day(30)])).toBe(2);
-    expect(peakDay([day(0), day(0)])).toBeNull();
   });
 });
 

@@ -671,10 +671,10 @@ const readyProducer = {
 };
 
 // --- The Painel's sales (SPEC-015 §8), shaped as Desktop · Painel (284:1571): 182 tickets and
-// R$ 21.840 in 30 days, 12% and 8% over the 30 days before, the best day four days ago.
+// R$ 21.840 in 30 days, 12% and 8% over the 30 days before, the best day four days ago. Each number is
+// the day's tickets, at R$ 120 (Gráfico de vendas, 626:568).
 const figmaBars = [
-  35, 48, 29, 58, 45, 70, 83, 42, 54, 64, 50, 75, 93, 61, 46, 67, 88, 56, 74, 96, 66, 80, 59, 99,
-  114, 160, 93, 80, 126, 102,
+  2, 3, 2, 4, 3, 5, 6, 3, 4, 4, 3, 5, 7, 4, 3, 5, 6, 4, 5, 7, 5, 6, 4, 8, 9, 36, 8, 6, 9, 6,
 ];
 const brasiliaDate = (instant) =>
   new Intl.DateTimeFormat("en-CA", {

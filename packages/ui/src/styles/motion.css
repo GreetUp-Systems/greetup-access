@@ -79,6 +79,12 @@
   }
 }
 
+@keyframes chart-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes fade {
   from {
     opacity: 0;
@@ -121,6 +127,12 @@
   animation: rise var(--duration-entrada) var(--easing-entrada) backwards;
 }
 
+/* A bar of a chart: it rises when the chart comes in, and slides when its value changes. */
+@utility chart-bar {
+  transition: transform var(--duration-cena) var(--easing-entrada);
+  animation: chart-rise var(--duration-cena) var(--easing-entrada) backwards;
+}
+
 @utility bar-arrive {
   animation: bar-arrive var(--duration-cena) var(--easing-mola) var(--duration-cena) backwards;
 }
@@ -159,6 +171,32 @@
   animation-timing-function: var(--easing-entrada);
 }
 
+/*
+ * The purchase bar that grows into the choice sheet, and back (SPEC-018 B5). The transition replaces
+ * the sheet's own slide in the browsers that have it.
+ */
+[data-morph="purchase"] {
+  view-transition-name: purchase-sheet;
+}
+
+@supports (view-transition-name: none) {
+  [data-morph="purchase"][data-vaul-drawer][data-vaul-snap-points][data-vaul-drawer-direction][data-state] {
+    animation: none;
+  }
+}
+
+::view-transition-group(purchase-sheet) {
+  overflow: clip;
+  border-radius: var(--radius-xl);
+  animation-duration: var(--duration-cena);
+  animation-timing-function: var(--easing-entrada);
+}
+
+::view-transition-old(purchase-sheet),
+::view-transition-new(purchase-sheet) {
+  animation-duration: var(--duration-troca);
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--duration-troca);
@@ -182,8 +220,13 @@
   .plate-light,
   .mark-draw,
   .plate-pop,
-  .arch-wave {
+  .arch-wave,
+  .chart-bar {
     animation: none;
+  }
+
+  .chart-bar {
+    transition: none;
   }
 
   .rise,

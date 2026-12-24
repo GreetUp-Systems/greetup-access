@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 
+import { GlassLens } from "@access/ui/components/glass";
 import { cn } from "@access/ui/lib/utils";
 
 /**
@@ -8,16 +9,19 @@ import { cn } from "@access/ui/lib/utils";
  * action: the main one (Inverso) fills it. Two: the secondary on the left, the main on the right.
  * Where it sits (fixed at the bottom of the page, or at the end of a sheet) is the caller's.
  */
-function ActionBar({ className, ...props }: ComponentProps<"div">) {
+function ActionBar({ className, children, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="action-bar"
       className={cn(
-        "flex items-center gap-3 rounded-xl bg-glass-surface p-3 shadow-glass-superficie backdrop-blur-glass-superficie [&>*]:min-w-0 [&>*]:flex-1",
+        "glass relative flex items-center gap-3 rounded-xl p-3 [&>*]:min-w-0 [&>*]:flex-1",
         className,
       )}
       {...props}
-    />
+    >
+      <GlassLens />
+      {children}
+    </div>
   );
 }
 

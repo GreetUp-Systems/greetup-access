@@ -122,9 +122,7 @@ function EventCardFeature({
         />
         {wide ? null : (
           // Over the art: the glass of the Barra de ações.
-          <Countdown className="absolute top-3 left-3 border border-glass-rim bg-glass-surface shadow-glass-superficie backdrop-blur-glass-superficie">
-            {countdown}
-          </Countdown>
+          <Countdown className="glass absolute top-3 left-3">{countdown}</Countdown>
         )}
       </div>
 

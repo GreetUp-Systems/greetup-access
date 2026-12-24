@@ -8,15 +8,13 @@ import { cn } from "@access/ui/lib/utils";
 /**
  * Figma: Toast (77:527) shown in the screen's flow (the order kept, the total changed, a failure,
  * the notices of the Painel). Glass (Glass/Superfície) with the tone's translucent tint over it;
- * the tint colors the icon and the title, the message stays text/primary. Tom = Sucesso · Neutro ·
+ * the tone colors the icon, and the title and the message stay text/primary, which reads over any
+ * tint (SPEC-018 B2). Tom = Sucesso · Neutro ·
  * Destaque · Erro · Atenção. Mostrar fechar puts a ghost S icon button in the place of a 20 icon;
  * Mostrar ação adds a line with a ghost S button at the end, its label on the text's edge.
  */
 const alertVariants = cva(
-  [
-    "group/alert flex w-full flex-col gap-1 rounded-xl border border-glass-rim bg-glass-surface px-4 py-3 text-left",
-    "shadow-glass-superficie backdrop-blur-glass-superficie",
-  ],
+  ["group/alert glass relative flex w-full flex-col gap-1 rounded-xl px-4 py-3 text-left"],
   {
     variants: {
       tone: {
@@ -79,17 +77,12 @@ function Alert({ className, tone, action, onClose, children, ...props }: AlertPr
   );
 }
 
-/** Figma: Título, Body/M Strong in the tone's color. */
+/** Figma: Título, Body/M Strong. */
 function AlertTitle({ className, ...props }: ComponentProps<"p">) {
   return (
     <p
       data-slot="alert-title"
-      className={cn(
-        "type-body-m-strong text-text-secondary",
-        "group-data-[tone=success]/alert:text-text-success group-data-[tone=accent]/alert:text-text-accent",
-        "group-data-[tone=danger]/alert:text-text-danger group-data-[tone=warning]/alert:text-text-warning",
-        className,
-      )}
+      className={cn("type-body-m-strong text-text-primary", className)}
       {...props}
     />
   );

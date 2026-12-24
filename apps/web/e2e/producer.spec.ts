@@ -314,6 +314,63 @@ test("the Painel changes the period of its numbers", async ({ page }) => {
   await expect(visible(page, isPhone(page) ? "7 dias" : "Últimos 7 dias")).toBeVisible();
 });
 
+const plot = (page: Page) => page.getByRole("slider", { name: /^Vendas por/ });
+const reading = (page: Page) => page.locator("[data-slot=sales-reading]").filter({ visible: true });
+
+test("the sales chart reads the day pointed at, and goes back to the best one", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/producer");
+  await expect(reading(page)).toContainText("R$ 4.320");
+  await expect(reading(page)).toContainText("36 ingressos · melhor dia");
+  await expect(visible(page, "Média de R$ 728 por dia")).toBeVisible();
+
+  const box = await plot(page).boundingBox();
+  if (box === null) {
+    throw new Error("The chart has no box.");
+  }
+  // The last day is still open.
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
+  await expect(reading(page)).toContainText("Hoje, até agora");
+  await expect(reading(page)).toContainText("R$ 720");
+  await page.mouse.move(box.x + box.width / 2, box.y - 200);
+  await expect(reading(page)).toContainText("melhor dia");
+
+  // The same by the arrows, said to a screen reader.
+  await plot(page).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(reading(page)).toContainText("R$ 960");
+  await expect(plot(page)).toHaveAttribute(
+    "aria-valuetext",
+    /: R\$ 960, 8 ingressos · 32% acima da média$/,
+  );
+  await page.keyboard.press("Home");
+  await expect(plot(page)).toHaveAttribute("aria-valuenow", "0");
+  await page.keyboard.press("Escape");
+  await expect(reading(page)).toContainText("melhor dia");
+
+  await visible(page, "Ver em tabela").click();
+  const rows = page.getByRole("row").filter({ hasText: "R$" });
+  await expect(rows.filter({ hasText: "Hoje, até agora" })).toContainText("R$ 720");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test("90 days of sales go by week", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/producer");
+  const bars = () => plot(page).locator("[data-slot=sales-bar]");
+  await expect(bars()).toHaveCount(30);
+
+  await page.getByRole("button", { name: /Últimos 30 dias/ }).click();
+  await page.getByRole("menuitemradio", { name: "Últimos 90 dias" }).click();
+  await expect(visible(page, "Vendas por semana")).toBeVisible();
+  await expect(bars()).toHaveCount(13);
+  await plot(page).focus();
+  await page.keyboard.press("End");
+  await expect(reading(page)).toContainText("Esta semana");
+});
+
 test("the Painel welcomes the ready producer once", async ({ page }) => {
   await signIn(page);
   await page.goto("/producer");

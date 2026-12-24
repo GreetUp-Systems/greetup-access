@@ -38,7 +38,7 @@ const buttonVariants = cva(
         inverse: "bg-bg-inverse text-text-inverse hover:opacity-88 disabled:bg-bg-subtle",
         // Glass: Glass/Superfície; pressed shows the lens; focus is a 2 px accent border.
         glass: [
-          "border-glass-rim bg-glass-surface text-icon-primary shadow-glass-superficie backdrop-blur-glass-superficie",
+          "glass relative border-0 text-icon-primary",
           "active:bg-linear-to-b active:from-glass-lens active:to-glass-lens active:opacity-100",
           "focus-visible:border-border-accent focus-visible:inset-ring focus-visible:inset-ring-border-accent focus-visible:outline-none",
           "disabled:text-icon-primary disabled:opacity-45",

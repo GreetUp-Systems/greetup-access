@@ -3,8 +3,8 @@
 import { ArchLoader } from "@access/ui/components/arch-loader";
 import { ArchWave } from "@access/ui/components/arch-wave";
 import { Button } from "@access/ui/components/button";
+import { FloatingBar } from "@access/ui/components/floating-bar";
 import { Ticket } from "@access/ui/components/ticket";
-import { cn } from "@access/ui/lib/utils";
 import { CircleCheck } from "lucide-react";
 
 import type { PurchaseView } from "../../_lib/api/purchases";
@@ -99,12 +99,7 @@ export function FollowUpView({
 
       {ready ? (
         // Phone: Barra de ações, floating over the page.
-        <div
-          className={cn(
-            "fixed inset-x-4 bottom-4 z-20 flex h-bar items-center gap-3 rounded-xl border border-glass-rim bg-glass-surface pr-3 pl-5 shadow-glass-superficie backdrop-blur-glass-superficie md:hidden",
-            moved && "bar-arrive",
-          )}
-        >
+        <FloatingBar className={moved ? "bar-arrive" : undefined}>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="type-body-s text-text-secondary">Ingresso 1 de {count}</span>
             <span className="truncate type-heading-h3 text-text-primary">
@@ -114,7 +109,7 @@ export function FollowUpView({
           <Button variant="inverse" onClick={onTickets}>
             Ver meus ingressos
           </Button>
-        </div>
+        </FloatingBar>
       ) : null}
     </>
   );

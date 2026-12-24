@@ -72,6 +72,18 @@ primeira a usar (SPEC-014 9E).
 5. **Quem prefere menos, recebe menos:** `prefers-reduced-motion` troca cenas por opacidade e para o que
    se repete.
 
+## Vidro e gráficos
+
+Base de toda tela nova e de cada tela revista (SPEC-018).
+
+1. **Vidro só no que flutua:** barras, folhas, avisos e controles sobre a capa, sempre pela classe `glass`.
+   Cartões e listas são sólidos.
+2. **Texto sobre vidro passa de 4,5 de contraste** sobre qualquer capa. Destaque sobre a lente usa
+   `glass/accent`.
+3. **Gráfico se lê parado e responde ao toque:** escala, média, a melhor barra já lida, e a leitura seguindo o
+   dedo, o mouse ou o teclado. Barra comum tem no mínimo 3 de contraste sobre o cartão.
+4. **Barra que não se lê vira grupo:** mais de 30 barras passam a semanas.
+
 ## Tailwind e tokens
 
 O gerador transforma cada variável do Figma em tema do Tailwind, pelo nome da sintaxe de código:

@@ -236,7 +236,7 @@ export function PublishSheet({
   const blocked = pendingRequirements(requirements).length > 0;
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="border-0 bg-bg-surface shadow-none backdrop-blur-none md:hidden">
+      <DrawerContent surface="solid" className="md:hidden">
         <DrawerHeader className="pr-2 pb-2">
           <DrawerTitle className="min-w-0 flex-1 type-heading-h4">Publicar evento</DrawerTitle>
           <DrawerClose asChild>

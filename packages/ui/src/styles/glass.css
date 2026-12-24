@@ -1,0 +1,115 @@
+/*
+ * The glass of what floats (SPEC-018, Figma "Fundações · Efeitos", section Vidro): bars, sheets,
+ * notices and the controls over a cover. One class holds the surface, the blur, the shadow and the
+ * rim that catches the light, so no component repeats them; the element must be positioned.
+ */
+
+/* Where the light comes from; it turns with the page's scroll in the browsers that link the two. */
+@property --glass-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 120deg;
+}
+
+@keyframes glass-turn {
+  to {
+    --glass-angle: 300deg;
+  }
+}
+
+@utility glass {
+  background-color: var(--color-glass-surface);
+
+  /* --glass-lens is the bend of the edges, set by <GlassLens> where the browser can do it. */
+  backdrop-filter: var(--glass-lens,) blur(var(--blur-glass-superficie)) saturate(1.7);
+
+  @apply shadow-glass-superficie;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: var(--stroke-default);
+    border-radius: inherit;
+    background: linear-gradient(
+      var(--glass-angle),
+      var(--color-glass-light),
+      var(--color-glass-rim) 26% 60%,
+      var(--color-glass-glow)
+    );
+
+    /* Only the 1 px of padding: the rim takes no space, as in Figma. */
+    mask:
+      linear-gradient(var(--palette-brand-midnight) 0 0) content-box exclude,
+      linear-gradient(var(--palette-brand-midnight) 0 0);
+    pointer-events: none;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .glass::after {
+      animation: glass-turn linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+/* Solid, with the same sizes: less transparency asked for, or a device short of memory. */
+[data-glass="solid"] .glass {
+  background-color: var(--color-glass-solid);
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background-color: var(--color-glass-solid);
+    backdrop-filter: none;
+  }
+}
+
+/*
+ * Barra de abas: the glass lens is one piece that slides to the selected tab. The bar has 3 tabs, or
+ * 4 (Figma 73:376).
+ */
+[data-slot="tab-bar"] {
+  --tabs: 3;
+  --tab: 0;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: var(--space-1) auto var(--space-1) var(--space-1);
+    width: calc((100% - 2 * var(--space-1)) / var(--tabs));
+    border-radius: inherit;
+    background-color: var(--color-glass-lens);
+    transform: translateX(calc(var(--tab) * 100%));
+    transition: transform var(--duration-entrada) var(--easing-entrada);
+  }
+
+  &:not(:has(> [data-selected="true"]))::before {
+    opacity: 0;
+  }
+
+  &:has(> :nth-child(4 of [data-slot="tab-bar-item"])) {
+    --tabs: 4;
+  }
+
+  &:has(> :nth-child(2 of [data-slot="tab-bar-item"])[data-selected="true"]) {
+    --tab: 1;
+  }
+
+  &:has(> :nth-child(3 of [data-slot="tab-bar-item"])[data-selected="true"]) {
+    --tab: 2;
+  }
+
+  &:has(> :nth-child(4 of [data-slot="tab-bar-item"])[data-selected="true"]) {
+    --tab: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tab-bar"]::before {
+    transition: none;
+  }
+}
