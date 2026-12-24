@@ -51,6 +51,7 @@ const states = {
   transferred: { label: "Transferido", icon: Send, tone: "accent" },
   cancelled: { label: "Cancelado", icon: CircleX, tone: "danger" },
   // Payment
+  generating: { label: "Gerando", icon: Clock, tone: "warning" },
   awaiting: { label: "Aguardando", icon: Clock, tone: "warning" },
   paid: { label: "Pago", icon: CircleCheck, tone: "success" },
   expired: { label: "Expirado", icon: Clock, tone: "neutral" },
