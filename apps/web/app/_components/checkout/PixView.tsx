@@ -2,10 +2,10 @@
 
 import { Pix } from "@access/ui/components/pix";
 import { TopBar } from "@access/ui/components/top-bar";
-import { useState } from "react";
 
 import type { PurchaseView } from "../../_lib/api/purchases";
 import { orderDescription } from "../../_lib/checkout";
+import { useCopy } from "../../_lib/copy";
 import { formatPrice } from "../../_lib/format";
 import { EventCard } from "./CheckoutParts";
 
@@ -33,18 +33,8 @@ export function PixView({
   onRetry: () => void;
   onClose: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
   const code = purchase.pixCode ?? undefined;
-
-  const copy = (): void => {
-    if (code === undefined) {
-      return;
-    }
-    void navigator.clipboard
-      .writeText(code)
-      .then(() => setCopied(true))
-      .catch(() => undefined);
-  };
+  const { state: copyState, copy } = useCopy(null);
 
   return (
     <>
@@ -78,11 +68,12 @@ export function PixView({
             </div>
             <Pix
               className="md:w-1/3 md:shrink-0"
-              state={failed ? "failed" : copied ? "copied" : "awaiting"}
+              state={failed ? "failed" : copyState === "copied" ? "copied" : "awaiting"}
+              copyFailed={copyState === "failed"}
               total={formatPrice(purchase.totalCents ?? purchase.subtotalCents)}
               description={orderDescription(purchase)}
               code={code}
-              onCopy={copy}
+              onCopy={() => copy(code ?? "")}
               onRetry={onRetry}
               retrying={busy}
             />

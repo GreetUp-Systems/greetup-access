@@ -17,6 +17,7 @@ export interface PublicEvent {
   coverUrl: string | null;
   venueName: string | null;
   address: string | null;
+  city: { code: number; name: string; uf: string } | null;
   startsAt: string;
   endsAt: string | null;
   status: "published" | "cancelled";

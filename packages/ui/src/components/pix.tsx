@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, TriangleAlert } from "lucide-react";
-import { type ComponentProps, useId } from "react";
+import { type ComponentProps, useEffect, useId, useRef } from "react";
 
 import { Button } from "@access/ui/components/button";
 import { QrCode } from "@access/ui/components/qr-code";
@@ -20,6 +20,8 @@ type PixProps = Omit<ComponentProps<"section">, "children"> & {
   /** The Pix copia e cola; the QR is drawn from it. Required while awaiting. */
   code?: string | undefined;
   onCopy?: () => void;
+  /** The browser refused to copy: the code is left selected, for the person to copy it. */
+  copyFailed?: boolean;
   onRetry?: () => void;
   /** "Tentar novamente" is starting a new order. */
   retrying?: boolean;
@@ -36,6 +38,7 @@ function Pix({
   description,
   code,
   onCopy,
+  copyFailed = false,
   onRetry,
   retrying = false,
   className,
@@ -43,6 +46,13 @@ function Pix({
 }: PixProps) {
   const titleId = useId();
   const copied = state === "copied";
+  const codeRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (copyFailed && codeRef.current !== null) {
+      window.getSelection()?.selectAllChildren(codeRef.current);
+    }
+  }, [copyFailed]);
 
   return (
     <section
@@ -103,7 +113,9 @@ function Pix({
               <span className="type-body-s text-text-secondary">Pix copia e cola</span>
             )}
             <div className="flex h-control-md items-center rounded-md bg-bg-subtle px-4">
-              <span className="truncate type-mono-m text-text-secondary">{code}</span>
+              <span ref={codeRef} className="truncate type-mono-m text-text-secondary">
+                {code}
+              </span>
             </div>
           </div>
           <Button
@@ -112,12 +124,14 @@ function Pix({
             iconLeft={copied ? <Check /> : <Copy />}
             onClick={onCopy}
           >
-            {copied ? "Código copiado" : "Copiar código"}
+            {copied ? "Código copiado" : copyFailed ? "Não deu para copiar" : "Copiar código"}
           </Button>
-          <p className="type-body-s text-text-tertiary">
+          <p className="type-body-s text-text-tertiary" aria-live="polite">
             {copied
               ? "Código copiado. Cole no app do seu banco para pagar."
-              : "Abra o app do seu banco, escolha Pix e leia o QR Code ou cole o código."}
+              : copyFailed
+                ? "O código está selecionado acima. Copie por ele ou leia o QR Code."
+                : "Abra o app do seu banco, escolha Pix e leia o QR Code ou cole o código."}
           </p>
         </>
       )}

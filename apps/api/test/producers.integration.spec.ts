@@ -279,6 +279,10 @@ class FakeBlindPayGateway implements BlindPayGateway {
     this.rfiSubmissions.push({ customerId, answers, idempotencyKey });
   }
 
+  async releaseTestWallet(): Promise<never> {
+    throw new Error("not used: the test wallets are already released");
+  }
+
   async registerExternalStellarWallet(
     input: {
       customerId: string;

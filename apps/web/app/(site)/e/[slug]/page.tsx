@@ -133,13 +133,16 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 /** Figma: Informações. Compact rows on the phone; a card of comfortable rows on the desktop. */
 function EventInfo({ event }: { event: PublicEvent }) {
   const end = formatEventEnd(event.startsAt, event.endsAt);
-  const place = event.venueName ?? event.address;
-  const placeDetail = event.venueName !== null ? event.address : null;
+  const city = event.city === null ? null : `${event.city.name}, ${event.city.uf}`;
+  const [place = null, ...details] = [event.venueName, event.address, city].filter(
+    (part) => part !== null && part !== "",
+  );
+  const placeDetail = details.length === 0 ? null : details.join(" · ");
   const mapsUrl =
     place === null
       ? null
       : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-          [event.venueName, event.address].filter(Boolean).join(", "),
+          [place, ...details].join(", "),
         )}`;
 
   const rows = (size: "compact" | "comfortable") => (

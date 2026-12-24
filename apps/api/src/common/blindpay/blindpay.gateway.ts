@@ -42,6 +42,8 @@ interface RequestOptions {
   contentType?: string;
   idempotencyKey?: string;
   allowNotFound?: boolean;
+  /** Instead of the configured timeout, for an operation that waits for the network. */
+  timeoutMs?: number;
 }
 
 /**
@@ -242,6 +244,24 @@ export class BlindPayHttpGateway implements BlindPayGateway {
     return { id, address, network };
   }
 
+  async releaseTestWallet(address: string): Promise<void> {
+    const operation = "release_test_wallet";
+    const response = await this.requestJson(
+      `/instances/${this.options.instanceId}/mint-usdb-stellar`,
+      operation,
+      {
+        method: "POST",
+        contentType: "application/json",
+        body: JSON.stringify({ address, amount: "10" }),
+        // BlindPay answers after two Stellar transactions: the release and the payment.
+        timeoutMs: 30_000,
+      },
+    );
+    if (this.unwrap(response, operation).success !== true) {
+      throw new BlindPayProviderError(`${operation}_invalid_response`, true);
+    }
+  }
+
   // Pix payin quote without payer_rules: the buyer never informs a CPF (SPEC-005 §3).
   async createPayinQuote(
     input: BlindPayPayinQuoteInput,
@@ -347,7 +367,7 @@ export class BlindPayHttpGateway implements BlindPayGateway {
         method: options.method,
         headers,
         ...(options.body === undefined ? {} : { body: options.body }),
-        signal: AbortSignal.timeout(this.options.timeoutMs),
+        signal: AbortSignal.timeout(options.timeoutMs ?? this.options.timeoutMs),
       });
     } catch {
       throw new BlindPayProviderError(operation, true);

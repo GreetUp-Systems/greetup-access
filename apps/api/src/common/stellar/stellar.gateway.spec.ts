@@ -116,6 +116,30 @@ describe("StellarHorizonGateway", () => {
     });
   });
 
+  it("reports the trustlines whose issuer has not released the account", async () => {
+    const gateway = createGateway();
+    const line = (asset: StellarTrustline, authorized: boolean) => ({
+      asset_type: "credit_alphanum4",
+      asset_code: asset.code,
+      asset_issuer: asset.issuer,
+      is_authorized: authorized,
+    });
+    serverOf(gateway).loadAccount = jest
+      .fn()
+      .mockResolvedValueOnce({ balances: [line(usdb, false), line(usdc, true)] })
+      .mockResolvedValueOnce({ balances: [line(usdb, true), line(usdc, true)] });
+
+    await expect(gateway.getAccountState(producer.publicKey())).resolves.toEqual({
+      accountExists: true,
+      missingTrustlines: [],
+      unauthorizedTrustlines: [usdb],
+    });
+    await expect(gateway.getAccountState(producer.publicKey())).resolves.toEqual({
+      accountExists: true,
+      missingTrustlines: [],
+    });
+  });
+
   it("reports every configured trustline as missing for an unfunded address", async () => {
     const gateway = createGateway();
     serverOf(gateway).loadAccount = jest

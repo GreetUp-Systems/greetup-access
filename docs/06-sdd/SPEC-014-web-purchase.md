@@ -3,10 +3,11 @@
 > **Status:** 9A a 9D implementadas (9D no PR #34, 12/10/2026); falta a validação real na Testnet
 > (§11), depois da SPEC-015 15C e 15D
 >
-> **Versão:** 1.5 (decisões da 9D que o Figma não fechava, M7–M13); 1.4 (decisões da 9D, M1–M6); 1.3
+> **Versão:** 1.6 (cópia recusada pelo navegador e a cidade na página do evento, achados na validação real);
+> 1.5 (decisões da 9D que o Figma não fechava, M7–M13); 1.4 (decisões da 9D, M1–M6); 1.3
 > (o "Entrar" fica na página; a capa no cartaz passa à SPEC-015 15D; 9D na moldura da SPEC-016 16A)
 >
-> **Atualizada em:** 12/10/2026
+> **Atualizada em:** 24/12/2026
 >
 > **Aprovada em:** 04/10/2026
 >
@@ -208,6 +209,12 @@ Ajustes feitos no Figma em 11/10/2026, ao implementar a 9D:
   → Total mudou. `payment_rejected` e `purchase_not_payable` → Pagamento não concluído;
   `purchase_below_minimum` ou `purchase_above_maximum` → volta ao evento com o aviso da escolha.
   Com o Pix gerado, a tela mostra o componente Pix "Aguardando" com o QR e o copia e cola.
+- **Copiar:** se o navegador recusa a área de transferência (acontece nos navegadores embutidos, como
+  os do Instagram e do WhatsApp), o app tenta o comando antigo de cópia. Se nenhum funciona, o botão
+  diz "Não deu para copiar" e o código do Pix fica selecionado: "O código está selecionado acima.
+  Copie por ele ou leia o QR Code.". Os botões "Copiar link" do produtor seguem a mesma regra.
+- **Local na página do evento:** o nome do local e, abaixo, o endereço com a cidade ("Avenida
+  Paulista, 1000 · São Paulo, SP"); a busca do mapa leva os três. Parte nula fica de fora.
 - **Checkout sem sessão:** `/checkout/[purchaseId]` aberto sem sessão (expirada ou em outro
   aparelho) abre a identificação com `origin: "checkout"`, sem resumo, e carrega o pedido depois.
   Pedido de outra pessoa responde a página 404.

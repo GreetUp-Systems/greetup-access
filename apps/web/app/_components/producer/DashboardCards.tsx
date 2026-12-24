@@ -8,8 +8,9 @@ import { Step, Steps } from "@access/ui/components/step";
 import { cn } from "@access/ui/lib/utils";
 import { Calendar, Check, Clock, ExternalLink, Link as LinkIcon, Plus, Ticket } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode } from "react";
 
+import { copyLinkLabels, useCopy } from "../../_lib/copy";
 import type { ProducerEvent, RecentSale } from "../../_lib/api/producer";
 import {
   formatAmount,
@@ -57,15 +58,7 @@ export function NextEventCard({
   now: Date;
   className?: string;
 }) {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) {
-      return;
-    }
-    const timer = setTimeout(() => setCopied(false), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const { state: copyState, copy } = useCopy();
 
   return (
     <Card label="Próximo evento" className={className}>
@@ -107,15 +100,10 @@ export function NextEventCard({
             <Button
               variant="secondary"
               size="s"
-              iconLeft={copied ? <Check aria-hidden /> : <LinkIcon aria-hidden />}
-              onClick={() => {
-                void navigator.clipboard
-                  .writeText(`${window.location.origin}/e/${event.slug}`)
-                  .then(() => setCopied(true))
-                  .catch(() => undefined);
-              }}
+              iconLeft={copyState === "copied" ? <Check aria-hidden /> : <LinkIcon aria-hidden />}
+              onClick={() => copy(`${window.location.origin}/e/${event.slug}`)}
             >
-              {copied ? "Link copiado" : "Copiar link"}
+              {copyLinkLabels[copyState]}
             </Button>
             <Button asChild variant="ghost" size="s">
               <a href={`/e/${event.slug}`} target="_blank" rel="noreferrer">

@@ -84,6 +84,31 @@ test("reviews the order with its fee, survives a reload and shows the Pix", asyn
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^00020126/);
 });
 
+// The browsers inside other apps may refuse the clipboard: the button never stays silent.
+for (const [refused, button, copied] of [
+  ["the clipboard", "Código copiado", true],
+  ["every way to copy", "Não deu para copiar", false],
+] as const) {
+  test(`with ${refused} refused, the Pix code says what happened`, async ({ page }) => {
+    await page.addInitScript((lastWay) => {
+      navigator.clipboard.writeText = () => Promise.reject(new DOMException("", "NotAllowedError"));
+      const run = document.execCommand.bind(document);
+      document.execCommand = (command) => lastWay && run(command);
+    }, copied);
+    await openScenarios(page);
+    await toReview(page, "Pista", 1);
+    await primaryAction(page, "Gerar Pix").click();
+
+    await page.getByRole("button", { name: "Copiar código" }).click();
+    await expect(page.getByRole("button", { name: button })).toBeVisible();
+    if (!copied) {
+      // The whole code is left selected, even cut on the screen, to be copied by hand.
+      await expect(visible(page, /O código está selecionado acima/)).toBeVisible();
+      expect(await page.evaluate(() => window.getSelection()?.toString())).toMatch(/^00020126/);
+    }
+  });
+}
+
 test("a total below the Pix minimum stays on the chooser until the choice changes", async ({
   page,
 }) => {

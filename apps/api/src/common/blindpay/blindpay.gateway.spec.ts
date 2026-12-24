@@ -256,6 +256,27 @@ describe("BlindPayHttpGateway", () => {
     );
   });
 
+  it("releases a test wallet with a small issue of USDB", async () => {
+    const fetchMock = jest
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(json({ success: true }))
+      .mockResolvedValueOnce(json({ success: false }))
+      .mockResolvedValueOnce(json({ message: "trustline_not_authorized" }, 400));
+
+    await expect(gateway.releaseTestWallet("GPRODUCER")).resolves.toBeUndefined();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "https://api.blindpay.com/v1/instances/in_test/mint-usdb-stellar",
+    );
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify({ address: "GPRODUCER", amount: "10" }),
+    );
+    await expect(gateway.releaseTestWallet("GPRODUCER")).rejects.toMatchObject({ retryable: true });
+    await expect(gateway.releaseTestWallet("GPRODUCER")).rejects.toMatchObject({
+      retryable: false,
+      providerCode: "trustline_not_authorized",
+    });
+  });
+
   it("creates a Pix payin quote with buyer-covered fees and no payer rules", async () => {
     const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(
       new Response(

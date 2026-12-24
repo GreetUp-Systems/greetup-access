@@ -16,8 +16,9 @@ import { Status, type StatusState } from "@access/ui/components/status";
 import { cn } from "@access/ui/lib/utils";
 import { Check, CircleCheck, Clock, Copy, Link as LinkIcon, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode } from "react";
 
+import { copyLinkLabels, useCopy } from "../../../_lib/copy";
 import type { EventDetail } from "../../../_lib/api/producer-events";
 import { formatPrice } from "../../../_lib/format";
 import { editHref, publicEventPath } from "../../../_lib/producer/event-flow";
@@ -276,25 +277,6 @@ export function PublishSheet({
   );
 }
 
-/** "Copiar link", which says "Link copiado" for a moment (as the event's row menu, 410:16610). */
-export function useCopyLink(url: string) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) {
-      return;
-    }
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  const copy = (): void => {
-    void navigator.clipboard
-      .writeText(url)
-      .then(() => setCopied(true))
-      .catch(() => undefined);
-  };
-  return { copied, copy };
-}
-
 /** The public page's address: shown without the scheme, copied whole (SPEC-015 §6). */
 export function publicLink(slug: string): { shown: string; url: string } {
   const path = publicEventPath(slug);
@@ -346,7 +328,7 @@ export interface Sales {
  */
 export function PublishedCards({ event, sales }: { event: EventDetail; sales: Sales }) {
   const link = publicLink(event.slug);
-  const { copied, copy } = useCopyLink(link.url);
+  const { state: copyState, copy } = useCopy();
   return (
     <>
       <section
@@ -371,10 +353,10 @@ export function PublishedCards({ event, sales }: { event: EventDetail; sales: Sa
           variant="secondary"
           size="m"
           className="w-full"
-          iconLeft={copied ? <Check /> : <Copy />}
-          onClick={copy}
+          iconLeft={copyState === "copied" ? <Check /> : <Copy />}
+          onClick={() => copy(link.url)}
         >
-          {copied ? "Link copiado" : "Copiar link"}
+          {copyLinkLabels[copyState]}
         </Button>
       </section>
       <section
@@ -419,7 +401,7 @@ export function OnSaleHeader({
 /** Phone: the Barra de ações of the published event: "Ver página" and "Copiar link". */
 export function PublishedActions({ event }: { event: EventDetail }) {
   const link = publicLink(event.slug);
-  const { copied, copy } = useCopyLink(link.url);
+  const { state: copyState, copy } = useCopy();
   return (
     <BottomBar>
       <Button asChild variant="secondary" size="m">
@@ -427,8 +409,8 @@ export function PublishedActions({ event }: { event: EventDetail }) {
           Ver página
         </a>
       </Button>
-      <Button variant="inverse" size="m" onClick={copy}>
-        {copied ? "Link copiado" : "Copiar link"}
+      <Button variant="inverse" size="m" onClick={() => copy(link.url)}>
+        {copyLinkLabels[copyState]}
       </Button>
     </BottomBar>
   );

@@ -260,7 +260,16 @@ export class ProducerStellarActivationService {
       });
     }
 
+    // USDB, the test currency, only pays a wallet its issuer released; USDC has no such rule. Before
+    // the wallet is registered, so nobody sells to a producer who cannot be paid (SPEC-003 §10).
+    const state = await this.getAccountState(address);
+    const awaitsTestRelease =
+      state.unauthorizedTrustlines?.some((trustline) => trustline.code === "USDB") ?? false;
+
     try {
+      if (awaitsTestRelease) {
+        await this.blindPay.releaseTestWallet(address);
+      }
       const wallet = await this.blindPay.registerExternalStellarWallet(
         {
           customerId: customer.externalCustomerId,
