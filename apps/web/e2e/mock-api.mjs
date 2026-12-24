@@ -139,6 +139,7 @@ function newPurchase(ticketTypeId, type, quantity) {
     serviceFeeCents,
     totalCents: subtotalCents + serviceFeeCents,
     pixCode: null,
+    paymentReceived: false,
     createdAt: new Date().toISOString(),
     tickets: [],
     pixPlan: first ? (type.pix ?? []) : [],
@@ -211,6 +212,10 @@ const stages = {
   payment_failed: "not_completed",
   payment_refunded: "not_completed",
 };
+const stageOf = (record) =>
+  record.status === "awaiting_payment" && record.paymentReceived
+    ? "payment_received"
+    : stages[record.status];
 const finalStages = new Set(["ticket_issued", "not_completed"]);
 const streams = new Map();
 let lastTokenId = 41;
@@ -229,7 +234,7 @@ function openStream(record, response) {
 }
 
 function emitStage(record, response) {
-  const stage = stages[record.status];
+  const stage = stageOf(record);
   const data = { purchaseId: record.id, stage, status: record.status };
   response.write(`event: status\ndata: ${JSON.stringify(data)}\n\n`);
   if (finalStages.has(stage)) {
@@ -244,9 +249,16 @@ function moved(record) {
 }
 
 const advance = {
+  // The Pix arrived at BlindPay; its delivery to the producer comes next.
+  receive(record) {
+    record.paymentReceived = true;
+    moved(record);
+  },
   // The payin confirmed: the tickets wait for their mint.
   pay(record) {
     record.status = "payment_confirmed";
+    record.paymentReceived = true;
+    record.pixCode = null;
     record.tickets = Array.from({ length: record.quantity }, () => ({
       id: randomUUID(),
       status: "pending_mint",
@@ -265,6 +277,14 @@ const advance = {
   },
   fail(record) {
     record.status = "payment_failed";
+    record.pixCode = null;
+    moved(record);
+  },
+  // The Pix went back to who paid it.
+  refund(record) {
+    record.status = "payment_refunded";
+    record.paymentReceived = true;
+    record.pixCode = null;
     moved(record);
   },
   // The stream ran its 15 minutes: it says so and closes; the order stays as it is.
@@ -2002,7 +2022,9 @@ createServer(async (request, response) => {
     return;
   }
 
-  const control = /^\/__test\/purchases\/([^/?]+)\/(pay|issue|fail|timeout)$/.exec(url);
+  const control = /^\/__test\/purchases\/([^/?]+)\/(receive|pay|issue|fail|refund|timeout)$/.exec(
+    url,
+  );
   if (control !== null && request.method === "POST") {
     const record = purchases.get(control[1]);
     if (record === undefined) {

@@ -17,14 +17,15 @@ const followed = (status: PurchaseView["status"]): boolean =>
  * Follows a paid order until its tickets are issued (SPEC-014 §7, SPEC-008 §7): the stream says
  * when the stage changes and the order is read again; once the stream ends without a final
  * stage, the order is read every few seconds. An issued order activates the buyer's Stellar
- * account (D-23) and brings its first ticket, with the QR.
+ * account (D-23) and brings its first ticket, with the QR: undefined until it is read, null when
+ * it could not be.
  */
 export function useFollowUp(
   purchase: PurchaseView | null,
   onPurchase: (purchase: PurchaseView) => void,
-): { ticket: TicketDetailView | null } {
+): { ticket: TicketDetailView | null | undefined } {
   const { getToken, requestActivation } = useSession();
-  const [ticket, setTicket] = useState<TicketDetailView | null>(null);
+  const [ticket, setTicket] = useState<TicketDetailView | null>();
   const tokenRef = useRef(getToken);
   tokenRef.current = getToken;
 
@@ -101,6 +102,7 @@ export function useFollowUp(
       } catch {
         // The screen keeps the issuing state and tries again.
         if (!cancelled) {
+          setTicket((current) => current ?? null);
           retry = setTimeout(() => void load(), pollMs);
         }
       }

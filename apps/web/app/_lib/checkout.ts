@@ -79,6 +79,75 @@ export function activationDue(status: PurchaseView["status"] | undefined): boole
   return status === "ticket_issued";
 }
 
+/** What the checkout shows (SPEC-014 9E): the review, and then one card from the Pix to the ticket. */
+export type PurchaseScene =
+  "review" | "generating" | "waiting" | "received" | "issuing" | "ready" | "failed";
+
+/**
+ * The scene of an order. `generating` is the Pix being created, and `ticket` the first ticket:
+ * undefined while it is read, null when it could not be. Null keeps what is on the screen, so an
+ * order opened already issued does not pass through the issue again.
+ */
+export function purchaseScene(
+  purchase: Pick<PurchaseView, "status" | "paymentReceived">,
+  generating: boolean,
+  ticket: { status: string } | null | undefined,
+): PurchaseScene | null {
+  if (generating) {
+    return "generating";
+  }
+  switch (purchase.status) {
+    case "initiated":
+      return "review";
+    case "awaiting_payment":
+      return purchase.paymentReceived ? "received" : "waiting";
+    case "payment_confirmed":
+      return "issuing";
+    case "ticket_issued":
+      return ticket === undefined ? null : ticket?.status === "issued" ? "ready" : "issuing";
+    case "payment_failed":
+    case "payment_refunded":
+      return "failed";
+  }
+}
+
+const paidPath: readonly PurchaseScene[] = ["waiting", "received", "issuing", "ready"];
+
+/**
+ * The scene after `shown` on the way to `target`: once the Pix is on the screen, the payment, the
+ * issue and the ticket are each seen, even when the news of all of them arrive together.
+ */
+export function nextScene(shown: PurchaseScene, target: PurchaseScene): PurchaseScene {
+  const from = paidPath.indexOf(shown);
+  return from >= 0 && paidPath.indexOf(target) > from ? (paidPath[from + 1] ?? target) : target;
+}
+
+/** How long a scene stays at least, to be read ("Pagamento recebido") or to finish opening. */
+export const sceneMinimumMs: Partial<Record<PurchaseScene, number>> = {
+  received: 1200,
+  issuing: 760,
+};
+
+/** What a screen reader hears, once, when a scene comes in. */
+export function sceneAnnouncement(scene: PurchaseScene, quantity: number): string {
+  switch (scene) {
+    case "review":
+      return "";
+    case "generating":
+      return "Gerando seu código Pix.";
+    case "waiting":
+      return "Código Pix pronto. Abra o app do seu banco e escolha Pix.";
+    case "received":
+      return "Pagamento recebido. Não precisa pagar de novo.";
+    case "issuing":
+      return issuingLead(quantity);
+    case "ready":
+      return `Ingresso pronto. ${readyLead(quantity)}`;
+    case "failed":
+      return "Pagamento não concluído.";
+  }
+}
+
 // The follow-up's texts in singular or plural (Figma: Pagamento confirmado 146:2411 / 150:2645,
 // Ingresso pronto 146:2500 / 150:2755).
 

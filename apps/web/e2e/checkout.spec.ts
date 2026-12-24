@@ -219,7 +219,7 @@ const mockApi = "http://localhost:3101";
 
 const purchaseId = (page: Page): string => new URL(page.url()).pathname.split("/").pop() ?? "";
 
-type Step = "pay" | "issue" | "fail" | "timeout";
+type Step = "receive" | "pay" | "issue" | "fail" | "refund" | "timeout";
 
 const controlUrl = (page: Page, step: Step): string =>
   `${mockApi}/__test/purchases/${purchaseId(page)}/${step}`;
@@ -239,18 +239,25 @@ async function toPix(page: Page, ticketType: string, quantity = 1): Promise<void
 test("follows the paid order until the tickets are ready, across a reload", async ({ page }) => {
   await toPix(page, "Pista", 2);
 
+  // The Pix arrived, but the tickets wait for its delivery: nothing left to pay, or to copy.
+  await advance(page, "receive");
+  await expect(page.getByRole("heading", { name: "Pagamento recebido" })).toBeVisible();
+  await expect(visible(page, "Não precisa pagar de novo.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar código" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "QR Code do Pix" })).toHaveCount(0);
+
   await advance(page, "pay");
-  await expect(page.getByRole("heading", { name: "Pix confirmado" })).toBeVisible();
-  await expect(visible(page, "Estamos emitindo seus 2 ingressos.")).toBeVisible();
-  await expect(visible(page, "Emitindo")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Emitindo ingresso" })).toBeVisible();
+  await expect(visible(page, /Leva só alguns segundos\./)).toBeVisible();
   if (!isPhone(page)) {
+    await expect(visible(page, /Estamos emitindo seus 2 ingressos\./)).toBeVisible();
     await expect(visible(page, "Pagamento recebido")).toBeVisible();
     await expect(visible(page, "Emitindo seus 2 ingressos")).toBeVisible();
   }
 
   // A reload while issuing picks the order up where it was.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Pix confirmado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Emitindo ingresso" })).toBeVisible();
 
   await advance(page, "issue");
   await expect(page.getByRole("heading", { name: "Ingresso pronto" })).toBeVisible();
@@ -278,6 +285,16 @@ test("a payment that does not complete while waiting is shown on the Pix", async
   await expect(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
 });
 
+test("a Pix sent back after it arrived says so", async ({ page }) => {
+  await toPix(page, "Pista");
+
+  await advance(page, "receive");
+  await expect(page.getByRole("heading", { name: "Pagamento recebido" })).toBeVisible();
+  await advance(page, "refund");
+  await expect(visible(page, "Não concluído")).toBeVisible();
+  await expect(visible(page, /O Pix foi devolvido para você\./)).toBeVisible();
+});
+
 test("after the stream times out, the order is still read until it is paid", async ({ page }) => {
   await toPix(page, "Pista");
 
@@ -286,9 +303,113 @@ test("after the stream times out, the order is still read until it is paid", asy
     .toBe(200);
   await advance(page, "pay");
   // No stream anymore: the next read, within a few seconds, finds the payment.
-  await expect(page.getByRole("heading", { name: "Pix confirmado" })).toBeVisible({
+  await expect(page.getByRole("heading", { name: "Emitindo ingresso" })).toBeVisible({
     timeout: 10_000,
   });
+});
+
+// --- The purchase in motion (9E).
+
+/** Every scene the page shows from now on, in order. */
+async function recordScenes(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const root = document.querySelector("[data-purchase-scene]");
+    if (root === null) {
+      throw new Error("No scene on the page.");
+    }
+    const scenes: string[] = [root.getAttribute("data-purchase-scene") ?? ""];
+    new MutationObserver(() => {
+      scenes.push(root.getAttribute("data-purchase-scene") ?? "");
+    }).observe(root, { attributeFilter: ["data-purchase-scene"] });
+    Object.assign(window, { accessScenes: scenes });
+  });
+  return () => page.evaluate(() => (window as unknown as { accessScenes: string[] }).accessScenes);
+}
+
+const sideScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test("a slow Pix waits on the plate, in the card's final size", async ({ page }) => {
+  await openScenarios(page);
+  await toReview(page, "Pista");
+  let answer: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/purchases/*/pix", async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await primaryAction(page, "Gerar Pix").click();
+  const card = page.getByRole("region", { name: "Pague com Pix" });
+  await expect(visible(page, "Gerando")).toBeVisible();
+  await expect(visible(page, "Gerando seu código. Leva um instante.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar código" })).toHaveCount(0);
+  const waiting = await card.boundingBox();
+
+  answer();
+  await expect(visible(page, "Aguardando")).toBeVisible();
+  await expect(visible(page, "Abra o app do seu banco e escolha Pix.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copiar código" })).toBeVisible();
+  expect(await card.boundingBox()).toEqual(waiting);
+});
+
+test("a payment and its tickets arriving together are still seen one by one", async ({ page }) => {
+  await toPix(page, "Pista");
+  const scenes = await recordScenes(page);
+
+  await advance(page, "pay");
+  await advance(page, "issue");
+  await expect(page.getByRole("heading", { name: "Pagamento recebido" })).toBeVisible();
+  expect(await sideScroll(page)).toBe(0);
+  await expect(page.getByRole("heading", { name: "Ingresso pronto" })).toBeVisible();
+  expect(await sideScroll(page)).toBe(0);
+  expect(await scenes()).toEqual(["waiting", "received", "issuing", "ready"]);
+
+  // The code is built and then stays still, for the reader at the door.
+  await expect(page.locator("[data-slot=qr-plate] canvas")).toHaveCount(0);
+  await expect(page.locator("[data-slot=qr-plate] [data-slot=qr-code]")).toHaveCSS("opacity", "1");
+
+  // Opened again, the order is simply ready.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Ingresso pronto" })).toBeVisible();
+  const reopened = await recordScenes(page);
+  expect(await reopened()).toEqual(["ready"]);
+});
+
+test("a long wait changes the words, before and after the payment", async ({ page }) => {
+  await page.clock.install();
+  await toPix(page, "Pista");
+  await expect(visible(page, "Abra o app do seu banco e escolha Pix.")).toBeVisible();
+
+  await page.clock.fastForward(30_000);
+  await expect(visible(page, /Esperando a confirmação do seu banco\./)).toBeVisible();
+  await page.clock.fastForward(90_000);
+  await expect(visible(page, /Ainda não recebemos o Pix\./)).toBeVisible();
+
+  await advance(page, "receive");
+  await expect(visible(page, "Não precisa pagar de novo.")).toBeVisible();
+  await page.clock.fastForward(120_000);
+  await expect(visible(page, /Está demorando mais que o normal\./)).toBeVisible();
+});
+
+test("with less motion asked, nothing repeats and no code is assembled", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toPix(page, "Pista");
+  const loops = () =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter((animation) => animation.effect?.getTiming().iterations === Infinity).length,
+    );
+  await expect(page.locator("[data-slot=qr-plate] canvas")).toHaveCount(0);
+  expect(await loops()).toBe(0);
+
+  await advance(page, "pay");
+  await expect(page.getByRole("heading", { name: "Emitindo ingresso" })).toBeVisible();
+  expect(await loops()).toBe(0);
 });
 
 test("an order that is not the buyer's is not found", async ({ page }) => {

@@ -2,6 +2,7 @@
 
 import { ActionBar } from "@access/ui/components/action-bar";
 import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert";
+import { ArchLoader } from "@access/ui/components/arch-loader";
 import coverArt from "@access/ui/assets/cover-desktop.svg";
 import { Avatar, AvatarFallback } from "@access/ui/components/avatar";
 import {
@@ -44,6 +45,7 @@ import {
 } from "@access/ui/components/fill-icons";
 import { Input, type InputProps } from "@access/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@access/ui/components/native-select";
+import { Pix, type PixState } from "@access/ui/components/pix";
 import { Progress } from "@access/ui/components/progress";
 import { SegmentedControl, SegmentedControlItem } from "@access/ui/components/segmented-control";
 import {
@@ -203,6 +205,9 @@ const ticketStates: Array<{ state: TicketState; code: string | null; qrValue?: s
   { state: "issuing", code: null },
   { state: "cancelled", code: "AX-0042", qrValue: "access:ticket:AX-0042" },
 ];
+
+// Figma: Pix (61:678), Gerando · Aguardando · Copiado · Pago · Falhou.
+const pixStates: PixState[] = ["generating", "awaiting", "copied", "received", "failed"];
 
 const navStates = ["default", "hover", "focus", "selected"] as const;
 
@@ -806,6 +811,31 @@ export function Catalog({
                 <Status key={status} status={status} size={size} />
               ))}
             </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="arch-loader" title="Arco">
+        <div className="flex items-center gap-8">
+          <ArchLoader size="s" />
+          <ArchLoader size="m" />
+          <div className="flex size-qr-plate items-center justify-center rounded-lg bg-(--palette-brand-creme)">
+            <ArchLoader size="l" on="plate" />
+          </div>
+        </div>
+      </Section>
+
+      <Section id="pix" title="Pix">
+        <div className="flex flex-wrap items-start gap-8">
+          {pixStates.map((state) => (
+            <Pix
+              key={state}
+              state={state}
+              total="R$ 120,00"
+              description="Festival de Inverno · Pista"
+              code="00020126580014br.gov.bcb.pix0136a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+              style={frame.phone}
+            />
           ))}
         </div>
       </Section>
