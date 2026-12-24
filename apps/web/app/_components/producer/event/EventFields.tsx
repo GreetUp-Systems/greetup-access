@@ -4,26 +4,11 @@ import { Category, CategoryIcon, CategoryLabel } from "@access/ui/components/cat
 import { Field, FieldDescription, FieldError, FieldLabel } from "@access/ui/components/field";
 import { Input } from "@access/ui/components/input";
 import { Textarea } from "@access/ui/components/textarea";
-import {
-  Baby,
-  Drama,
-  GraduationCap,
-  type LucideIcon,
-  Mic,
-  Music,
-  PartyPopper,
-  Tent,
-  Trophy,
-  Utensils,
-} from "lucide-react";
 import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
 
 import { type EventCategory, eventCategories } from "../../../_lib/api/producer";
-import {
-  categoryLabels,
-  type LocationForm,
-  type TextsForm,
-} from "../../../_lib/producer/event-form";
+import { categoryIcons, categoryLabels } from "../../../_lib/event-categories";
+import type { LocationForm, TextsForm } from "../../../_lib/producer/event-form";
 import type { ScheduleField, ScheduleFields } from "../../../_lib/producer/event-schedule";
 import { maskDate, maskTime, maskWholeNumber } from "../../../_lib/producer/masks";
 import { TextField } from "../receiving/TextField";
@@ -31,19 +16,6 @@ import { CityField } from "./CityField";
 
 // The fields of each part of the event (SPEC-015 §6), shared by the passos of the creation and of
 // the details and by the edition of a section: the values, the errors, and leaving a field.
-
-/** The categories' icons (SPEC-015 §5.3), the shop window's too. */
-export const categoryIcons: Record<EventCategory, LucideIcon> = {
-  shows: Music,
-  parties: PartyPopper,
-  theater: Drama,
-  standup: Mic,
-  sports: Trophy,
-  festivals: Tent,
-  kids: Baby,
-  courses: GraduationCap,
-  food: Utensils,
-};
 
 type Errors<F extends string> = Partial<Record<F, string>>;
 

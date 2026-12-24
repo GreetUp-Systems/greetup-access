@@ -65,6 +65,7 @@ export interface SiteLink {
 // The places of the account (SPEC-016 §6). Destinations that do not exist yet keep their final
 // address: /me/tickets arrives with SPEC-014 9D and /producer/start with SPEC-015 15C.
 export const siteLinks = {
+  explore: { href: "/explore", label: "Explorar eventos" },
   tickets: { href: "/me/tickets", label: "Meus ingressos" },
   account: { href: "/me", label: "Conta" },
   // The menu's goes to /producers with SPEC-016 16D; the Conta and the footer keep /producer/start.

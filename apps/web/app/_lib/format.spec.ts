@@ -4,6 +4,7 @@ import {
   formatAvailability,
   formatDayMonth,
   formatDaysUntil,
+  formatEventDay,
   formatEventEnd,
   formatEventStart,
   formatPrice,
@@ -29,6 +30,15 @@ describe("formatAmount", () => {
     expect(formatAmount(2_640_000)).toBe("26.400,00");
     expect(formatAmount(409_200)).toBe("4.092,00");
     expect(formatAmount(0)).toBe("0,00");
+  });
+});
+
+it("formats the day of an event for a card, in Brasília time", () => {
+  // 00:00 UTC is still 21:00 of the day before.
+  expect(formatEventDay("2026-10-10T00:00:00.000Z")).toEqual({
+    weekday: "Sex",
+    day: "9",
+    month: "out",
   });
 });
 

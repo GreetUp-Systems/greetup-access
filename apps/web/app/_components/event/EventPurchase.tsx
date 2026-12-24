@@ -260,7 +260,7 @@ export function EventPurchase({
       ) : null}
 
       {/* Desktop: Cartão de compra. */}
-      <aside className="hidden md:sticky md:top-8 md:block md:w-1/3 md:shrink-0">
+      <aside className="hidden md:sticky md:top-24 md:block md:w-1/3 md:shrink-0">
         <section
           aria-label="Comprar ingresso"
           className="flex flex-col rounded-lg border border-border-subtle bg-bg-surface py-6"
