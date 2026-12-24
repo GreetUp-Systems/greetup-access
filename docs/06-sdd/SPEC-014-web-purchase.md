@@ -3,7 +3,7 @@
 > **Status:** 9A a 9D implementadas (9D no PR #34, 12/10/2026); falta a validação real na Testnet
 > (§11), depois da SPEC-015 15C e 15D
 >
-> **Versão:** 1.6 (cópia recusada pelo navegador e a cidade na página do evento, achados na validação real);
+> **Versão:** 1.7 (a ativação da conta espera o ingresso sair); 1.6 (cópia recusada pelo navegador e a cidade na página do evento, achados na validação real);
 > 1.5 (decisões da 9D que o Figma não fechava, M7–M13); 1.4 (decisões da 9D, M1–M6); 1.3
 > (o "Entrar" fica na página; a capa no cartaz passa à SPEC-015 15D; 9D na moldura da SPEC-016 16A)
 >
@@ -219,7 +219,7 @@ Ajustes feitos no Figma em 11/10/2026, ao implementar a 9D:
   aparelho) abre a identificação com `origin: "checkout"`, sem resumo, e carrega o pedido depois.
   Pedido de outra pessoa responde a página 404.
 - **Acompanhamento:** `GET /api/purchases/:id/stream` com `@microsoft/fetch-event-source`; ao ver
-  `payment_confirmed`, faz a ativação da conta uma vez, sem bloquear; em `timeout`, ou se o stream
+  `ticket_issued`, faz a ativação da conta uma vez, sem bloquear (SPEC-005 §12); em `timeout`, ou se o stream
   cair ou for recusado, passa a consultar `GET /api/purchases/:id` a cada 5 s. Em `ticket_issued`,
   lê o primeiro ingresso (`GET /api/me/tickets/:id`) para o QR do "Ingresso pronto" (9C.3).
 - **QR Code:** o do Pix (a partir de `pixCode`) e o do ingresso (a partir de `qrToken`) gerados no

@@ -70,6 +70,15 @@ export function orderDescription(purchase: PurchaseView): string {
   return `${purchase.event.name} · ${purchase.quantity} × ${purchase.ticketType.name}`;
 }
 
+/**
+ * Whether the checkout asks for the buyer's account activation (D-23): once the tickets are issued.
+ * The activation and the issue leave from the same Access account, and the network takes one
+ * transaction of it at a time: asked at the payment, the activation lost its turn (SPEC-005 §12).
+ */
+export function activationDue(status: PurchaseView["status"] | undefined): boolean {
+  return status === "ticket_issued";
+}
+
 // The follow-up's texts in singular or plural (Figma: Pagamento confirmado 146:2411 / 150:2645,
 // Ingresso pronto 146:2500 / 150:2755).
 

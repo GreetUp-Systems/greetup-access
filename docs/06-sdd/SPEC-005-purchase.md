@@ -2,9 +2,9 @@
 
 > **Status:** 6A a 6D implementadas (6D validada na Testnet pelo app); smoke ponta a ponta pendente
 >
-> **Versão:** 1.8 (evento e tipo de ingresso na visão da compra)
+> **Versão:** 1.9 (a ativação da conta do comprador vem depois da emissão); 1.8 (evento e tipo de ingresso na visão da compra)
 >
-> **Atualizada em:** 05/10/2026
+> **Atualizada em:** 24/12/2026
 >
 > **Aprovada em:** 03/10/2026
 >
@@ -410,8 +410,12 @@ transação.
   (`tx_bad_seq`): `409 activation_signature_stale`, e o app prepara de novo uma vez.
 - É elegível quem entrou por login espontâneo ou tem compra `payment_confirmed`/`ticket_issued`.
   Inelegível responde `409 account_activation_not_allowed`.
-- A tela de espera chama o endpoint ao ver o pagamento confirmado; se o comprador sair antes, a
-  ativação acontece no próximo login ou antes de uma transferência.
+- **Ordem (v1.9):** a tela de espera chama o endpoint quando os ingressos saem; se o comprador sair
+  antes, a ativação acontece no próximo login ou antes de uma transferência. O mint não precisa da
+  conta ativa, e as duas transações saem da mesma conta do Access, que a rede atende uma por vez:
+  pedida no pagamento confirmado, a ativação perdeu a vez para a emissão na primeira compra do
+  staging, em 24/12/2026. Compras simultâneas ainda disputam essa conta: a separação entre a conta
+  que ativa e a que emite é decidida antes do piloto.
 - A ativação não roda em worker: a assinatura acontece no navegador do usuário.
 - Produtor continua no fluxo da SPEC-003, que já trata conta ativada no login.
 
