@@ -190,7 +190,8 @@ As folhas de vidro do celular ("Folha · Escolha do ingresso", `139:928`): `<Dra
 A arte padrão da capa do evento (SPEC-014 A2), exportada do Figma: tela cheia com esmaecimento no
 celular, cartaz de 740 × 440 com `radius/xl` no desktop. Com `src`, a capa do evento, cortada no
 centro (SPEC-015 E7): no celular, um cartão 16:9 com `radius/xl` na margem da tela, abaixo da barra
-superior e sem esmaecimento; no desktop, o mesmo cartaz.
+superior e sem esmaecimento; no desktop, o mesmo cartaz. Na página do evento, `<EventPoster>` faz o
+cartaz chegar do cartão tocado no site e voltar para ele (`_lib/site/poster-flight.ts`, SPEC-016 S30).
 
 ### Pix · `pix.tsx` (composição)
 
@@ -323,7 +324,7 @@ que abre por inteiro (M7), com o foco de `border/accent`; `heading` dá o nível
 | Estado = Atual · Padrão | `480:8`, `480:9` | `size/dot-active` × `size/dot` em `text/primary`; `size/dot` em `text/tertiary` |
 
 Desliza entre os ingressos do evento no celular (SPEC-014 M11), um por vez, e anda com as setas do
-teclado: o carrossel é uma parada do Tab, com o foco de `border/accent`. Sem as setas do shadcn por enquanto: a vitrine as traz na SPEC-016 16C. Os pontos ficam numa
+teclado: o carrossel é uma parada do Tab, com o foco de `border/accent`. Os pontos ficam numa
 linha com `space/1-5` entre eles e são decorativos: a legenda da tela diz qual ingresso está à vista.
 
 ### Progresso · `progress.tsx` (shadcn/ui)
@@ -382,12 +383,14 @@ Conta, com `HouseFill`, `TicketFill` e `UserFill` (Mobile · Conta, `300:4512`).
 
 ### Cabeçalho do site · `apps/web/app/_components/site/SiteHeader.tsx` (composição)
 
-| Figma                                     | Nó         | Código                                                         |
-| ----------------------------------------- | ---------- | -------------------------------------------------------------- |
-| Cabeçalho do site                         | `316:171`  | `<SiteHeader account onSignIn onSignOut>`, só a partir de `md` |
-| Sessão = Visitante · Comprador · Produtor |            | `account` (`SiteAccount`: visitante, quem compra, quem produz) |
-| Mostrar busca · Mostrar Para produtores   |            | ainda não existem no código: entram com a 16C e a 16D (S5)     |
-| Header · Sessão carregando                | `231:5834` | `account` carregando: o esqueleto de "Entrar" no fim da coluna |
+| Figma                                     | Nó         | Código                                                                      |
+| ----------------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| Cabeçalho do site                         | `316:171`  | `<SiteHeader account onSignIn onSignOut>`, só a partir de `md`              |
+| Sessão = Visitante · Comprador · Produtor |            | `account` (`SiteAccount`: visitante, quem compra, quem produz)              |
+| Mostrar busca                             |            | sempre: `<SiteSearch>` e `<CityPicker>`; `browse` diz o que fazem na página |
+| Mostrar Para produtores                   |            | ainda não existe no código: entra com a 16D (S5)                            |
+| Cabeçalho rolado                          | `635:7907` | a cápsula de vidro que aparece quando a página rola                         |
+| Header · Sessão carregando                | `231:5834` | `account` carregando: o esqueleto de "Entrar" no fim da coluna              |
 
 O logo leva ao Início; "Entrar" é Inverso M; "Meus ingressos" é Fantasma M com `Ticket`; "Painel do
 produtor", Secundário M com `LayoutGrid`; o avatar S num alvo de 44 abre o Menu da conta (Site). No
@@ -396,8 +399,63 @@ celular, a página do evento usa a Barra superior/Marca, e a área do comprador,
 ### Rodapé do site · `apps/web/app/_components/site/SiteFooter.tsx` (composição)
 
 `<SiteFooter>` (`316:234`, Formato = Desktop): a marca em `size/footer-brand` (320), as colunas de
-links e a base com o crédito dos pagamentos. "Mostrar Explorar eventos" e "Mostrar Access" ficam
-desligados até o Explorar (16C) e os termos (S16); o Formato = Celular entra com o Início.
+links e a base com o crédito dos pagamentos. "Mostrar Access" fica desligado até os termos (S16). O
+Formato = Celular entra com `phone`, no Início e no Explorar.
+
+### Busca do site · `search-panel.tsx` e `apps/web/app/_components/site/SiteSearch.tsx`
+
+| Figma                            | Nó                     | Código                                                               |
+| -------------------------------- | ---------------------- | -------------------------------------------------------------------- |
+| Busca do site                    | `324:195`              | `<SiteSearch query onSearch onCity leaves>`; a cidade, no `children` |
+| Busca aberta (desktop · celular) | `635:7103`, `635:7558` | `<SearchPanel>` com `<SearchPanelContent field>`                     |
+| Linha do resultado               |                        | `<SearchPanelItem media title detail aside>`, `<SearchPanelIcon>`    |
+
+A pílula cresce até o painel e volta (`data-morph="search"`). O campo é um combobox: guarda o foco e
+aponta a linha ativa; o trecho achado fica em `text/accent` (`_lib/site/search-text.ts`).
+
+### Filtro de cidade · `popover.tsx` e `apps/web/app/_components/site/CityPicker.tsx`
+
+`<CityPicker city filters onChoose>` em volta do botão que o abre: no desktop, o `Popover` do
+shadcn/ui em vidro (`354:84`, `size/city-panel`); no celular, a folha (`360:16030`). As opções são as
+de `option.tsx`, tamanho L, com contagem e marca.
+
+### Filtros · `filter-chip.tsx`, `dialog.tsx` e `apps/web/app/_components/site/FiltersButton.tsx`
+
+| Figma                        | Nó         | Código                                              |
+| ---------------------------- | ---------- | --------------------------------------------------- |
+| Chip de filtro               | `314:153`  | `<FilterChip selected icon count>` (`aria-pressed`) |
+| Janela · Filtros, no desktop | `635:6543` | `<DialogGlassWindow>`, `size/filter-panel`          |
+| Folha · Filtros, no celular  | `360:2515` | `<DrawerContent>` com a Barra de ações no fim       |
+
+O alvo do toque do chip tem 44, com 36 à vista. Sobre o vidro, o chip é `glass/lens` com `glass/rim`.
+
+### Datas · `choice-row.tsx` (shadcn/ui Toggle Group)
+
+`<ChoiceRow value onValueChange>` com `<ChoiceRowItem>` (`635:5383`): uma escolha entre poucas, numa
+cápsula. A pílula creme (`bg/inverse`) é uma peça só, que desliza até a escolhida.
+
+### Cartão da vitrine · `showcase-card.tsx`
+
+| Figma                      | Nó       | Código                                            |
+| -------------------------- | -------- | ------------------------------------------------- |
+| Cartão da vitrine          | `314:38` | `<ShowcaseCard title coverUrl date place price>`  |
+| Formato = Cartão · Linha   |          | `rowOnPhone`: linha no celular, cartão no desktop |
+| Estado = Padrão · Esgotado |          | `price`; `null` é esgotado                        |
+
+Nada fica por cima do cartaz (SPEC-016 S26): a data é um bloco ao lado do título. O cartaz inclina com
+o mouse e pega a luz dele (`lib/lean.ts`, `styles/showcase.css`). A grade que os reúne é
+`<MotionGrid ids>` (`motion-grid.tsx`): quem fica desliza, quem sai some e quem chega sobe.
+
+### Destaque da vitrine · `poster-deck.tsx`
+
+| Figma               | Nó        | Código                                                        |
+| ------------------- | --------- | ------------------------------------------------------------- |
+| Destaque da vitrine | `315:120` | `usePosterDeck(count)` com `<PosterDeck deck posters onOpen>` |
+| Luz do cartaz       |           | `<PosterLight deck covers>`, atrás do topo da página          |
+| Ponto de paginação  | `480:10`  | `<PosterDeckDots deck labels>`, um botão por cartaz           |
+
+Uma posição só move os cartazes e as luzes (`lib/deck.ts`), direto nos elementos: arrastar não
+renderiza nada. Os textos ao lado são de `apps/web/app/_components/site/Highlights.tsx`.
 
 ### Cabeçalho do checkout · `apps/web/app/_components/checkout/CheckoutHeader.tsx` (composição)
 
@@ -432,12 +490,13 @@ redimensionar. A borda é interna, como o traço do Figma (`inset-ring`), para m
 | ----------------------------- | --------- | -------------------------------------------------------------- |
 | Categoria                     | `314:170` | `<Category selected>` com `<CategoryIcon>` e `<CategoryLabel>` |
 | Estado = Padrão · Selecionada |           | `selected`                                                     |
+| Contagem                      |           | `<CategoryCount>`, só no site                                  |
 
-O ícone Lucide de 24 num círculo de 64 (`space/16`) e o rótulo em Body/S; Selecionada leva
-`bg/accent-subtle`, `border/accent` e `icon/accent`. Com `asChild`, o filho é a categoria: no
+O ícone Lucide de 24 num círculo de 64 (`space/16`) e o rótulo em Body/S; Selecionada enche o círculo
+com `bg/accent`, e o ícone vai a `icon/on-accent`. Com `asChild`, o filho é a categoria: no
 formulário do evento, o `<label>` de uma opção de rádio escondida, que desenha o foco no círculo
-(`group-has-focus-visible`); na vitrine, o link. Ícones das nove categorias em
-`apps/web/app/_components/producer/event/EventFields.tsx` (SPEC-015 E2, §5.3).
+(`group-has-focus-visible`); no site, o botão que filtra. Rótulos e ícones das nove categorias em
+`apps/web/app/_lib/event-categories.ts` (SPEC-015 E2, §5.3).
 
 ### Envio de capa · `cover-field.tsx` (composição com o Button e o Progresso)
 
@@ -463,10 +522,10 @@ estado é anunciado quando muda.
 
 ### Sugestões e Opção · `option.tsx`
 
-| Figma     | Nó          | Código                       |
-| --------- | ----------- | ---------------------------- |
-| Sugestões | `588:12166` | `<OptionList>` (`listbox`)   |
-| Opção (M) | `354:83`    | `<Option active>` (`option`) |
+| Figma         | Nó          | Código                                              |
+| ------------- | ----------- | --------------------------------------------------- |
+| Sugestões     | `588:12166` | `<OptionList>` (`listbox`)                          |
+| Opção (M · L) | `354:83`    | `<Option active size icon count chosen>` (`option`) |
 
 A lista sob um campo de busca (a cidade do evento): `bg/surface`, `border/subtle`, Elevation/2,
 `radius/lg` e `space/1`; a opção ativa em `bg/subtle`, 36 de altura. O campo é o combobox

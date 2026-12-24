@@ -71,6 +71,9 @@ primeira a usar (SPEC-014 9E).
 4. **Esqueleto tem o formato do conteúdo**, com uma luz só atravessando a tela.
 5. **Quem prefere menos, recebe menos:** `prefers-reduced-motion` troca cenas por opacidade e para o que
    se repete.
+6. **O que se toca vira o que se abre.** No site, o cartaz do evento cresce até a página dele, a pílula
+   vira a busca, e a lista filtrada desliza em vez de recomeçar (SPEC-016 S27 a S30). A resposta ao toque
+   nunca espera o servidor.
 
 ## Vidro e gráficos
 
