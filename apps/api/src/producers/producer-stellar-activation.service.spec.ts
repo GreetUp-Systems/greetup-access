@@ -1,7 +1,7 @@
 import { ConflictException } from "@nestjs/common";
 import { Keypair } from "@stellar/stellar-sdk";
 
-import { type BlindPayGateway } from "../common/blindpay/blindpay.types";
+import { type BlindPayGateway, BlindPayProviderError } from "../common/blindpay/blindpay.types";
 import { type PrivyGateway } from "../common/privy/privy.types";
 import { type StellarGateway, StellarProviderError } from "../common/stellar/stellar.types";
 import { type UserWithWallet, UsersRepository } from "../users/users.repository";
@@ -109,7 +109,9 @@ describe("ProducerStellarActivationService", () => {
   >;
   let privy: jest.Mocked<Pick<PrivyGateway, "findStellarWallet">>;
   let stellar: jest.Mocked<StellarGateway>;
-  let blindPay: jest.Mocked<Pick<BlindPayGateway, "registerExternalStellarWallet">>;
+  let blindPay: jest.Mocked<
+    Pick<BlindPayGateway, "registerExternalStellarWallet" | "releaseTestWallet">
+  >;
   let service: ProducerStellarActivationService;
 
   beforeEach(() => {
@@ -158,6 +160,7 @@ describe("ProducerStellarActivationService", () => {
         address: wallet.stellarAddress,
         network: "stellar_testnet",
       }),
+      releaseTestWallet: jest.fn().mockResolvedValue(undefined),
     };
     service = new ProducerStellarActivationService(
       users as unknown as UsersRepository,
@@ -291,6 +294,34 @@ describe("ProducerStellarActivationService", () => {
     expect(repository.markActive).toHaveBeenCalled();
     expect(blindPay.registerExternalStellarWallet).not.toHaveBeenCalled();
     expect(repository.markWalletRegistered).not.toHaveBeenCalled();
+  });
+
+  it("has the test currency released before registering a wallet its issuer still holds", async () => {
+    repository.ensure.mockResolvedValue({ ...provisioning, status: "ACTIVE", activatedAt: now });
+    stellar.getAccountState.mockResolvedValue({ ...provisioned, unauthorizedTrustlines: [usdb] });
+
+    await expect(service.activate(principal)).resolves.toMatchObject({ status: "active" });
+
+    expect(blindPay.releaseTestWallet).toHaveBeenCalledWith(wallet.stellarAddress);
+    expect(blindPay.releaseTestWallet.mock.invocationCallOrder[0]!).toBeLessThan(
+      blindPay.registerExternalStellarWallet.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("registers no wallet while the release fails, and never asks it for USDC", async () => {
+    repository.ensure.mockResolvedValue({ ...provisioning, status: "ACTIVE", activatedAt: now });
+    stellar.getAccountState.mockResolvedValue({ ...provisioned, unauthorizedTrustlines: [usdb] });
+    blindPay.releaseTestWallet.mockRejectedValue(
+      new BlindPayProviderError("release_test_wallet", true, 503),
+    );
+
+    await expect(service.activate(principal)).rejects.toMatchObject({ status: 503 });
+    expect(blindPay.registerExternalStellarWallet).not.toHaveBeenCalled();
+
+    blindPay.releaseTestWallet.mockClear();
+    stellar.getAccountState.mockResolvedValue({ ...provisioned, unauthorizedTrustlines: [usdc] });
+    await expect(service.activate(principal)).resolves.toMatchObject({ status: "active" });
+    expect(blindPay.releaseTestWallet).not.toHaveBeenCalled();
   });
 
   it("registers the wallet after KYC without another Stellar transaction", async () => {

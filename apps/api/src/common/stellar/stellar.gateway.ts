@@ -93,18 +93,28 @@ export class StellarHorizonGateway implements StellarGateway {
 
     try {
       const account = await this.server.loadAccount(address);
-      const missingTrustlines = this.options.trustlines.filter(
-        (trustline) =>
-          !account.balances.some(
-            (balance) =>
-              balance.asset_type !== "native" &&
-              balance.asset_type !== "liquidity_pool_shares" &&
-              balance.asset_code === trustline.code &&
-              balance.asset_issuer === trustline.issuer,
-          ),
-      );
+      const missingTrustlines: StellarTrustline[] = [];
+      const unauthorizedTrustlines: StellarTrustline[] = [];
+      for (const trustline of this.options.trustlines) {
+        const balance = account.balances.find(
+          (line) =>
+            line.asset_type !== "native" &&
+            line.asset_type !== "liquidity_pool_shares" &&
+            line.asset_code === trustline.code &&
+            line.asset_issuer === trustline.issuer,
+        );
+        if (balance === undefined) {
+          missingTrustlines.push(trustline);
+        } else if ("is_authorized" in balance && balance.is_authorized === false) {
+          unauthorizedTrustlines.push(trustline);
+        }
+      }
 
-      return { accountExists: true, missingTrustlines };
+      return {
+        accountExists: true,
+        missingTrustlines,
+        ...(unauthorizedTrustlines.length === 0 ? {} : { unauthorizedTrustlines }),
+      };
     } catch (error) {
       if (error instanceof NotFoundError) {
         return { accountExists: false, missingTrustlines: [...this.options.trustlines] };

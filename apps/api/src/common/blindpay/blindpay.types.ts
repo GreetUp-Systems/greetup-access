@@ -201,6 +201,11 @@ export interface BlindPayGateway {
     input: { customerId: string; address: string; name: string },
     idempotencyKey: string,
   ): Promise<BlindPayBlockchainWallet>;
+  /**
+   * Development only: a small issue of USDB, BlindPay's test currency, whose issuer releases the
+   * wallet with it. Until then the network refuses every USDB payment to that wallet.
+   */
+  releaseTestWallet(address: string): Promise<void>;
   createPayinQuote(
     input: BlindPayPayinQuoteInput,
     idempotencyKey: string,

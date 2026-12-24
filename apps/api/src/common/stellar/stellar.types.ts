@@ -6,6 +6,8 @@ export interface StellarTrustline {
 export interface StellarAccountState {
   accountExists: boolean;
   missingTrustlines: StellarTrustline[];
+  /** Trustlines whose issuer has not released the account yet; absent when there is none. */
+  unauthorizedTrustlines?: StellarTrustline[];
 }
 
 export function isStellarAccountProvisioned(state: StellarAccountState): boolean {

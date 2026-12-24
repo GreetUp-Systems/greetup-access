@@ -168,6 +168,10 @@ class FakeBlindPayGateway implements BlindPayGateway {
   async submitRfi(): Promise<never> {
     throw new Error("not used");
   }
+  async releaseTestWallet(): Promise<never> {
+    throw new Error("not used by purchase tests");
+  }
+
   async registerExternalStellarWallet(): Promise<never> {
     throw new Error("not used");
   }

@@ -3,7 +3,8 @@
 > **Status:** gates 3A/3B e implementação automatizada de 3C (v1.4) validados localmente; smokes
 > reais BlindPay e Stellar/Privy/BlindPay pendentes
 >
-> **Versão:** 1.12 (os dados exigidos de brasileiros no cadastro de pessoa física, SPEC-015 15E);
+> **Versão:** 1.13 (a carteira é liberada para a moeda de teste antes do registro na BlindPay);
+> 1.12 (os dados exigidos de brasileiros no cadastro de pessoa física, SPEC-015 15E);
 > 1.11 (dono e finalidade da wallet, exigidos no Pix desde 25/12/2026, e o motivo da
 > recusa da BlindPay no log); 1.10 (teto de taxa na Stellar e releitura do usuário da Privy no primeiro acesso,
 > achados na validação real de 23/12/2026); 1.9 (eventos do customer fora de ordem: só grava a versão mais nova, pelo `updated_at`
@@ -12,7 +13,7 @@
 > pendurado e nova tentativa após recusa, SPEC-015 R1 e R2); 1.6 (assinatura do produtor no
 > navegador, D-28)
 >
-> **Atualizada em:** 23/12/2026
+> **Atualizada em:** 24/12/2026
 >
 > **Aprovada em:** 30/09/2026
 >
@@ -501,6 +502,11 @@ Regras:
   do Banco Central, desde 25/12/2026 a BlindPay recusa a cotação do Pix para uma wallet sem essa
   declaração ([regra](https://blindpay.com/docs/kb/brazil-wallet-travel-rule)). **Antes da
   produção:** confirmar com a BlindPay os três valores, por ser uma declaração regulatória;
+- **moeda de teste (v1.13):** o emissor do USDB só paga uma carteira que ele liberou. Sem isso, a
+  BlindPay recebe o Pix, a Stellar recusa a entrega ao produtor e o payin fica em `processing`, como
+  na primeira compra do staging, em 24/12/2026. Antes de registrar a wallet, se a trustline de USDB
+  ainda não estiver liberada, a API pede uma emissão de 10 USDB (`mint-usdb-stellar`, só em
+  Development), que a libera. O USDC da Circle não exige liberação, e o passo nunca corre para ele;
 - resposta de erro da BlindPay vai para o log com o motivo e os campos que ela aponta (v1.11), sem os
   valores enviados. Sem `code`, o código da falha é o `message`, quando ele é um código;
 - API key, dados pessoais, documentos, URLs privadas e respostas de RFI nunca aparecem em logs.
