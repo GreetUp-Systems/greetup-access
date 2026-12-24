@@ -1,6 +1,6 @@
 # SPEC-018 — Base visual · vidro e gráficos
 
-> **Status:** implementada (18A e 18B); falta medir a fluidez num celular de verdade (§6)
+> **Status:** implementada em 24/12/2026 (18A e 18B, PR #53)
 >
 > **Versão:** 1.0
 >
@@ -85,7 +85,9 @@ anterior e o "Primeiro evento" explica quando o gráfico aparece (SPEC-015 §6).
   teclado; 90 dias em 13 barras; a tabela; menos transparência deixa o vidro sólido; nada rola para o lado.
 - **Contraste medido na tela**, com cartaz claro por baixo da barra.
 - **Conferência visual** em 360 e 1440 contra os nós do §4, registrada no PR.
-- **Celular de verdade:** a fluidez do vidro novo, do atual e do sólido, antes do merge.
+- **Fluidez:** no navegador de teste, com o processador até 8 vezes mais lento, o vidro anterior, o novo e o
+  sólido ficaram em 60 quadros por segundo. Isso não mede a placa de vídeo de um celular, e o Matheus
+  decidiu seguir sem essa medição (24/12/2026). Se alguém relatar tela travando, o corte da B7 sobe.
 
 ## 7. Fora do escopo
 
