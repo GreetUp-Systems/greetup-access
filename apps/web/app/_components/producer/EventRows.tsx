@@ -23,6 +23,7 @@ import { Check, Ellipsis, ExternalLink, Link as LinkIcon, Pencil } from "lucide-
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { copyLinkLabels, useCopy } from "../../_lib/copy";
 import type { ProducerEvent } from "../../_lib/api/producer";
 import { formatAmount, formatTicketDateTime } from "../../_lib/format";
 import { eventPlace, eventStatus, hasPublicPage, soldPercent } from "../../_lib/producer/events";
@@ -59,8 +60,9 @@ function Sold({ event }: { event: ProducerEvent }) {
  */
 function EventActions({ event }: { event: ProducerEvent }) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const publicPath = `/e/${event.slug}`;
+  const { state: copyState, copy, reset } = useCopy(null);
+  const copied = copyState === "copied";
 
   useEffect(() => {
     if (!copied) {
@@ -76,7 +78,7 @@ function EventActions({ event }: { event: ProducerEvent }) {
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) {
-          setCopied(false);
+          reset();
         }
       }}
     >
@@ -109,14 +111,11 @@ function EventActions({ event }: { event: ProducerEvent }) {
               onSelect={(selection) => {
                 // Stays open to say the link was copied.
                 selection.preventDefault();
-                void navigator.clipboard
-                  .writeText(`${window.location.origin}${publicPath}`)
-                  .then(() => setCopied(true))
-                  .catch(() => undefined);
+                copy(`${window.location.origin}${publicPath}`);
               }}
             >
               {copied ? <Check aria-hidden /> : <LinkIcon aria-hidden />}
-              {copied ? "Link copiado" : "Copiar link"}
+              {copyLinkLabels[copyState]}
             </DropdownMenuItem>
           </>
         ) : null}

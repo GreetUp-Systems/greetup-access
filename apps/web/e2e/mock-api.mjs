@@ -15,7 +15,8 @@ const base = {
   description:
     "Uma noite de música ao vivo e DJs na Casa Fluida, com cozinha de inverno e pista aberta até as 2h. As portas abrem às 21h.",
   venueName: "Casa Fluida",
-  address: "Rua Augusta, 1200 · São Paulo",
+  address: "Rua Augusta, 1200",
+  city: { code: 3550308, name: "São Paulo", uf: "SP" },
   refundPolicy: "Reembolso integral até 7 dias antes do evento.",
   producer: { displayName: "Casa Fluida" },
   coverUrl: null,

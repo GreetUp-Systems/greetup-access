@@ -25,6 +25,14 @@ test("shows the event and the cheapest available price", async ({ page }) => {
   await expect(page.getByText("A partir de").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText("R$ 60,00").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Política de reembolso" })).toBeVisible();
+  // The city is on the page and in the map's search, or it could open another city's street.
+  await expect(
+    page.getByText("Rua Augusta, 1200 · São Paulo, SP").filter({ visible: true }),
+  ).toBeVisible();
+  const map = page.getByRole("link", { name: /Casa Fluida/ }).filter({ visible: true });
+  expect(new URL((await map.getAttribute("href"))!).searchParams.get("query")).toBe(
+    "Casa Fluida, Rua Augusta, 1200, São Paulo, SP",
+  );
   await expect(page).toHaveTitle("Festival de Inverno · Access");
 });
 
