@@ -1,0 +1,244 @@
+/*
+ * The public site's own movement (SPEC-016 16C, Figma "Vitrine"): the posters answer to the pointer,
+ * the page is lit by the poster in front, and the sections come in with the scroll. The times and
+ * curves are the tokens', as in motion.css.
+ */
+
+/* A poster that leans to the pointer and catches its light. --lean-* and --shine-* come from
+   lib/lean.ts; without a mouse they never change. */
+@utility poster {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-bg-subtle);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: radial-gradient(
+      circle at var(--shine-x, 50%) var(--shine-y, 0%),
+      var(--color-glass-inner),
+      transparent 60%
+    );
+    opacity: 0;
+    transition: opacity var(--duration-troca);
+    pointer-events: none;
+  }
+
+  /* The rim that keeps a dark poster apart from the dark page. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: var(--stroke-default) solid var(--color-glass-lens);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+}
+
+@utility poster-lean {
+  transition:
+    transform var(--duration-entrada) var(--easing-entrada),
+    box-shadow var(--duration-entrada);
+
+  & > img {
+    transition: transform var(--duration-cena) var(--easing-entrada);
+  }
+
+  @media (hover: hover) {
+    :where(a, button):hover > & {
+      transform: perspective(var(--size-page-content)) translateY(calc(-1 * var(--space-1)))
+        rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+      box-shadow: var(--shadow-elevation-2);
+
+      & > img {
+        transform: scale(1.03);
+      }
+
+      &::after {
+        opacity: 1;
+      }
+    }
+  }
+}
+
+/* How much of each waiting poster shows behind the one in front. */
+[data-slot="poster-deck"] {
+  --deck-step: var(--space-3);
+
+  @variant md {
+    --deck-step: var(--space-8);
+  }
+}
+
+/* The page's light: the covers, out of focus, each as strong as its poster is in front. */
+@utility page-light {
+  position: absolute;
+
+  /* Up to the top of the page, behind the header of any width. */
+  inset: calc(-1 * (var(--size-top-bar) + var(--size-bar))) 0 0;
+  overflow: hidden;
+  mask-image: linear-gradient(var(--color-bg-canvas) 55%, transparent);
+  pointer-events: none;
+
+  & > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(var(--space-20)) saturate(1.25) brightness(0.75);
+    transform: scale(1.25);
+  }
+
+  /* The words over it keep their contrast, whatever the cover. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--color-bg-canvas) 30%, transparent) 30%,
+      color-mix(in srgb, var(--color-bg-canvas) 65%, transparent) 65%
+    );
+
+    @variant md {
+      background-image: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--color-bg-canvas) 75%, transparent),
+        color-mix(in srgb, var(--color-bg-canvas) 45%, transparent) 60%,
+        color-mix(in srgb, var(--color-bg-canvas) 60%, transparent)
+      );
+    }
+  }
+}
+
+/* A device short of memory gets the page without the big blur. */
+[data-glass="solid"] .page-light {
+  display: none;
+}
+
+/* The events of a page: as many columns as fit, one on the phone. */
+@utility showcase-grid {
+  grid-template-columns: minmax(0, 1fr);
+
+  @variant md {
+    grid-template-columns: repeat(auto-fill, minmax(var(--size-search-field), 1fr));
+  }
+}
+
+/* The right end of the page's column, for what is fixed over the page. */
+@utility page-end {
+  right: max(var(--space-4), calc((100vw - var(--size-page-content)) / 2));
+}
+
+/* A row that goes past the screen and is dragged sideways, to the edges of the phone. */
+@utility scroll-row {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Pelas cidades: the cover of the city, out of focus until someone points at it. */
+@utility city-cover {
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(var(--space-4)) saturate(1.2);
+  transform: scale(1.35);
+  transition:
+    filter var(--duration-cena) var(--easing-entrada),
+    transform var(--duration-cena) var(--easing-entrada);
+
+  :where(a, button):hover > &,
+  :where(a, button):focus-visible > & {
+    filter: blur(0);
+    transform: scale(1.05);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.2;
+    transform: translateY(var(--space-8));
+  }
+}
+
+@keyframes arch-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* The ticket of the producers' band settles as the band comes up the page. */
+@keyframes ticket-settle {
+  from {
+    transform: translateY(var(--space-16)) rotate(12deg);
+  }
+}
+
+/* Linked to the scroll where the browser can; elsewhere the animation has no time to take, and
+   everything is just there. */
+@utility reveal {
+  animation: reveal linear both;
+  animation-timeline: view();
+  animation-range: entry 0% entry 60%;
+}
+
+@utility arch-draw {
+  stroke-dasharray: 1;
+  animation: arch-draw linear both;
+  animation-timeline: view();
+  animation-range: entry 20% cover 55%;
+}
+
+@utility ticket-settle {
+  animation: ticket-settle linear both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 50%;
+}
+
+/* The search pill that opens into the panel, and back. */
+[data-morph="search"] {
+  view-transition-name: search-panel;
+}
+
+::view-transition-group(search-panel) {
+  overflow: clip;
+  border-radius: var(--radius-xl);
+  animation-duration: var(--duration-cena);
+  animation-timing-function: var(--easing-entrada);
+}
+
+::view-transition-old(search-panel),
+::view-transition-new(search-panel) {
+  animation-duration: var(--duration-troca);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .arch-draw,
+  .ticket-settle {
+    animation: none;
+  }
+
+  .poster-lean,
+  .poster-lean > img,
+  .city-cover {
+    transition: none;
+  }
+
+  :where(a, button):hover > .poster-lean,
+  :where(a, button):hover > .poster-lean > img {
+    transform: none;
+  }
+}

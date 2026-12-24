@@ -61,6 +61,30 @@ function DialogContent({
   );
 }
 
+/**
+ * Figma: Janela · Filtros (635:6543), a glass window at the right end of the page's column, under
+ * the header: size/filter-panel wide, as tall as it needs and never past the screen.
+ */
+function DialogGlassWindow({
+  className,
+  ...props
+}: ComponentProps<typeof DialogPrimitive.Content>) {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        data-slot="dialog-glass-window"
+        className={cn(
+          "glass page-end fixed top-20 z-50 flex max-h-3/4 w-filter-panel flex-col rounded-xl text-text-primary outline-none",
+          "duration-(--duration-troca) ease-entrada data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-top-2 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-top-2",
+          className,
+        )}
+        {...props}
+      />
+    </DialogPrimitive.Portal>
+  );
+}
+
 /** Figma: Cabeçalho, the title and its text, space/2 apart. */
 function DialogHeader({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -96,6 +120,7 @@ export {
   DialogClose,
   DialogContent,
   DialogDescription,
+  DialogGlassWindow,
   DialogHeader,
   DialogOverlay,
   DialogTitle,

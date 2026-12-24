@@ -1028,6 +1028,24 @@
           "type": "FLOAT",
           "web": "var(--size-focus-column)",
           "values": { "Value": 560 }
+        },
+        {
+          "name": "size/search-panel",
+          "type": "FLOAT",
+          "web": "var(--size-search-panel)",
+          "values": { "Value": 680 }
+        },
+        {
+          "name": "size/filter-panel",
+          "type": "FLOAT",
+          "web": "var(--size-filter-panel)",
+          "values": { "Value": 440 }
+        },
+        {
+          "name": "size/city-panel",
+          "type": "FLOAT",
+          "web": "var(--size-city-panel)",
+          "values": { "Value": 360 }
         }
       ]
     },

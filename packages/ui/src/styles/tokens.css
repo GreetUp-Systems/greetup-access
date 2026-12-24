@@ -113,6 +113,9 @@
   --size-card-art: 172px;
   --size-segmented-control: 328px;
   --size-focus-column: 560px;
+  --size-search-panel: 680px;
+  --size-filter-panel: 440px;
+  --size-city-panel: 360px;
   --icon-current: var(--color-icon-primary);
   --duration-toque: 120ms;
   --duration-troca: 240ms;
@@ -277,6 +280,9 @@
   --spacing-card-art: var(--size-card-art);
   --spacing-segmented-control: var(--size-segmented-control);
   --spacing-focus-column: var(--size-focus-column);
+  --spacing-search-panel: var(--size-search-panel);
+  --spacing-filter-panel: var(--size-filter-panel);
+  --spacing-city-panel: var(--size-city-panel);
   --shadow-glow-accent: 0 0 24px 0 var(--color-effect-glow);
   --shadow-focus-ring: 0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-effect-focus);
   --shadow-elevation-1: 0 4px 12px -2px #00000029, 0 1px 2px 0 #0000003d;
