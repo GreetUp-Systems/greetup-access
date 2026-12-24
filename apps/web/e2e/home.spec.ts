@@ -370,6 +370,17 @@ test.describe("Explorar", () => {
     await expect(page).toHaveURL(/\/explore\?when=today$/);
   });
 
+  test("an old link of a city without events says so, and leads to the others", async ({
+    page,
+  }) => {
+    await page.goto("/explore?city=1100015");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("cidade escolhida");
+    await expect(page.getByRole("heading", { name: "Nenhum evento nesta cidade" })).toBeVisible();
+    await page.getByRole("button", { name: "Todo o Brasil 13 eventos" }).click();
+    await expect.poll(() => names(page)).toHaveLength(12);
+    await expect(page).toHaveURL(/\/explore$/);
+  });
+
   test("keeps the list when the API fails, and tries again", async ({ page }) => {
     await page.goto("/explore");
     await page.route(/\/api\/public\/events/, (route) => route.abort());

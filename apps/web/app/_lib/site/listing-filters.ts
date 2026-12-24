@@ -171,10 +171,10 @@ function whenWords(filters: ListingFilters): string {
 const categoryWords = (category: EventCategory): string =>
   category === "kids" ? "infantil" : `de ${categoryLabels[category].toLowerCase()}`;
 
-/** "Nenhum evento de shows hoje em Recife, PE para “jazz”". */
-export function emptyTitle(filters: ListingFilters, city: string | null): string {
+/** "Nenhum evento de shows hoje em Recife, PE para “jazz”"; `inCity` is "em Recife, PE". */
+export function emptyTitle(filters: ListingFilters, inCity: string | null): string {
   const category = filters.category === null ? "" : ` ${categoryWords(filters.category)}`;
-  const where = city === null ? "" : ` em ${city}`;
+  const where = inCity === null ? "" : ` ${inCity}`;
   const search = filters.q === null ? "" : ` para “${filters.q}”`;
   return `Nenhum evento${category}${whenWords(filters)}${where}${search}`;
 }
@@ -189,8 +189,8 @@ export interface Suggestion {
  * What to try when nothing was found (S7), the closest to the search first: each takes one filter
  * out, or opens the date to the weekend. The page shows the first two that have events.
  */
-export function suggestions(filters: ListingFilters, city: string | null): Suggestion[] {
-  const where = city === null ? "" : ` em ${city}`;
+export function suggestions(filters: ListingFilters, inCity: string | null): Suggestion[] {
+  const where = inCity === null ? "" : ` ${inCity}`;
   const list: Suggestion[] = [];
   if (filters.when !== null) {
     if (filters.when === "today" || filters.when === "tomorrow") {

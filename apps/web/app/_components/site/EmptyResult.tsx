@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 
 import { getFacets } from "../../_lib/api/listing";
 import type { City } from "../../_lib/api/producer";
-import { siteCityLabel } from "../../_lib/site/city";
+import { inCity } from "../../_lib/site/city";
 import {
   emptyTitle,
   eventCount,
@@ -43,7 +43,7 @@ export function EmptyResult({
   city: City | null;
   onApply: (filters: ListingFilters) => void;
 }) {
-  const where = city === null ? null : siteCityLabel(city);
+  const where = inCity(city);
   const [found, setFound] = useState<Array<Suggestion & { count: number }> | null>(null);
 
   useEffect(() => {

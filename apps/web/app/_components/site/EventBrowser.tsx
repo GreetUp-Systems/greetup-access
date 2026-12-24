@@ -19,6 +19,7 @@ import type { ListingFacets } from "../../_lib/api/listing";
 import type { City } from "../../_lib/api/producer";
 import { eventCategories } from "../../_lib/api/producer";
 import { categoryIcons, categoryLabels } from "../../_lib/event-categories";
+import { siteCityLabel } from "../../_lib/site/city";
 import {
   eventCount,
   exploreHref,
@@ -85,7 +86,7 @@ export function EventBrowser({ list, city, onCity, onFilters, onOpen, place }: E
                     <span className="hidden md:inline">todo</span> o Brasil
                   </>
                 ) : (
-                  `${city.name}, ${city.uf}`
+                  siteCityLabel(city)
                 )}
               </span>
               <ChevronDown aria-hidden className="size-icon-lg shrink-0 text-icon-accent" />

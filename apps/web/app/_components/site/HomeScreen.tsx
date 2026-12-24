@@ -30,13 +30,21 @@ import type { SiteBrowse } from "./SiteHeader";
 import { type DrawnList, useEventList } from "./useEventList";
 import { useOpenEvent } from "./useOpenEvent";
 
-/** The Início's sections, of the city chosen; the last ones stay while the next are read. */
-function useHome(city: number | null, drawnCity: number | null, drawn: SiteHome | null) {
+/**
+ * The Início's sections, of the city chosen; the last ones stay while the next are read. What the
+ * server could not read is asked again here, and once more when the list is back (`listReady`).
+ */
+function useHome(
+  city: number | null,
+  drawnCity: number | null,
+  drawn: SiteHome | null,
+  listReady: boolean,
+) {
   const [home, setHome] = useState<SiteHome | null>(() =>
     city === drawnCity ? drawn : (keptHome(city) ?? drawn),
   );
   const shown = useRef<number | null | undefined>(
-    city === drawnCity || keptHome(city) !== undefined ? city : undefined,
+    (city === drawnCity && drawn !== null) || keptHome(city) !== undefined ? city : undefined,
   );
 
   useEffect(() => {
@@ -66,9 +74,9 @@ function useHome(city: number | null, drawnCity: number | null, drawn: SiteHome 
       () => undefined,
     );
     return () => controller.abort();
-  }, [city]);
+  }, [city, listReady]);
 
-  return { home, city: shown.current };
+  return home;
 }
 
 /**
@@ -93,7 +101,12 @@ export function HomeScreen({
     city: city?.code ?? null,
   }));
   const list = useEventList({ start, drawn, pageSize: homePageSize, address: homeHref });
-  const { home } = useHome(city?.code ?? null, drawnCity?.code ?? null, drawnHome);
+  const home = useHome(
+    city?.code ?? null,
+    drawnCity?.code ?? null,
+    drawnHome,
+    list.status === "ready",
+  );
   const { opening, open, cancel } = useOpenEvent();
   const { filters, change } = list;
 

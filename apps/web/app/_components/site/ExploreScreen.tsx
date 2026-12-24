@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { City } from "../../_lib/api/producer";
+import { unnamedCity } from "../../_lib/site/city";
 import { chooseSiteCity } from "../../_lib/site/city-store";
 import { keepCity, keptCity } from "../../_lib/site/list-memory";
 import {
@@ -37,7 +38,8 @@ export function ExploreScreen({ city: drawnCity, drawn }: { city: City | null; d
     if (filters.city === null) {
       return null;
     }
-    return filters.city === drawnCity?.code ? drawnCity : keptCity(filters.city);
+    const known = filters.city === drawnCity?.code ? drawnCity : keptCity(filters.city);
+    return known ?? unnamedCity(filters.city);
   }, [drawnCity, filters.city]);
 
   const apply = useCallback(

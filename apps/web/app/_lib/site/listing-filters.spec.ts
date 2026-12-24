@@ -113,7 +113,7 @@ it("writes counts and intervals", () => {
 describe("no result", () => {
   it("says what was looked for", () => {
     expect(emptyTitle(noFilters, null)).toBe("Nenhum evento");
-    expect(emptyTitle(filters({ when: "today" }), "Recife, PE")).toBe(
+    expect(emptyTitle(filters({ when: "today" }), "em Recife, PE")).toBe(
       "Nenhum evento hoje em Recife, PE",
     );
     expect(emptyTitle(filters({ when: "weekend", category: "kids", q: "circo" }), null)).toBe(
@@ -129,23 +129,23 @@ describe("no result", () => {
 
   it("suggests taking one filter out, the date first", () => {
     const recife = filters({ when: "today", city: 2611606 });
-    expect(suggestions(recife, "Recife, PE").map(({ label }) => label)).toEqual([
+    expect(suggestions(recife, "em Recife, PE").map(({ label }) => label)).toEqual([
       "Este fim de semana em Recife, PE",
       "Qualquer data em Recife, PE",
       "Hoje em todo o Brasil",
     ]);
-    expect(suggestions(recife, "Recife, PE")[2]?.filters).toEqual(filters({ when: "today" }));
+    expect(suggestions(recife, "em Recife, PE")[2]?.filters).toEqual(filters({ when: "today" }));
   });
 
   it("suggests the rest of the filters, and everything after a search", () => {
-    expect(suggestions(everything, "São Paulo, SP").map(({ label }) => label)).toEqual([
+    expect(suggestions(everything, "em São Paulo, SP").map(({ label }) => label)).toEqual([
       "Qualquer data em São Paulo, SP",
       "De 10 out a 12 out em todo o Brasil",
       "Todas as categorias em São Paulo, SP",
       "Qualquer preço em São Paulo, SP",
       "Tudo que está à venda",
     ]);
-    expect(suggestions(everything, "São Paulo, SP").at(-1)?.filters).toEqual(
+    expect(suggestions(everything, "em São Paulo, SP").at(-1)?.filters).toEqual(
       filters({ sort: "popular" }),
     );
     expect(suggestions(noFilters, null)).toEqual([]);

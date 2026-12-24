@@ -1,4 +1,4 @@
-import { cityCookieText, parseCity, siteCityLabel } from "./city";
+import { cityCookieText, inCity, parseCity, siteCityLabel, unnamedCity } from "./city";
 
 const city = { code: 3550308, name: "São Paulo", uf: "SP" };
 
@@ -28,4 +28,11 @@ describe("the city's cookie", () => {
 it("names the city, or the country", () => {
   expect(siteCityLabel(city)).toBe("São Paulo, SP");
   expect(siteCityLabel(null)).toBe("Todo o Brasil");
+  expect(siteCityLabel(unnamedCity(2611606))).toBe("cidade escolhida");
+});
+
+it("says where, with or without a name", () => {
+  expect(inCity(city)).toBe("em São Paulo, SP");
+  expect(inCity(unnamedCity(2611606))).toBe("nesta cidade");
+  expect(inCity(null)).toBeNull();
 });

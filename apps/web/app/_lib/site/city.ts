@@ -7,7 +7,23 @@ export const cityCookie = "access_city";
 const maxAgeSeconds = 365 * 24 * 60 * 60;
 
 export function siteCityLabel(city: City | null): string {
-  return city === null ? "Todo o Brasil" : `${city.name}, ${city.uf}`;
+  if (city === null) {
+    return "Todo o Brasil";
+  }
+  return city.uf === "" ? city.name : `${city.name}, ${city.uf}`;
+}
+
+/** The city of an address that has only its code, when no event is left to say its name. */
+export function unnamedCity(code: number): City {
+  return { code, name: "cidade escolhida", uf: "" };
+}
+
+/** "em Recife, PE", or "nesta cidade" without a name; null for the whole country. */
+export function inCity(city: City | null): string | null {
+  if (city === null) {
+    return null;
+  }
+  return city.uf === "" ? "nesta cidade" : `em ${siteCityLabel(city)}`;
 }
 
 /** The value of the cookie, "3550308.SP.S%C3%A3o%20Paulo"; anything else is no city. */
