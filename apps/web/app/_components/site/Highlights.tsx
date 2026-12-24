@@ -65,7 +65,7 @@ export function Highlights({
     <section ref={root} aria-label="Destaques" className="relative px-4">
       <PosterLight deck={deck} covers={posters.map(({ src }) => src)} className="-z-10" />
       <div className="mx-auto flex max-w-page-content flex-col gap-2 pt-2 pb-4 md:flex-row md:items-center md:gap-20 md:pt-8 md:pb-10">
-        <div className="order-last grid md:order-none md:w-dialog md:shrink-0">
+        <div className="order-last grid md:order-none md:w-2/5 md:shrink-0">
           {events.map((event, index) => (
             <Words
               key={event.slug}
@@ -85,7 +85,8 @@ export function Highlights({
             deck={deck}
             posters={posters}
             aria-label="Cartazes em destaque. Use as setas para trocar."
-            className="mr-6 md:mr-16"
+            // Room for the ones waiting behind.
+            className={cn(posters.length > 1 && "mr-6 md:mr-16")}
             onOpen={(index, poster) => {
               const event = events[index];
               if (event !== undefined) {

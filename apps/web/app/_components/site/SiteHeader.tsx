@@ -100,7 +100,7 @@ export function SiteHeader({ account, onSignIn, onSignOut, browse }: SiteHeaderP
           onCity={onCitySearch}
           leaves={leaves}
           placeholder="Buscar evento, lugar ou cidade"
-          className="ml-6 max-w-footer-brand flex-1 border border-border-subtle bg-bg-surface"
+          className="ml-6 w-footer-brand border border-border-subtle bg-bg-surface"
         />
         <CityPicker city={city} filters={filters} onChoose={onCity}>
           <Button
