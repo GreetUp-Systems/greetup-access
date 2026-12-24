@@ -1,6 +1,6 @@
 # SPEC-016 — App web · Site público
 
-> **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33) e 16B em 24/12/2026
+> **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33), 16B e 16C em 24/12/2026 (PRs #55 e #57)
 >
 > **Versão:** 1.3 (16C: o desenho aprovado do Início e do Explorar, S26 a S33); 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
 >
@@ -326,7 +326,8 @@ em 09/10/2026. As capturas de Para produtores ficam em `apps/web/public/` na 16D
       compartilhamento, com conferência visual (PR #33, 11/10/2026)
       (Meus ingressos e o ingresso, dentro da moldura, são o 9D da SPEC-014).
 - [x] 16B: rotas do §8, com testes (24/12/2026).
-- [ ] 16C: Início, Explorar e a busca com conferência visual (360/1440).
+- [x] 16C: Início, Explorar e a busca com conferência visual em 360 e 1440 (PR #57, 24/12/2026). Não
+      conferidos num iPhone.
 - [ ] 16D: Para produtores com conferência visual.
 - [ ] Build, lint, typecheck, unitários, integração e ponta a ponta passam.
 
