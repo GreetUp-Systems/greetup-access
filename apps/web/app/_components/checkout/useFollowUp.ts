@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { followPurchase, getPurchase, type PurchaseView } from "../../_lib/api/purchases";
 import { getTicket, type TicketDetailView } from "../../_lib/api/tickets";
+import { activationDue } from "../../_lib/checkout";
 import { useSession } from "../../_lib/session";
 
 // After the stream (its 15 minutes, or a failure to open it), the order is read at this pace.
@@ -15,8 +16,8 @@ const followed = (status: PurchaseView["status"]): boolean =>
 /**
  * Follows a paid order until its tickets are issued (SPEC-014 §7, SPEC-008 §7): the stream says
  * when the stage changes and the order is read again; once the stream ends without a final
- * stage, the order is read every few seconds. Seeing the payment confirmed activates the
- * buyer's Stellar account (D-23), and an issued order brings its first ticket, with the QR.
+ * stage, the order is read every few seconds. An issued order activates the buyer's Stellar
+ * account (D-23) and brings its first ticket, with the QR.
  */
 export function useFollowUp(
   purchase: PurchaseView | null,
@@ -79,10 +80,7 @@ export function useFollowUp(
   // The payment is the checkout buyer's intent: activate the account, once (D-23).
   const activationRequested = useRef(false);
   useEffect(() => {
-    if (
-      (status === "payment_confirmed" || status === "ticket_issued") &&
-      !activationRequested.current
-    ) {
+    if (activationDue(status) && !activationRequested.current) {
       activationRequested.current = true;
       requestActivation();
     }

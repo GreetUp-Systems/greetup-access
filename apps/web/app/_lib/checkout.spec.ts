@@ -1,6 +1,7 @@
 import { ApiError } from "./api/client";
 import { type PurchaseView } from "./api/purchases";
 import {
+  activationDue,
   changedPurchase,
   creationNotice,
   issuingLead,
@@ -78,6 +79,22 @@ describe("changedPurchase", () => {
     );
     expect(changedPurchase(apiError(409, "purchase_expired", { purchase: updated }))).toBeNull();
     expect(changedPurchase(apiError(409, "purchase_total_changed", null))).toBeNull();
+  });
+});
+
+describe("activationDue", () => {
+  it("waits for the tickets, so the activation never competes with their issue", () => {
+    expect(activationDue("ticket_issued")).toBe(true);
+    for (const status of [
+      undefined,
+      "initiated",
+      "awaiting_payment",
+      "payment_confirmed",
+      "payment_failed",
+      "payment_refunded",
+    ] as const) {
+      expect(activationDue(status)).toBe(false);
+    }
   });
 });
 
