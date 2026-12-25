@@ -1,8 +1,8 @@
 # SPEC-015 — App web · Sistema do produtor
 
-> **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026
+> **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026; a v2.2 (15F), em 24/12/2026
 >
-> **Versão:** 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
+> **Versão:** 2.2 (15F: o Painel ao vivo, L1 a L9); 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
 > 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
 > página do evento com o resumo por seção e a publicação, E4–E7; a capa no cartaz do celular); 1.8
 > (formulários do Recebimento em passos curtos, sem rolar, e o CEP preenchendo o
@@ -12,7 +12,7 @@
 > capa no cartaz da página do evento, vinda da SPEC-016 S21; 1.4: estados do sistema, Eventos e
 > Perfil aprovados no Figma)
 >
-> **Atualizada em:** 23/12/2026
+> **Atualizada em:** 24/12/2026
 >
 > **Depende de:** SPEC-003 (onboarding do produtor), SPEC-004 (eventos), SPEC-005 (compras),
 > SPEC-014 (base do web, identificação, assinatura no navegador), SPEC-016 16A (moldura do site, antes
@@ -102,6 +102,23 @@ nenhum, e o primeiro envio real, em 23/12/2026, foi recusado.
 | R14 | Nacionalidade e finalidade da conta não viram pergunta: são sempre "brasileira" e "receber por produtos e serviços", e o produtor as confirma no aviso de "Enviar para verificação". Quem não é brasileiro fica fora do piloto.                                                 |
 | R15 | O passo 5 avisa que pessoa física recebe até US$ 10 mil por mês, o limite da BlindPay para brasileiros no KYC Standard. O Access ainda não acompanha esse limite nas vendas: quem espera vender mais precisa do cadastro de empresa.                                            |
 
+### Decisões da 15F (24/12/2026)
+
+O Painel no desenho aprovado no protótipo de 24/12/2026. Substitui, no Painel, a N6 (os cartões de
+número) e o menu de período; a tabela de eventos fica só em Eventos.
+
+| #   | Decisão                                                                                                                                                                                                                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | **Um gráfico, dois números:** tocar em Vendas ou Ingressos troca o que o gráfico mostra (barras, escala, média e leitura). O período (7, 30 ou 90 dias) fica ao lado, à vista.                                                                        |
+| L2  | **O próximo evento em destaque:** o cartaz inteiro, a luz da capa em volta e o arco da marca, que se enche com o que já foi vendido.                                                                                                                  |
+| L3  | **Ao vivo:** com o Painel aberto e à vista, as vendas e os eventos são relidos a cada 30 s, e na hora em que a pessoa volta à aba. Uma leitura que falha não tira nada da tela: a próxima tenta de novo.                                              |
+| L4  | **A venda que chega se vê:** o total sobe com "+ R$ 240" ao lado, a barra de hoje cresce e é lida por 3 s, o arco avança e a linha nova entra no topo da lista. Um leitor de tela ouve "Nova venda". Com menos movimento pedido, os números só mudam. |
+| L5  | **Antes de poder vender:** o arco mostra quantas etapas estão prontas, e só a etapa de agora tem botão.                                                                                                                                               |
+| L6  | **Sem a tabela:** no lugar dela, "Outros eventos", até 3: os outros à venda e os rascunhos, do mais próximo ao mais distante, com "Ver todos". Só com rascunhos, o título é "Rascunhos"; sem nenhum, a lista não aparece.                             |
+| L7  | **Antes da primeira venda**, os arcos da marca ficam no lugar do gráfico, com o convite do que fazer agora (§6). Quem já vendeu e não vendeu no período vê o gráfico zerado.                                                                          |
+| L8  | **Sem mudança na API.** "N ingressos vendidos hoje" é o último dia de `daily`; a capa de uma venda recente é a do evento de mesmo nome, e sem ele, a arte da marca.                                                                                   |
+| L9  | **A barra lateral é de vidro**, como a Barra de abas, e o destaque escorrega até o item escolhido (SPEC-018 B1 e B6).                                                                                                                                 |
+
 ### Decisões da 15D (01/11/2026)
 
 | #   | Decisão                                                                                                                                                                                                                                                                                                                                                |
@@ -120,6 +137,7 @@ nenhum, e o primeiro envio real, em 23/12/2026, foi recusado.
 | 15C   | Criar perfil (focado) e Recebimento: conta de recebimento, termos, dados, documentos e resultados da verificação                                                                                  |
 | 15D   | Evento: criar em passos (rascunho e detalhes), página do evento com edição por seção, tipos de ingresso, publicar e publicado; a capa no cartaz da página do evento (SPEC-016 S21)                |
 | 15E   | Cadastro de brasileiro: ocupação, renda, movimentação, origem do dinheiro e do patrimônio, número do documento e comprovante de endereço, na API e nas telas (R11 a R15)                          |
+| 15F   | Painel ao vivo: um gráfico para dois números, o próximo evento com o arco, as vendas chegando, a configuração com o arco e os estados antes da primeira venda (L1 a L9)                           |
 
 Cada parte é um PR próprio, com a conferência visual 360/1440 registrada; a 15D vai em dois, o evento
 no sistema do produtor e a capa no cartaz da página pública. Ordem: 15A → 15B → SPEC-016
@@ -138,9 +156,10 @@ real (§11). O resto da SPEC-016 vem depois da validação.
 | Barra recolhida                           | —                   | —           | `288:11914` |
 | Configuração pendente                     | `/producer`         | `298:4040`  | `298:3589`  |
 | Primeiro evento (pronto, sem eventos)     | `/producer`         | `299:4266`  | `299:3865`  |
+| Sem vendas ainda (evento à venda)         | `/producer`         | `650:12801` | `650:12559` |
 | Vendas pausadas                           | `/producer`         | `297:3249`  | `297:2973`  |
 | Pedido de informações                     | `/producer`         | `297:3789`  | `297:3517`  |
-| Período do Painel (menu)                  | sobreposição        | —           | `407:2745`  |
+| Gráfico em Ingressos                      | `/producer`         | —           | `407:2745`  |
 | Link copiado (Próximo evento)             | `/producer`         | —           | `410:16610` |
 | Carregando o sistema                      | todas               | `430:17165` | `430:6770`  |
 | Falha ao carregar o sistema               | todas               | `430:17265` | `430:17034` |
@@ -249,6 +268,9 @@ real (§11). O resto da SPEC-016 vem depois da validação.
 | Alça                                                         | `SidebarTrigger`                                              |
 | Avatar, Tendência (Avatar e indicadores)                     | `Avatar`, `Badge`                                             |
 | Aba de seção, Progresso                                      | `Tabs` (linha), `Progress`                                    |
+| Arco de progresso, Arcos da primeira venda (Stat Card)       | `ArchProgress`, `OpenArches`                                  |
+| Número do gráfico, Período (Stat Card)                       | `MetricChoice` (Toggle Group), `ChoiceRow` S                  |
+| Próximo evento, Etapa da configuração (Stat Card)            | `NextEventCard`, `DraftCard`, `SetupCard`                     |
 | Etapa (Etapas)                                               | composição com `Button`                                       |
 | Área de texto (Campo de texto)                               | `Textarea`                                                    |
 | Envio de arquivo e Envio de capa (Envio de arquivo)          | `<input type="file">` com `Button`; a capa com prévia         |
@@ -274,16 +296,32 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   "Tentar de novo".
 - **Conta:** o menu (desktop) e a folha (celular) levam a `/producer/profile`, `/me/tickets` e `/`;
   "Sair" encerra a sessão Privy e volta ao Início do site.
-- **Painel:** com perfil e sem `ready`, a configuração em etapas e "Enquanto isso", com os
-  rascunhos. Com `ready`, os números, o gráfico, o próximo evento, as vendas recentes e os eventos.
-  Avisos no topo: `compliance_request` com evento publicado → "Vendas pausadas" (erro);
-  `approved_rfi` → "A BlindPay pediu informações" (atenção); primeira visita depois da aprovação →
-  "Tudo pronto para vender" (sucesso, dispensável). Miniaturas dos eventos usam a capa; sem capa, a
-  arte da marca.
-- **Período:** Últimos 7, 30 ou 90 dias (30 por padrão); a tendência compara com o período anterior
-  de mesma duração e some quando ele não teve venda. O gráfico tem uma barra por dia, ou por semana nos
-  90 dias, com escala, média e a leitura da melhor barra ou da apontada (SPEC-018, 18B). A configuração em etapas leva a etapa
-  atual ao Recebimento ("Continuar"); os eventos do Painel abrem nos rascunhos enquanto ela aparece.
+- **Painel:** com perfil e sem `ready`, a configuração: o arco com "2 de 5 etapas", a etapa de agora
+  com "Continuar", que leva ao Recebimento, e a lista das etapas. Ao lado, o rascunho mais próximo, com
+  "Continuar" (abre o evento) e "Criar outro"; sem rascunho, "Monte seu primeiro evento". Etapa em
+  análise, a caminho ou com erro diz isso no lugar do botão, como na lista.
+- **Painel de quem pode vender:** os dois números com a tendência, o gráfico (SPEC-018, 18B), o
+  próximo evento, os outros eventos e as últimas 4 vendas. O topo diz o dia e, quando houve venda,
+  "5 ingressos vendidos hoje" ("5 ingressos hoje" no celular, onde "Criar evento" vira um botão
+  redondo). Avisos no topo: `compliance_request` com evento publicado → "Vendas pausadas" (erro), e a
+  linha "Agora: Vendas pausadas" no próximo evento; `approved_rfi` → "A BlindPay pediu informações"
+  (atenção); primeira visita depois da aprovação → "Tudo pronto para vender" (sucesso, dispensável).
+  Miniaturas usam a capa; sem capa, a arte da marca.
+- **Período:** 7, 30 ou 90 dias (30 por padrão); a tendência compara com o período anterior de mesma
+  duração e some quando ele não teve venda. Trocar o período ou o número refaz o gráfico; as duas
+  escolhas valem enquanto o Painel está aberto.
+- **Antes da primeira venda (L7):** o que falta decide o convite.
+
+  | Situação                   | No lugar do gráfico                                                                                                                           | Ao lado                          |
+  | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+  | Nenhum evento              | "Crie seu primeiro evento", com o texto de Eventos e "Criar evento"                                                                           | — (o cartão ocupa a linha)       |
+  | Só rascunhos               | "A primeira venda aparece aqui": "Publique seu evento para começar a vender."                                                                 | O rascunho, com "Continuar"      |
+  | À venda, sem nenhuma venda | "A primeira venda aparece aqui": "Na hora em que o Pix cair. Mande o link do evento para quem você quer ver lá.", com "Copiar link do evento" | O próximo evento, com 0% vendido |
+
+  "Últimas vendas" fica com "Nenhuma ainda. Cada venda entra aqui na hora." enquanto há evento à venda.
+  Quem já vendeu e não tem próximo evento vê o rascunho mais próximo ou, sem ele, "Crie o próximo
+  evento".
+
 - **Eventos:** abas À venda, Rascunhos e Encerrados (encerrado: `endsAt`, ou `startsAt`, no
   passado), busca por nome no navegador, colunas evento, data, status, vendidos (com barra) e receita.
   O publicado que já aconteceu mostra o Status Encerrado; o cancelado, Cancelado. A linha inteira abre
@@ -514,7 +552,7 @@ rfi_submission_failed`, Falha ao enviar.
 | ----------- | ---------------------------------------------------------------------------------------------------- | ------------------ |
 | Acesso      | O sistema só abre com sessão e perfil de produtor; quem só compra fica no site público               | D-29, N5           |
 | Navegação   | Só os itens que existem; a conta e "Sair" sempre ao alcance                                          | N1–N3              |
-| Painel      | Vendas recentes não mostram nome, e-mail nem nenhum dado de quem comprou                             | RN-010, N6         |
+| Painel      | Últimas vendas e o aviso de venda nova não mostram nada de quem comprou                              | RN-010, N6         |
 | Perfil      | Um perfil de produtor por conta; o nome aparece como "Organizado por" na página do evento            | SPEC-003, D-20     |
 | Conta       | A conta de recebimento é preparada ao criar o perfil, sem depender da verificação; o produtor assina | D-23, D-28         |
 | Verificação | Dados e documentos vão direto para a BlindPay; o Access não guarda cópia                             | SPEC-003 §13       |
@@ -608,7 +646,8 @@ tokens novos (P8) entram no snapshot `packages/ui/tokens/figma-tokens.json` na 1
   confirmação válida, tipo e tamanho inválidos, chave de outro evento, troca e remoção, com o R2
   simulado); publicação sem capa, categoria ou cidade.
 - **Unitários (web):** item ativo da navegação; para onde o layout leva sem sessão e sem perfil;
-  estado do Painel a partir do produtor; tendência; etapa atual do Recebimento e a rota de cada
+  estado do Painel a partir do produtor; tendência; o convite antes da primeira venda, os outros
+  eventos e a venda que chega (15F); etapa atual do Recebimento e a rota de cada
   etapa e de cada passo; CPF, máscaras, nascimento → ISO e telefone +55; CEP → endereço (achado,
   não achado e falha); regras e redução de arquivos; campos e estado do RFI e a divisão em
   perguntas; fila de ativação (R7); data e hora de Brasília → ISO; preço em reais ↔ centavos;
@@ -628,6 +667,9 @@ tokens novos (P8) entram no snapshot `packages/ui/tokens/figma-tokens.json` na 1
   abaixo do mínimo e acima da capacidade); voltar dos detalhes à criação sem outro rascunho; editar
   uma seção; publicar bloqueado por estado da verificação; publicar, com a confirmação no celular, e
   o link do publicado; a página pública do evento com a capa e sem ela.
+- **Ponta a ponta da 15F:** trocar o número e o período; a venda que chega pela releitura (total, barra
+  de hoje, arco e lista) e a que falha sem tirar nada da tela; nada é relido com a aba escondida; cada
+  estado antes da primeira venda; com menos movimento pedido, os números só mudam.
 - **Conferência visual:** cada tela do §5 em 360 e 1440 (e o Painel no modo claro), registrada no PR.
 
 ## 11. Validação real
@@ -655,6 +697,7 @@ a ponta da SPEC-005.
 
 ## 13. Definição de pronto
 
+- [ ] 15F: Painel ao vivo, com testes e conferência visual em 360/1440, claro e escuro.
 - [ ] 15E: dados exigidos de brasileiros, com testes, conferência visual em 360/1440 e um cadastro
       aprovado pela BlindPay Development no staging.
 - [ ] Telas do §5 e componentes do §5.3 revisados pelo Matheus.

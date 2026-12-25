@@ -40,8 +40,9 @@ qualquer capa e um gráfico de vendas que responde sozinho às perguntas de quem
 | B9  | **90 dias viram 13 semanas**, contadas de hoje para trás; a mais antiga tem 6 dias. 7 e 30 dias continuam por dia.                                                                                                                                     |
 | B10 | **Números e barras chegam ao valor** quando o período muda, com os tempos da 9E. Com menos movimento pedido, aparecem prontos.                                                                                                                         |
 
-O que já valia continua: o seletor de período fica no alto do Painel, a tendência compara com o período
-anterior e o "Primeiro evento" explica quando o gráfico aparece (SPEC-015 §6).
+O que já valia continua: a tendência compara com o período anterior. Desde a 15F da SPEC-015, o mesmo
+gráfico mostra Vendas ou Ingressos, com o período ao lado e a média embaixo, e os arcos da marca ocupam o
+lugar dele até a primeira venda.
 
 ## 4. Fontes no Figma
 
