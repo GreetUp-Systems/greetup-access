@@ -156,10 +156,16 @@ export function EventPurchase({
         types={event.ticketTypes}
         selectedId={selected?.id ?? null}
         onSelect={select}
+        // A long list scrolls by itself: the quantity, the subtotal and the button stay in view.
+        className={
+          layout === "sheet"
+            ? "-my-1 min-h-16 overflow-y-auto overscroll-contain px-4 py-1"
+            : "px-6"
+        }
       />
       <div
         className={cn(
-          "flex h-16 items-center justify-between",
+          "flex h-16 shrink-0 items-center justify-between",
           layout === "sheet" ? "px-4" : "px-6",
         )}
       >
@@ -168,12 +174,14 @@ export function EventPurchase({
       </div>
       <div
         className={cn(
-          "flex items-center justify-between border-t border-border-subtle",
-          layout === "sheet" ? "px-4 py-3" : "h-12 px-6",
+          "flex h-12 shrink-0 items-center justify-between",
+          layout === "sheet" ? "px-4" : "px-6",
         )}
       >
         <span className="type-body-m text-text-secondary">Subtotal</span>
-        <span className="type-mono-l text-text-primary">{formatPrice(subtotal)}</span>
+        <span className="type-heading-h3 text-text-primary tabular-nums">
+          {formatPrice(subtotal)}
+        </span>
       </div>
     </>
   );
@@ -195,7 +203,7 @@ export function EventPurchase({
       {/* Phone: Barra de compra, floating over the page. */}
       <FloatingBar
         data-morph={sheetOpen ? undefined : "purchase"}
-        className={cn(sheetOpen && "invisible")}
+        className={cn("pr-2-5", sheetOpen && "invisible")}
       >
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="type-body-s text-text-secondary">
@@ -206,7 +214,12 @@ export function EventPurchase({
           </span>
         </div>
         {onSale ? (
-          <Button ref={buyRef} variant="inverse" onClick={() => showSheet(true)}>
+          <Button
+            ref={buyRef}
+            variant="inverse"
+            className="h-control-lg px-5"
+            onClick={() => showSheet(true)}
+          >
             Comprar ingresso
           </Button>
         ) : null}
@@ -215,6 +228,7 @@ export function EventPurchase({
       {onSale ? (
         <Drawer open={sheetOpen} onOpenChange={showSheet}>
           <DrawerContent
+            floating
             data-morph="purchase"
             className="md:hidden"
             aria-describedby={undefined}
@@ -223,8 +237,8 @@ export function EventPurchase({
               buyRef.current?.focus({ preventScroll: true });
             }}
           >
-            <DrawerHeader className="h-12">
-              <DrawerTitle>Escolha seu ingresso</DrawerTitle>
+            <DrawerHeader className="h-top-bar shrink-0 pr-2-5">
+              <DrawerTitle className="type-heading-h4">Escolha seu ingresso</DrawerTitle>
               <DrawerClose asChild>
                 <Button variant="ghost" size="icon-m" aria-label="Fechar">
                   <X />
@@ -234,15 +248,15 @@ export function EventPurchase({
             <div className="flex flex-col overflow-y-auto">
               {chooser("sheet")}
               {notice === null ? (
-                <p className="px-4 py-1-5 type-body-s text-text-tertiary">
+                <p className="shrink-0 px-4 py-1-5 type-body-s text-text-tertiary">
                   A taxa de serviço aparece antes de você pagar.
                 </p>
               ) : (
-                <div className="px-4">
+                <div className="shrink-0 px-4">
                   <ChooserNoticeAlert notice={notice} />
                 </div>
               )}
-              <div className="px-4 pt-3 pb-4">
+              <div className="shrink-0 p-3">
                 <Button
                   className="w-full"
                   variant="inverse"

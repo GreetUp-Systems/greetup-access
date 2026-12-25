@@ -3,7 +3,7 @@
 import { Button } from "@access/ui/components/button";
 import { Minus, Plus } from "lucide-react";
 
-/** Figma: Contador (139:928, 140:931), two Botão de ícone/Secundário M around a Heading/H4 value. */
+/** Figma: Contador (139:928, 140:931), two Botão de ícone M on glass/lens around the number. */
 export function QuantityStepper({
   value,
   max,
@@ -16,8 +16,9 @@ export function QuantityStepper({
   return (
     <div className="flex items-center gap-1">
       <Button
-        variant="secondary"
+        variant="ghost"
         size="icon-m"
+        className="bg-glass-lens"
         aria-label="Diminuir a quantidade"
         disabled={value <= 1}
         onClick={() => onChange(value - 1)}
@@ -32,8 +33,9 @@ export function QuantityStepper({
         {value}
       </output>
       <Button
-        variant="secondary"
+        variant="ghost"
         size="icon-m"
+        className="bg-glass-lens"
         aria-label="Aumentar a quantidade"
         disabled={value >= max}
         onClick={() => onChange(value + 1)}

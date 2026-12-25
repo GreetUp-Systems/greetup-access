@@ -128,11 +128,13 @@ export function ReviewView({
                 <div className="flex flex-col border-t border-border-subtle py-2">
                   <div className="flex justify-between px-4 py-1-5">
                     <span className="type-body-m text-text-primary">{line}</span>
-                    <span className="type-mono-m text-text-primary">{subtotal}</span>
+                    <span className="type-body-m-strong text-text-primary tabular-nums">
+                      {subtotal}
+                    </span>
                   </div>
                   <div className="flex justify-between px-4 py-1-5">
                     <span className="type-body-m text-text-secondary">Taxa de serviço</span>
-                    <span className="type-mono-m text-text-secondary">{fee}</span>
+                    <span className="type-body-m text-text-secondary tabular-nums">{fee}</span>
                   </div>
                 </div>
                 <div className="flex items-center justify-between border-t border-border-subtle px-4 py-3">
@@ -160,11 +162,13 @@ export function ReviewView({
                 <h2 className="px-6 pb-3 type-heading-h4 text-text-primary">Resumo do pedido</h2>
                 <div className="flex justify-between px-6 py-1-5">
                   <span className="type-body-m text-text-primary">{line}</span>
-                  <span className="type-mono-m text-text-primary">{subtotal}</span>
+                  <span className="type-body-m-strong text-text-primary tabular-nums">
+                    {subtotal}
+                  </span>
                 </div>
                 <div className="flex justify-between px-6 pt-1-5 pb-3">
                   <span className="type-body-m text-text-secondary">Taxa de serviço</span>
-                  <span className="type-mono-m text-text-secondary">{fee}</span>
+                  <span className="type-body-m text-text-secondary tabular-nums">{fee}</span>
                 </div>
                 <div className="h-px bg-border-subtle" />
                 <div className="flex items-center justify-between px-6 py-4">
