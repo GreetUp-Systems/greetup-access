@@ -96,6 +96,31 @@ test("chooses a ticket type and a quantity up to what is available", async ({ pa
   await expect(more).toBeDisabled();
 });
 
+test("the choice sheet floats over the page and keeps its button in view", async ({ page }) => {
+  test.skip(!isPhone(page), "The sheet is the phone's.");
+  // Twelve ticket types: more than the screen holds.
+  await page.goto("/e/festival-de-cenarios-lista");
+  await openChoice(page);
+  const panel = chooser(page);
+
+  // Settled: space/4 from the sides and from the bottom, never over the top of the screen.
+  await expect
+    .poll(async () => {
+      const box = await panel.boundingBox();
+      return box === null ? null : [box.x, box.width, Math.round(box.y), Math.round(box.height)];
+    })
+    .toEqual([16, 328, 16, 748]);
+  await expect(panel.getByRole("button", { name: "Continuar" })).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByText("Subtotal")).toBeInViewport({ ratio: 1 });
+
+  const last = panel.getByRole("radio").last();
+  await expect(last).not.toBeInViewport();
+  await last.scrollIntoViewIfNeeded();
+  await last.click();
+  await expect(last).toBeChecked();
+  await expect(panel.getByRole("button", { name: "Continuar" })).toBeInViewport({ ratio: 1 });
+});
+
 test("a cancelled event shows the closed sales and no purchase", async ({ page }) => {
   await page.goto("/e/festival-cancelado");
 

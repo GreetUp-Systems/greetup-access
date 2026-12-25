@@ -171,6 +171,13 @@
   animation-timing-function: var(--easing-entrada);
 }
 
+/* A sheet loose over the page: it fits with its margins, and leaves with the one at the bottom. */
+[data-slot="drawer-content"][data-floating] {
+  --initial-transform: calc(100% + var(--space-4));
+
+  max-height: calc(100dvh - 2 * var(--space-4));
+}
+
 /*
  * The purchase bar that grows into the choice sheet, and back (SPEC-018 B5). The transition replaces
  * the sheet's own slide in the browsers that have it.

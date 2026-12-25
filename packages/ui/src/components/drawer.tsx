@@ -39,26 +39,36 @@ function DrawerContent({
   className,
   children,
   surface = "glass",
+  floating = false,
   ...props
 }: ComponentProps<typeof DrawerPrimitive.Content> & {
   /** Solid for the sheets of a task (Folha · Tipo de ingresso, Publicar), on bg/surface. */
   surface?: "glass" | "solid";
+  /**
+   * Loose over the page, space/4 from the edges and without the grabber: the bar that grows into it
+   * is the same piece (Folha · Escolha do ingresso, 139:957; motion.css).
+   */
+  floating?: boolean;
 }) {
   return (
     <DrawerPrimitive.Portal>
       <DrawerOverlay />
       <DrawerPrimitive.Content
         data-slot="drawer-content"
+        data-floating={floating || undefined}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col rounded-t-xl text-text-primary outline-none",
+          "fixed z-50 flex flex-col text-text-primary outline-none",
+          floating ? "inset-x-4 bottom-4 rounded-xl" : "inset-x-0 bottom-0 max-h-dvh rounded-t-xl",
           surface === "glass" ? "glass" : "bg-bg-surface",
           className,
         )}
         {...props}
       >
-        <div className="flex h-6 shrink-0 items-center justify-center" aria-hidden>
-          <div className="h-grabber-height w-grabber-width rounded-full bg-text-tertiary" />
-        </div>
+        {floating ? null : (
+          <div className="flex h-6 shrink-0 items-center justify-center" aria-hidden>
+            <div className="h-grabber-height w-grabber-width rounded-full bg-text-tertiary" />
+          </div>
+        )}
         {children}
       </DrawerPrimitive.Content>
     </DrawerPrimitive.Portal>

@@ -177,8 +177,21 @@ ela chega; sem medida própria, o esqueleto envolve um texto invisível com o me
 
 ### Folha · `drawer.tsx` (shadcn/ui)
 
-As folhas de vidro do celular ("Folha · Escolha do ingresso", `139:928`): `<Drawer>` com
-`<DrawerContent>`, `<DrawerHeader>` e `<DrawerTitle>`; alça `size/grabber-*`.
+As folhas do celular: `<Drawer>` com `<DrawerContent>`, `<DrawerHeader>` e `<DrawerTitle>`; alça
+`size/grabber-*`. A "Folha · Escolha do ingresso" (`139:957`) é `floating`: solta da página, a `space/4`
+das bordas, com `radius/xl` e sem alça, porque é a barra de compra que cresce.
+
+### Opção de ingresso · `TicketTypeList.tsx` (composição, `apps/web`)
+
+| Figma              | Nó         | Código                                                |
+| ------------------ | ---------- | ----------------------------------------------------- |
+| Opção de ingresso  | `646:3878` | `role="radio"` dentro de `<TicketTypeList>`           |
+| Estado = Escolhida |            | `aria-checked`: `border/accent` e `glass/tint-accent` |
+| Estado = Esgotada  |            | `disabled`, com "Esgotado" no lugar do disponível     |
+
+Um cartão por tipo, com o preço em Body/L Strong. Na folha do celular (`139:957`) e no cartão de compra do
+desktop (`141:1093`). Na folha, uma lista maior que a tela rola sozinha: quantidade, subtotal e botão ficam
+à vista. Os botões do Contador usam `glass/lens`.
 
 ### Cartaz · `event-cover.tsx`
 
