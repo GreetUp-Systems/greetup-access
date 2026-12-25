@@ -220,6 +220,26 @@ test.describe("opening an event", () => {
     await expect(card(page, "Encontro de Makers")).toBeFocused();
   });
 
+  test("opens at the top, even a page that barely scrolls", async ({ page }) => {
+    // The browser holds the scroll of the list at the end of a shorter page: a screen 17 px shorter
+    // than the event's page is where that showed.
+    await page.goto("/e/encontro-de-makers");
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    const width = page.viewportSize()!.width;
+    await page.setViewportSize({ width, height: height - 17 });
+    await page.goto("/explore");
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await card(page, "Encontro de Makers").scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await card(page, "Encontro de Makers").click();
+    await expect(page.getByRole("heading", { level: 1, name: "Encontro de Makers" })).toBeVisible();
+    // The poster has landed: under the top bar on the phone, under the header on the desktop.
+    await expect
+      .poll(async () => (await page.locator('[data-slot="event-cover"] img').boundingBox())?.y)
+      .toBe(isPhone(page) ? 56 : 104);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test("a filter chosen before is still there on the way back", async ({ page }) => {
     await page.goto("/");
     await category(page, "Cursos").click();

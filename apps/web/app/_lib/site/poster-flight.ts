@@ -20,7 +20,7 @@ export type PosterOrigin = "deck" | "list" | "recent" | "search";
 
 let flight: Flight | null = null;
 /** The last event opened from the site, whose page has the way back to it. */
-let opened: { slug: string; origin: PosterOrigin } | null = null;
+let opened: { slug: string; origin: PosterOrigin; arrived: boolean } | null = null;
 /** The person swiped back and the browser moved the page itself (Safari on an iPhone). */
 let swiped = false;
 let listening = false;
@@ -41,11 +41,8 @@ export function posterExpected(slug: string, origin: PosterOrigin): boolean {
   );
 }
 
-/**
- * Flies `poster` from the launch to where it is, from the point the flight is at by now. `scrolled`
- * is how much the page will still scroll up before it is seen.
- */
-export function landPoster(slug: string, poster: HTMLElement, scrolled = 0): void {
+/** Flies `poster` from the launch to where it is, from the point the flight is at by now. */
+export function landPoster(slug: string, poster: HTMLElement): void {
   if (flight === null || flight.slug !== slug || swiped || !motionAllowed()) {
     return;
   }
@@ -55,7 +52,7 @@ export function landPoster(slug: string, poster: HTMLElement, scrolled = 0): voi
     return;
   }
   const { from } = flight;
-  const move = `translate(${from.left - left}px, ${from.top - top - scrolled}px) scale(${from.width / width})`;
+  const move = `translate(${from.left - left}px, ${from.top - top}px) scale(${from.width / width})`;
   const animation = poster.animate(
     [
       { transform: move, transformOrigin: "0 0", zIndex: 1 },
@@ -67,7 +64,7 @@ export function landPoster(slug: string, poster: HTMLElement, scrolled = 0): voi
 }
 
 export function rememberOpened(slug: string, origin: PosterOrigin): void {
-  opened = { slug, origin };
+  opened = { slug, origin, arrived: false };
   swiped = false;
   if (!listening) {
     listening = true;
@@ -76,6 +73,15 @@ export function rememberOpened(slug: string, origin: PosterOrigin): void {
       swiped = event.hasUAVisualTransition;
     });
   }
+}
+
+/** Whether this is the event's page arriving from the site: true once for each opening. */
+export function takeArrival(slug: string): boolean {
+  if (opened === null || opened.slug !== slug || opened.arrived) {
+    return false;
+  }
+  opened.arrived = true;
+  return true;
 }
 
 /** Whether the event's page was opened from the site, and not from a link. */

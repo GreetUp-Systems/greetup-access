@@ -4,7 +4,7 @@ import { EventCover } from "@access/ui/components/event-cover";
 import { cn } from "@access/ui/lib/utils";
 import { useLayoutEffect, useRef } from "react";
 
-import { landPoster, launchPoster } from "../../_lib/site/poster-flight";
+import { landPoster, launchPoster, takeArrival } from "../../_lib/site/poster-flight";
 
 /**
  * The event's poster on its page. Opened from the site, it arrives from the card that was touched;
@@ -23,13 +23,17 @@ export function EventPoster({
   const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
+    // An event opens at the top of its page. Next.js leaves a page that barely scrolls where the
+    // list was held, since its first element is already in view.
+    if (leaves && takeArrival(slug)) {
+      window.scrollTo(0, 0);
+    }
     // The brand's art, of an event without a cover, has another shape on the page.
     const image = coverUrl === null ? null : ref.current?.querySelector("img");
     if (!image) {
       return;
     }
-    // The page of the event opens at its top, which Next.js scrolls to right after this.
-    landPoster(slug, image, leaves ? window.scrollY : 0);
+    landPoster(slug, image);
     return leaves ? () => launchPoster(slug, image) : undefined;
   }, [slug, coverUrl, leaves]);
 
