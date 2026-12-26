@@ -253,8 +253,7 @@ Cancelado (SPEC-014 9D) põe as duas metades e a perfuração em `border/danger`
 troca a placa pelo Carimbo girado 8° (`bg/danger-subtle`, borda `stroke/focus`, Heading/H4): o QR nunca
 aparece, mesmo com `qrValue` (M3). Utilizado e Transferido entram com o check-in (SPEC-009) e a
 transferência.
-As três partes levam `data-slot` (`ticket-top`, `ticket-perforation`, `ticket-base`): o esqueleto do
-ingresso aberto (Ingresso · Carregando, `465:7936`) pinta o topo e a base no tamanho deles.
+É o ingresso do fim da compra (SPEC-014 M27); o de Meus ingressos é o Ingresso com canhoto.
 
 ### QR Code · `qr-code.tsx`
 
@@ -280,11 +279,11 @@ Campo de texto, Item de lista, Barra superior e Toast; janela e código nas tela
 
 ### Avatar · `avatar.tsx` (shadcn/ui)
 
-| Figma           | Nó       | Código                                          |
-| --------------- | -------- | ----------------------------------------------- |
-| Avatar          | `279:11` | `<Avatar size="s \| m">` com `<AvatarFallback>` |
-| Tamanho = S · M |          | `size/avatar-s` (32) e `size/avatar-m` (40)     |
-| Iniciais        |          | o texto do `AvatarFallback` (sem foto no MVP)   |
+| Figma               | Nó       | Código                                                            |
+| ------------------- | -------- | ----------------------------------------------------------------- |
+| Avatar              | `279:11` | `<Avatar size="s \| m \| l">` com `<AvatarFallback>`              |
+| Tamanho = S · M · L |          | `size/avatar-s` (32), `size/avatar-m` (40) e `size/avatar-l` (64) |
+| Iniciais            |          | o texto do `AvatarFallback` (sem foto no MVP)                     |
 
 ### Tendência · `trend.tsx` (estilo do Badge do shadcn/ui)
 
@@ -298,47 +297,68 @@ linha, com a contagem na cápsula e o sublinhado `stroke/indicator` na seleciona
 
 ### Controle segmentado · `segmented-control.tsx` (shadcn/ui Tabs)
 
-| Figma               | Nó        | Código                                                      |
-| ------------------- | --------- | ----------------------------------------------------------- |
-| Controle segmentado | `154:520` | `<Tabs value onValueChange>` + `<SegmentedControl>`         |
-| Opção               |           | `<SegmentedControlItem value>`, a vista em `<TabsContent>`  |
-| Selecionada = 1 · 2 |           | `data-[state=active]`, a lente (`glass/lens` + `glass/rim`) |
+| Figma               | Nó        | Código                                                     |
+| ------------------- | --------- | ---------------------------------------------------------- |
+| Controle segmentado | `154:520` | `<Tabs value onValueChange>` + `<SegmentedControl>`        |
+| Opção               |           | `<SegmentedControlItem value>`, a vista em `<TabsContent>` |
+| Selecionada = 1 · 2 |           | a lente (`glass/lens` + `glass/rim`), que desliza até ela  |
 
 Duas vistas da mesma lista (Próximos e Anteriores, SPEC-014 M2): é a lista de um Tabs, com a semântica
 de abas e as setas do teclado. Ocupa a largura do conteúdo no celular; no desktop, ao lado do título,
 `size/segmented-control` (328). Hover segue a Aba de seção; pressionado e foco, a Barra de abas.
 
-### Cartão de evento · `event-card.tsx` (composição)
+### Ingresso com canhoto · `ticket-pass.tsx` (composição)
 
-| Figma                                  | Nó                  | Código                                                                         |
-| -------------------------------------- | ------------------- | ------------------------------------------------------------------------------ |
-| Tipo = Destaque                        | `154:521`           | `<EventCard type="feature" title date place countdown badges coverUrl action>` |
-| Tipo = Destaque largo                  | `468:70`            | `type="wide"` + `secondaryAction` ("Ver evento")                               |
-| Tipo = Linha                           | `154:562`           | `<EventCard type="row" state title detail tickets coverUrl>`                   |
-| Estado = Padrão · Anterior · Cancelado | `480:49`, `154:586` | `state="default" \| "past" \| "cancelled"` (Utilizado vem com o check-in)      |
-| Mostrar capa                           |                     | `coverUrl`; `null` mostra a arte da marca                                      |
-| Mostrar ação · Mostrar ver evento      |                     | `action`, `secondaryAction` (Botão/Inverso L, Botão/Fantasma L)                |
+| Figma                                           | Nó        | Código                                                               |
+| ----------------------------------------------- | --------- | -------------------------------------------------------------------- |
+| Ingresso com canhoto                            | `660:652` | `<TicketPass layout moment when coverUrl title date place stub>`     |
+| Formato = Celular · Desktop                     | `660:135` | `layout="card"`: em pé no celular, deitado a partir de `md`          |
+| Formato = Aberto celular · Aberto desktop       |           | `layout="open"`                                                      |
+| Estado = Hoje (o Quando com a luz)              |           | `moment="live"`; os outros são `"ahead"`, `"past"` e `"cancelled"`   |
+| Canhoto da lista                                |           | o `stub` de `NextEvent`, em `TicketsScreen.tsx`                      |
+| Canhoto do aberto · Válido, Emitindo, Cancelado |           | `apps/web/app/_components/tickets/TicketStub.tsx`, com a Placa do QR |
 
-Os eventos de Meus ingressos (SPEC-014 M1, M6). Destaque: a arte no topo com `size/card-art` (172) de
-altura e a Contagem em vidro sobre ela. Destaque largo: o próximo evento no desktop, a arte com
-`size/feature-art` (560) ao lado. Linha: a Miniatura, o título e o detalhe; Anterior e Cancelado
-esmaecidos, e o Cancelado com o Status. Sem capa, a arte da marca exportada do componente com Mostrar
-capa desligada (`cover-card.svg`, `cover-feature.svg` e a Miniatura). Selos e Contagem são cápsulas
-`size/status-m` com `space/2-5` nas laterais. Com `asChild`, o filho único (um link) vira o cartão,
-que abre por inteiro (M7), com o foco de `border/accent`; `heading` dá o nível do título.
+O próximo evento de Meus ingressos e o ingresso aberto (SPEC-014 M20 a M25). A forma, com os dois recortes
+do picote, é uma máscara em `styles/tickets.css`; o canhoto tem `size/ticket-stub` (92),
+`size/ticket-stub-wide` (248, deitado) ou `size/ticket-stub-open` (328). A luz da capa sobre a peça é o
+`<CoverTint>` (`event-cover.tsx`), que some em aparelho com pouca memória. Um evento que passou tem a capa
+apagada (`cover-past`); um cancelado, o contorno `border/danger`. O carimbo e a placa são do `TicketStub`: o QR
+nunca aparece num ingresso cancelado, mesmo com o token (M3). O que vai em `children` fica por cima da peça:
+o link que a abre por inteiro (`ticket-open`).
 
-### Carrossel e Ponto de paginação · `carousel.tsx` (shadcn/ui Carousel, embla)
+O cartão tocado vira o ingresso aberto por uma transição de tela (`lib/site/ticket-scene.ts`), que nomeia o
+corpo e o cartaz só enquanto eles andam.
+
+### Fita de ingresso · `ticket-strip.tsx` (composição)
+
+| Figma             | Nó        | Código                                                   |
+| ----------------- | --------- | -------------------------------------------------------- |
+| Fita de ingresso  | `661:245` | `<TicketStrip asChild coverUrl title detail count when>` |
+| Largura = Celular | `661:227` | uma sobre a outra, em `<TicketPile>`                     |
+| Largura = Desktop | `661:236` | três por linha, a capa inteira em cima                   |
+
+Os outros eventos de Próximos (SPEC-014 M20), nas cores da capa. Anteriores (`157:2067`, `157:2232`) não tem
+componente: é o `<CoverPoster>` apagado com o nome e o detalhe embaixo.
+
+### Na entrada · `dialog-door.tsx` (shadcn/ui Dialog)
+
+`<DialogDoor from>` (`663:6749`, `663:6769`): a tela inteira, sempre no modo claro, que nasce da peça tocada e
+volta para ela. Quem a usa é o `TicketDoor` (`apps/web/app/_components/tickets/TicketDoor.tsx`), com um QR por
+ingresso (`size/door-code`, 440, no máximo) e a tela acesa (`use-wake-lock.ts`), SPEC-014 M23.
+
+### Carrossel e Ponto de paginação · `carousel.tsx` (shadcn/ui Carousel, embla) e `page-dots.tsx`
 
 | Figma                   | Nó               | Código                                                                          |
 | ----------------------- | ---------------- | ------------------------------------------------------------------------------- |
 | (sem componente)        |                  | `<Carousel opts onSelectedIndexChange>`, `<CarouselContent>`                    |
 |                         |                  | `<CarouselItem>`                                                                |
-| Ponto de paginação      | `480:10`         | `<CarouselDots>`                                                                |
+| Ponto de paginação      | `480:10`         | `<PageDots count current>`; dentro do carrossel, `<CarouselDots>`               |
 | Estado = Atual · Padrão | `480:8`, `480:9` | `size/dot-active` × `size/dot` em `text/primary`; `size/dot` em `text/tertiary` |
 
-Desliza entre os ingressos do evento no celular (SPEC-014 M11), um por vez, e anda com as setas do
-teclado: o carrossel é uma parada do Tab, com o foco de `border/accent`. Os pontos ficam numa
-linha com `space/1-5` entre eles e são decorativos: a legenda da tela diz qual ingresso está à vista.
+Desliza entre os canhotos dos ingressos do evento e entre os códigos na entrada (SPEC-014 M22, M23), um por
+vez, e anda com as setas do teclado: o carrossel é uma parada do Tab, com o foco de `border/accent`. Os pontos
+ficam numa linha com `space/1-5` entre eles e são decorativos: a tela diz qual ingresso está à vista
+("Ingresso 1 de 3").
 
 ### Progresso · `progress.tsx` (shadcn/ui)
 
@@ -393,6 +413,12 @@ celular. A lente é uma peça só, que escorrega até a aba selecionada (`glass.
 de destaque e o rótulo em `glass/accent`. Pressionada, só a lente; foco, o anel interno. Ícones sempre preenchidos (`fill-icons.tsx`). O Selo da aba entra quando uma tela usar.
 No sistema do produtor, Painel · Eventos · Recebimento; no site (`SiteTabBar`), Início · Ingressos ·
 Conta, com `HouseFill`, `TicketFill` e `UserFill` (Mobile · Conta, `300:4512`).
+
+### Conta · `apps/web/app/_components/site/AccountScreen.tsx` (composição)
+
+A lista curta da SPEC-016 S34 (`300:4512`, `300:4244`; quem produz, `391:4135`, `370:13566`), a mesma nas duas
+larguras, com `size/account-list` (600): a identidade com o Avatar L e os Arcos da primeira venda ao fundo
+(`account-arches`), e os grupos com Meus ingressos, Vender ingressos ou Painel do produtor, e Sair.
 
 ### Cabeçalho do site · `apps/web/app/_components/site/SiteHeader.tsx` (composição)
 
@@ -608,7 +634,7 @@ Cabeçalho da folha (`354:15055`): título em Heading/H4 e o fechar de 44.
 
 ## Ícones
 
-Página "Ícones" (`27:2`): 47 ícones, dos quais 43 são Lucide com o mesmo nome (`Ícone/ticket` →
+Página "Ícones" (`27:2`): 48 ícones, dos quais 44 são Lucide com o mesmo nome (`Ícone/ticket` →
 `Ticket` de `lucide-react`), traço 1,75, tamanhos `size/icon-sm` (16), `size/icon-md` (20) e
 `size/icon-lg` (24). Os `*-fill` são próprios e vão para `fill-icons.tsx`, exportados do Figma com o
 preenchimento em `currentColor`, quando a primeira tela precisar: já estão `layout-grid-fill`,

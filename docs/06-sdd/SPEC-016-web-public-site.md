@@ -147,7 +147,7 @@ Na 16A, o `387:4114` vale pelo cabeçalho; o cartaz com a capa é conferido na S
 | Opção, Filtro de cidade (Filtros)                   | `option.tsx` dentro de `Popover` no desktop e `Drawer` no celular                                  |
 | Cabeçalho da folha, Barra de ações (Folha)          | `Drawer` (vaul) com cabeçalho e rodapé                                                             |
 | Barra de abas (Barra de abas)                       | `tab-bar.tsx` (SPEC-015 15B), com Início · Ingressos · Conta                                       |
-| Cartão de evento, "Mostrar capa" (Cartão de evento) | o da 9D, com a capa do evento                                                                      |
+| Cartão de evento, "Mostrar capa" (Cartão de evento) | o da 9D, com a capa do evento; desde a 9F, o Ingresso com canhoto e a Fita de ingresso             |
 
 ## 6. Comportamento
 
