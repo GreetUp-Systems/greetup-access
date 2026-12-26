@@ -298,8 +298,8 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   "Sair" encerra a sessão Privy e volta ao Início do site.
 - **Painel:** com perfil e sem `ready`, a configuração: o arco com "2 de 5 etapas", a etapa de agora
   com "Continuar", que leva ao Recebimento, e a lista das etapas. Ao lado, o rascunho mais próximo, com
-  "Continuar" (abre o evento) e "Criar outro"; sem rascunho, "Monte seu primeiro evento". Etapa em
-  análise, a caminho ou com erro diz isso no lugar do botão, como na lista.
+  "Continuar" (abre o evento) e "Criar outro"; sem rascunho, "Monte seu primeiro evento". Uma etapa em
+  análise ou a caminho não tem botão; uma que falhou tem "Ver detalhes".
 - **Painel de quem pode vender:** os dois números com a tendência, o gráfico (SPEC-018, 18B), o
   próximo evento, os outros eventos e as últimas 4 vendas. O topo diz o dia e, quando houve venda,
   "5 ingressos vendidos hoje" ("5 ingressos hoje" no celular, onde "Criar evento" vira um botão
@@ -697,7 +697,7 @@ a ponta da SPEC-005.
 
 ## 13. Definição de pronto
 
-- [ ] 15F: Painel ao vivo, com testes e conferência visual em 360/1440, claro e escuro.
+- [x] 15F: Painel ao vivo, com testes e conferência visual em 360/1440, claro e escuro (26/12/2026).
 - [ ] 15E: dados exigidos de brasileiros, com testes, conferência visual em 360/1440 e um cadastro
       aprovado pela BlindPay Development no staging.
 - [ ] Telas do §5 e componentes do §5.3 revisados pelo Matheus.

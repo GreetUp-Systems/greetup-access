@@ -87,7 +87,7 @@ export function SalesOverview({
                   key={[...arrival.keys].join()}
                   aria-hidden
                   data-slot="sale-added"
-                  className="pointer-events-none absolute -bottom-3 left-2-5 z-10 sale-plus rounded-full bg-bg-success-subtle px-2-5 py-0-5 type-badge-m whitespace-nowrap text-text-success md:bottom-5 md:left-full md:-ml-2"
+                  className="pointer-events-none absolute -bottom-3 left-2-5 z-10 sale-plus rounded-full bg-bg-success-subtle px-2-5 py-0-5 type-badge-m whitespace-nowrap text-text-success md:left-4"
                 >
                   + {formatShortPrice(arrival.salesCents)}
                 </span>
