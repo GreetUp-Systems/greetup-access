@@ -1053,6 +1053,12 @@
           "values": { "Value": 200 }
         },
         {
+          "name": "size/arch-xl",
+          "type": "FLOAT",
+          "web": "var(--size-arch-xl)",
+          "values": { "Value": 232 }
+        },
+        {
           "name": "size/footer-brand",
           "type": "FLOAT",
           "web": "var(--size-footer-brand)",
