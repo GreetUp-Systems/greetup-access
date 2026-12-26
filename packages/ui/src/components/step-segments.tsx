@@ -36,7 +36,7 @@ function StepSegments({
           const step = index + 1;
           const here = step === current;
           return (
-            <li key={name} className="flex-1">
+            <li key={step} className="flex-1">
               <button
                 type="button"
                 aria-label={`Pergunta ${step}: ${name}`}

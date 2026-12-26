@@ -116,7 +116,8 @@ export function FormFrame({
         </Button>
         <p
           className={cn(
-            "min-w-0 truncate type-body-l-strong text-text-primary md:flex-1 md:type-heading-h4",
+            // The progress gives the room when there is little: the name is read whole.
+            "min-w-0 truncate type-body-l-strong text-text-primary md:mr-auto md:flex-none md:type-heading-h4",
             questions === undefined ? "flex-1" : "hidden md:block",
           )}
         >

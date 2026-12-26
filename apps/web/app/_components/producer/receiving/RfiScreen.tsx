@@ -270,7 +270,7 @@ export function RfiScreen() {
       {...frame}
       {...(total > 1
         ? {
-            questions: pending.request.map((asks, index) => `${index + 1}. ${asks.title}`),
+            questions: pending.request.map((asks) => asks.title),
             current: passo,
             onQuestion: (question: number) => flow.go(rfiHref(question)),
           }
