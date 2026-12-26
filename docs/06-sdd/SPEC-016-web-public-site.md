@@ -131,6 +131,7 @@ Cada parte é um PR próprio, com a conferência visual 360/1440 registrada.
 | Conta · quem compra                   | `/me`                        | `300:4512`  | `300:4244`  |
 | Conta · quem também produz            | `/me`                        | `391:4135`  | `370:13566` |
 | Página do evento (proposta, S12)      | `/e/[slug]`                  | —           | `387:4114`  |
+| Endereço que não existe (S35)         | qualquer outro               | `686:6830`  | `686:6703`  |
 
 Na 16A, o `387:4114` vale pelo cabeçalho; o cartaz com a capa é conferido na SPEC-015 15D (S21).
 

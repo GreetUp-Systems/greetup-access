@@ -293,7 +293,8 @@ Negativa · Neutra). A seta acompanha a cor, e a direção também é lida pelo 
 ### Aba de seção · `tabs.tsx` (shadcn/ui)
 
 `<Tabs>`, `<TabsList>`, `<TabsTrigger value count>` e `<TabsContent>` (`283:18`): só a variante de
-linha, com a contagem na cápsula e o sublinhado `stroke/indicator` na selecionada.
+linha, com a contagem na cápsula e o sublinhado `stroke/indicator` na selecionada. Sem uso desde a 15G,
+que passou Eventos para o Controle segmentado.
 
 ### Controle segmentado · `segmented-control.tsx` (shadcn/ui Tabs)
 
@@ -305,7 +306,7 @@ linha, com a contagem na cápsula e o sublinhado `stroke/indicator` na seleciona
 
 Duas vistas da mesma lista (Próximos e Anteriores, SPEC-014 M2): é a lista de um Tabs, com a semântica
 de abas e as setas do teclado. Ocupa a largura do conteúdo no celular; no desktop, ao lado do título,
-`size/segmented-control` (328). Hover segue a Aba de seção; pressionado e foco, a Barra de abas.
+`size/segmented-control` (328). Em Eventos são três: À venda, Rascunhos e Encerrados (SPEC-015 C12). Hover segue a Aba de seção; pressionado e foco, a Barra de abas.
 
 ### Ingresso com canhoto · `ticket-pass.tsx` (composição)
 
@@ -381,15 +382,6 @@ para quem compra, só com a inicial e o e-mail (S3), e `365:260` para quem tamb�
 iniciais, o nome público e o e-mail. O menu do site abre abaixo do avatar, alinhado à direita dele.
 Na Folha · Conta (`293:2785`) o mesmo Item de menu tem 44 de altura e é um link comum:
 `menuItemVariants({ size: "m" })`.
-
-### Tabela · `table.tsx` (partes do shadcn/ui Table)
-
-As tabelas do sistema do produtor (Eventos `307:2983`, os tipos de ingresso):
-`<Table>` com `<TableHeader>` (a linha `bg/subtle` com `<TableHead>` em Label/S), `<TableBody>`,
-`<TableRow>` e `<TableCell>`. Não é componente no Figma: as telas desenham com quadros. As linhas
-são flex com os papéis de tabela, para a linha inteira ser o link do evento; cada divisor tem 12 de
-cada lado. As colunas usam `size/column-s` (120), `column-m` (140), `column-l` (180) e
-`column-xl` (200); a coluna sem largura ocupa o resto.
 
 ### Barra lateral · `sidebar.tsx` (shadcn/ui Sidebar, flutuante e recolhível em ícones)
 
@@ -538,24 +530,54 @@ redimensionar. A borda é interna, como o traço do Figma (`inset-ring`), para m
 
 O ícone Lucide de 24 num círculo de 64 (`space/16`) e o rótulo em Body/S; Selecionada enche o círculo
 com `bg/accent`, e o ícone vai a `icon/on-accent`. Com `asChild`, o filho é a categoria: no
-formulário do evento, o `<label>` de uma opção de rádio escondida, que desenha o foco no círculo
-(`group-has-focus-visible`); no site, o botão que filtra. Rótulos e ícones das nove categorias em
+site, o botão que filtra. No evento do produtor, a escolha é a Opção de categoria. Rótulos e ícones das nove categorias em
 `apps/web/app/_lib/event-categories.ts` (SPEC-015 E2, §5.3).
 
-### Envio de capa · `cover-field.tsx` (composição com o Button e o Progresso)
+### Envio da capa · `cover-field.tsx` (composição com o Button)
 
-| Figma                                      | Nó                                     | Código                                               |
-| ------------------------------------------ | -------------------------------------- | ---------------------------------------------------- |
-| Envio de capa                              | `378:90`                               | `<CoverField state previewUrl progress errorDetail>` |
-| Estado = Vazio · Enviando · Enviada · Erro | `378:20`, `378:42`, `378:48`, `378:72` | `state="empty" \| "uploading" \| "sent" \| "error"`  |
+| Figma                                      | Nó        | Código                                                           |
+| ------------------------------------------ | --------- | ---------------------------------------------------------------- |
+| Envio da capa                              | `679:511` | `<CoverField state previewUrl incomingUrl progress errorDetail>` |
+| Estado = Vazio · Enviando · Enviada · Erro |           | `state="empty" \| "uploading" \| "sent" \| "error"`              |
 
-A capa 16:9 do evento, enviada ao R2. Vazio: tracejado `border/strong` sobre `bg/subtle`, "Arraste a
-capa ou escolha um arquivo" (no celular, "Escolha a imagem da capa", sem o selo do ícone: `590:11793`)
-e "Escolher arquivo". Enviando: o progresso num cartão sobre o véu. Enviada: a capa cortada no centro
-com "Trocar capa"; o botão de remover do componente não entra, porque a interface não remove a capa
-(SPEC-015 E7). Erro: `bg/danger-subtle` com `border/danger`, o que fazer e "Escolher outro arquivo".
-O `<input type="file">` fica escondido; no desktop o arquivo também pode ser solto sobre o campo, e o
-estado é anunciado quando muda.
+A capa 16:9 do evento, enviada ao R2, sobre a Arte do evento. Vazio: os arcos da marca, "Arraste a imagem
+para cá" (no celular, "Escolha a imagem da capa") e "Escolher imagem". Enviando: a imagem escolhida
+(`incomingUrl`) sobe com o que já foi enviado, sob um fio de luz. Enviada: a capa cortada no centro com
+"Trocar capa"; a interface não remove a capa (SPEC-015 E7). Erro: `border/danger`, o que houve e "Escolher
+outra imagem". O `<input type="file">` fica escondido; no desktop a imagem também pode ser solta sobre o
+campo, e o estado é anunciado quando muda. O componente antigo (`378:90`) está marcado como substituído.
+
+### Criar evento · `styles/create-event.css`
+
+Página "Criar evento" (`673:5`), as peças da SPEC-015 15G:
+
+| Figma                        | Nó                       | Código                                                                                              |
+| ---------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Progresso da criação         | `673:75`                 | `<StepSegments steps current reachable onSelect>` (`step-segments.tsx`)                             |
+| Nome do evento               | `673:98`                 | `<TitleField>` (`title-field.tsx`), que cresce com o texto                                          |
+| Opção de categoria           | `673:127`                | `<CategoryOption icon label>` (`category-option.tsx`), um rádio                                     |
+| Calendário e Dia             | `674:351`, `673:152`     | `<Calendar start end month disabled onDayClick>` (`calendar.tsx`, shadcn/ui sobre react-day-picker) |
+| Faixa de horários e Horário  | `674:402`, `673:159`     | `<TimeStrip times value resting>` (`time-strip.tsx`, shadcn/ui Toggle Group)                        |
+| Começa e termina             | `674:77`                 | dentro do `<SchedulePicker>` (`apps/web`), com a Faixa e o Calendário                               |
+| Lotação                      | `674:448`                | `<NumberStepper value onStep>` (`number-stepper.tsx`)                                               |
+| Arte do evento               | `675:214`                | `<EventArt src icon>` (`event-preview.tsx`): a capa ou os arcos com o ícone da categoria            |
+| Prévia do evento e sua linha | `675:308`, `675:231`     | `<EventPreview layout="poster" \| "strip">` (`event-preview.tsx`)                                   |
+| Tipo de ingresso             | `677:273`                | `<TicketTypeButton>` e, na janela, `<TicketTypePreview>` (`ticket-type.tsx`)                        |
+| Adicionar tipo de ingresso   | `677:279`                | `<AddTicketType>` (`ticket-type.tsx`)                                                               |
+| Lugares                      | `677:287`                | `<SeatsBar types capacity taken free>` (`ticket-type.tsx`)                                          |
+| Onde a capa aparece          | `677:344`                | `<CoverPlaces src>` (`cover-places.tsx`)                                                            |
+| Parte do evento              | `677:400`                | `<EventPart icon value detail missing>` (`event-part.tsx`)                                          |
+| Publicação e Barra do evento | `678:410`, `678:479`     | `<PublicationCard>`, `<SalesCard>` e as barras do celular (`Publication.tsx`, `apps/web`)           |
+| Evento na lista              | `678:561`                | `<EventRows>` (`apps/web`)                                                                          |
+| Publicando · No ar           | `683:18611`, `683:18637` | `<PublishScene>` (`apps/web`) com o `<PublishArch>` (`publish-arch.tsx`)                            |
+
+O que ainda não foi respondido aparece como um osso (`bone`), que vira o texto quando a resposta chega
+(`born`). Entre uma pergunta e outra, a arte, a pergunta e a ação são nomes de transição próprios
+(`event-art`, `event-question`, `event-action`), postos por `apps/web/app/_lib/producer/event-scene.ts`; com
+menos movimento pedido, a tela só troca. Em telas com menos de 860 de altura, a Fita sai da pergunta do
+calendário, para nada rolar. O que fica ao lado da pergunta ou do evento, e a linha
+inteira da lista, dependem do espaço que a página tem de fato, com a barra lateral aberta ou recolhida: a
+variante `beside`, dentro de `room`. Sem esse espaço, vale o desenho do celular, em qualquer janela.
 
 ### Trilha · `breadcrumb.tsx` (shadcn/ui Breadcrumb)
 
@@ -599,17 +621,17 @@ as barras deslizam de um para o outro. `arriving` leva a leitura à barra de hoj
 
 ### Painel · `apps/web/app/_components/producer/` (composições, página "Stat Card" `113:7`)
 
-| Figma                           | Nó          | Código                                                                                          |
-| ------------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
-| Número do gráfico               | `643:596`   | `<MetricChoice>` com `<MetricChoiceItem icon label trend currency added>` (`metric-choice.tsx`) |
-| Período                         | `643:597`   | `<ChoiceRow size="s">`                                                                          |
-| Arco de progresso               | `642:412`   | `<ArchProgress size="m \| l" value reading caption>` (`arch-progress.tsx`)                      |
-| Arcos da primeira venda         | `650:12553` | `<OpenArches>` (`open-arches.tsx`) atrás do `<FirstSaleInvitation kind>`                        |
-| Próximo evento                  | `643:552`   | `<NextEventCard paused>`                                                                        |
-| Estado = Rascunho               |             | `<DraftCard event notice>`                                                                      |
-| Capa · Luz da capa              |             | `<CoverPoster>` e `<CoverLight>` (`event-cover.tsx`)                                            |
-| Etapa da configuração           | `650:12261` | as linhas do `<SetupCard steps>`                                                                |
-| Outros eventos · Últimas vendas | `284:1571`  | `<OtherEventsCard>` e `<RecentSalesCard arrived>`                                               |
+| Figma                           | Nó          | Código                                                                                                  |
+| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
+| Número do gráfico               | `643:596`   | `<MetricChoice>` com `<MetricChoiceItem icon label trend currency added>` (`metric-choice.tsx`)         |
+| Período                         | `643:597`   | `<ChoiceRow size="s">`                                                                                  |
+| Arco de progresso               | `642:412`   | `<ArchProgress size="m \| l" value reading caption>` (`arch-progress.tsx`)                              |
+| Arcos da primeira venda         | `650:12553` | `<OpenArches>` (`open-arches.tsx`) atrás do `<FirstSaleInvitation kind>` e do `<ArchedMessage>` do site |
+| Próximo evento                  | `643:552`   | `<NextEventCard paused>`                                                                                |
+| Estado = Rascunho               |             | `<DraftCard event notice>`                                                                              |
+| Capa · Luz da capa              |             | `<CoverPoster>` e `<CoverLight>` (`event-cover.tsx`)                                                    |
+| Etapa da configuração           | `650:12261` | as linhas do `<SetupCard steps>`                                                                        |
+| Outros eventos · Últimas vendas | `284:1571`  | `<OtherEventsCard>` e `<RecentSalesCard arrived>`                                                       |
 
 O arco G tem `size/arch-l` (200) no desktop e `size/arch-s` (96) no celular; o M, `size/arch-m` (142). Os
 movimentos são de `styles/dashboard.css`: o arco que se enche, os arcos que se abrem, a linha nova e o
@@ -634,7 +656,7 @@ Cabeçalho da folha (`354:15055`): título em Heading/H4 e o fechar de 44.
 
 ## Ícones
 
-Página "Ícones" (`27:2`): 48 ícones, dos quais 44 são Lucide com o mesmo nome (`Ícone/ticket` →
+Página "Ícones" (`27:2`): os ícones Lucide têm o mesmo nome (`Ícone/ticket` →
 `Ticket` de `lucide-react`), traço 1,75, tamanhos `size/icon-sm` (16), `size/icon-md` (20) e
 `size/icon-lg` (24). Os `*-fill` são próprios e vão para `fill-icons.tsx`, exportados do Figma com o
 preenchimento em `currentColor`, quando a primeira tela precisar: já estão `layout-grid-fill`,
@@ -658,8 +680,8 @@ produtor, a conta (menu e folha), a barra recolhida e os estados de carregamento
 360 e 1440 (o Painel também no modo claro). Os IDs de cada quadro estão na
 [SPEC-015](../06-sdd/SPEC-015-web-producer.md) §5.1.
 
-Página "Produtor": Criar perfil, o Recebimento e o Evento (o rascunho em 3 passos, os detalhes em 4,
-a página do evento com a edição por seção, o tipo de ingresso e a publicação), em 360 e 1440. Os IDs
+Página "Produtor": Criar perfil, o Recebimento e o Evento (as seis perguntas, o tipo de ingresso, a página
+do evento, a edição de uma parte e a publicação), em 360 e 1440. Os IDs
 de cada quadro estão na [SPEC-015](../06-sdd/SPEC-015-web-producer.md) §5.2.
 
 Página "Compra" (`138:321`): página do evento, escolher ingresso, identificação (e-mail e código),
@@ -668,6 +690,7 @@ de borda (indisponível, valor mínimo, esgotou, total mudou, pagamento não con
 e entrar). Os IDs de cada quadro estão na [SPEC-014](../06-sdd/SPEC-014-web-purchase.md) §5 e §6.
 
 Página "Site público" (`325:2`): Início, Para produtores, Explorar, a área do comprador (Meus
-ingressos, o ingresso e a Conta, de quem compra e de quem também produz) e a proposta da página do
+ingressos, o ingresso e a Conta, de quem compra e de quem também produz), o endereço que não existe
+(`686:6830`, `686:6703`) e a proposta da página do
 evento com o Cabeçalho do site, em 360 e 1440. Os IDs de cada quadro estão na
 [SPEC-016](../06-sdd/SPEC-016-web-public-site.md) §5.1.

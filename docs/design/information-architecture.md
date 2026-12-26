@@ -139,7 +139,7 @@ Sistema do produtor
   checkout). Os nós de cada tela estão nas SPECs 015 e 016.
 - **Componentes:** Vitrine (Cartão da vitrine, Destaque da vitrine, Chip de filtro, Categoria);
   Filtros (Opção, Filtro de cidade); Site (Cabeçalho do site, Busca do site, Rodapé do site,
-  Pergunta); Folha (Cabeçalho da folha, Barra de ações); Envio de arquivo (Envio de capa); Barra
+  Pergunta); Folha (Cabeçalho da folha, Barra de ações); Envio de arquivo (Envio da capa); Barra
   lateral (Barra lateral, Menu da conta com as variantes Painel e Site).
 - **Modo claro:** "Desktop · Início (claro)" e "Desktop · Painel (claro)" trocam o modo da coleção
   Color; capas e cartões de cidade ficam sempre escuros.

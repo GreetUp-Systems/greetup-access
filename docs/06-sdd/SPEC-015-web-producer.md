@@ -280,6 +280,7 @@ real (§11). O resto da SPEC-016 vem depois da validação.
 | Tipo de ingresso · Erros                                | sobreposição                            | `682:17959` | `682:16954` |
 | Evento · Novo · 6 Sobre                                 | `/producer/events/[id]/details?passo=3` | `682:18101` | `682:17184` |
 | Evento · Rascunho incompleto                            | `/producer/events/[id]`                 | `683:18916` | `683:17371` |
+| Rascunho incompleto · O que falta                       | `/producer/events/[id]`                 | `686:26681` | no cartão   |
 | Evento · Rascunho                                       | `/producer/events/[id]`                 | `683:19071` | `683:17623` |
 | Evento · Verificação em análise                         | `/producer/events/[id]`                 | `683:19210` | `683:17811` |
 | Evento · Editar uma parte (Data e horário)              | `/producer/events/[id]?editar=data`     | `683:19349` | `683:18008` |
@@ -304,7 +305,7 @@ real (§11). O resto da SPEC-016 vem depois da validação.
 | Próximo evento, Etapa da configuração (Stat Card)             | `NextEventCard`, `DraftCard`, `SetupCard`                     |
 | Etapa (Etapas)                                                | composição com `Button`                                       |
 | Área de texto (Campo de texto)                                | `Textarea`                                                    |
-| Envio de arquivo e Envio de capa (Envio de arquivo)           | `<input type="file">` com `Button`; a capa com prévia         |
+| Envio de arquivo e Envio da capa (Envio de arquivo)           | `<input type="file">` com `Button`; a capa com prévia         |
 | Cabeçalho da folha, Barra de ações (Folha)                    | `Drawer` (vaul) e barra fixa de vidro                         |
 | Progresso da criação, Prévia do evento (Criar evento)         | `StepSegments`, `EventPreview`                                |
 | Nome do evento, Opção de categoria, Lotação (Criar evento)    | `TitleField`, `CategoryOption`, `NumberStepper`               |
@@ -544,9 +545,10 @@ rfi_submission_failed`, Falha ao enviar.
   a data no futuro e os tipos dentro da lotação. O arco diz "N de 6"; abaixo, "Pronto para publicar", "Falta
   1 item", "Faltam N itens" ou, quando só falta esperar, "Quase lá", e a lista do que falta, com a ação que
   resolve. "Publicar evento" fica desabilitado enquanto faltar algo. No celular, a barra de baixo diz o
-  primeiro item que se resolve ali e leva a ele; sem nenhum, "Publicar". "Publicar evento" abre "Publicar o
-  evento?": "Ele entra no site e as vendas abrem na hora. Depois de publicado, o evento não volta a ser
-  rascunho e os tipos de ingresso não podem mais ser apagados."
+  primeiro item que se resolve ali e leva a ele; sem nenhum, "Publicar". Tocar no que ela diz abre a lista
+  completa numa folha. "Publicar evento" abre "Publicar o evento?": "Ele entra no site e as vendas abrem na
+  hora. Depois de publicado, o evento não volta a ser rascunho e os tipos de ingresso não podem mais ser
+  apagados."
 - **A cena (C11):** confirmar chama `POST /api/events/:id/publish`. A tela inteira mostra o cartaz e o arco
   correndo ("Publicando"), por no mínimo 400 ms. Publicado, o arco se fecha e aparecem "Seu evento está no
   ar", o link com "Copiar", "Ver página" e "Ir para o evento". Se a publicação falha, a cena se desfaz e a
@@ -752,8 +754,8 @@ a ponta da SPEC-005.
 
 ## 13. Definição de pronto
 
-- [ ] 15G: criar evento em seis perguntas, a página do evento e a publicação, com testes e conferência
-      visual em 360/1440, claro e escuro.
+- [x] 15G: criar evento em seis perguntas, a página do evento e a publicação, com testes e conferência
+      visual em 360/1440, claro e escuro (26/12/2026).
 - [x] 15F: Painel ao vivo, com testes e conferência visual em 360/1440, claro e escuro (26/12/2026).
 - [ ] 15E: dados exigidos de brasileiros, com testes, conferência visual em 360/1440 e um cadastro
       aprovado pela BlindPay Development no staging.
