@@ -2,7 +2,7 @@
 
 > **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026; a v2.2 (15F), em 24/12/2026
 >
-> **Versão:** 2.2 (15F: o Painel ao vivo, L1 a L9); 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
+> **Versão:** 2.3 (Criar perfil mostra a conta em uso e recusa e-mail no nome, N9); 2.2 (15F: o Painel ao vivo, L1 a L9); 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
 > 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
 > página do evento com o resumo por seção e a publicação, E4–E7; a capa no cartaz do celular); 1.8
 > (formulários do Recebimento em passos curtos, sem rolar, e o CEP preenchendo o
@@ -61,6 +61,7 @@ ser validada (§11). O site público (vitrine, busca, Para produtores, Conta) é
 | N6  | O Painel tem ingressos vendidos e vendas com tendência contra o período anterior, o gráfico de vendas por dia e as vendas recentes, sem dados de quem comprou (15A). Gráficos e comparações além disso ficam para a SPEC-012.                                                                                                                                                                               |
 | N7  | Recebimento é item da navegação. No celular, a raiz da aba mostra o estado da verificação (em análise, pendência, recusado, liberando, pronto, erro); termos, dados e documentos abrem como páginas internas, com voltar e sem abas.                                                                                                                                                                        |
 | N8  | O logo acompanha o tema: a palavra "Access" usa `text/primary` (no Figma, ajustado; no código, entra na 15B). Hoje ela é branca fixa e some no modo claro.                                                                                                                                                                                                                                                  |
+| N9  | Criar perfil diz com qual conta a pessoa está, com a saída para usar outra, e o nome público não aceita e-mail, na tela e na API. Em 25/12/2026, no staging, quem já estava na conta de comprador tomou a tela pelo login e o e-mail virou nome público de um perfil a mais.                                                                                                                                |
 | P1  | Só pessoa física (KYC Standard) no piloto. Empresa (KYB) vem antes da abertura ao mercado (07/10/2026).                                                                                                                                                                                                                                                                                                     |
 | P2  | (Substituída pela R13.) O comprovante de endereço fica fora do formulário (opcional no KYC Standard); se a BlindPay pedir, chega como pedido de informações (RFI).                                                                                                                                                                                                                                          |
 | P3  | O motivo da recusa é lido na hora da BlindPay, como o RFI, e não é gravado nem logado: só os `kyc_warnings` não resolvidos, com código e mensagem. Os `fraud_warnings` são sinais do modelo de risco, não motivos, e não saem da API (08/10/2026).                                                                                                                                                          |
@@ -179,6 +180,7 @@ real (§11). O resto da SPEC-016 vem depois da validação.
 | Criar perfil (focado)                                   | `/producer/start`                       | `305:5771`  | `303:4779`  |
 | Criar perfil · Nome vazio                               | `/producer/start`                       | `519:9493`  | `498:3443`  |
 | Criar perfil · Falha                                    | `/producer/start`                       | `501:4639`  | `498:3500`  |
+| Criar perfil · Nome com e-mail                          | `/producer/start`                       | `656:13682` | `656:13621` |
 | Recebimento · Configuração (raiz, etapa Termos)         | `/producer/receiving`                   | `501:5529`  | —           |
 | Recebimento · Configuração · Seus dados (raiz)          | `/producer/receiving`                   | `520:5646`  | —           |
 | Recebimento · Configuração · Documentos (raiz)          | `/producer/receiving`                   | `520:5797`  | —           |
@@ -335,7 +337,9 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
 
 ### Criar perfil e Recebimento (KYC Standard, pessoa física)
 
-- **Criar perfil:** tela focada (N5), com as etapas Perfil, Recebimento e Evento no cartão.
+- **Criar perfil:** tela focada (N5), com as etapas Perfil, Recebimento e Evento no cartão. Acima do
+  nome, a conta em uso ("Você está na conta voce@email.com") e "Usar outra conta", que sai dela e abre a
+  identificação na mesma tela: quem entra com uma conta que já tem perfil segue para o Painel (N9).
   `POST /api/producers` com `displayName`; em seguida, sem esperar o produtor, a
   configuração Stellar: `POST /api/producers/onboarding/stellar/activate`; em `signing`, o navegador
   assina o `hashToSign` com `signRawHash` e envia a `.../stellar/activate/signature` (o fluxo da
@@ -421,7 +425,8 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   (`supporting_document`) não aparece.
 - **Erros da API → tela (v1.7):**
   - `POST /api/producers`: `400 invalid_producer_profile` vira o erro do campo ("Escreva o nome que
-    vai aparecer para quem compra."); `409 producer_already_exists` leva a `/producer`; falha de rede
+    vai aparecer para quem compra."); um e-mail no nome é barrado antes do envio, com "E-mail não serve
+    aqui. Escreva o nome que o público vê." (N9); `409 producer_already_exists` leva a `/producer`; falha de rede
     e `5xx`, Criar perfil · Falha.
   - `POST .../tos`: falha de rede, `503` e `422 terms_session_failed` viram Termos · Falha ao abrir.
   - `POST .../files`: tipo e tamanho são conferidos antes do envio. PDF acima de 3 MB e `413`

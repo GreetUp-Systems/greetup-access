@@ -470,6 +470,11 @@ o mouse e pega a luz dele (`lib/lean.ts`, `styles/showcase.css`). A grade que os
 Uma posição só move os cartazes e as luzes (`lib/deck.ts`), direto nos elementos: arrastar não
 renderiza nada. Os textos ao lado são de `apps/web/app/_components/site/Highlights.tsx`.
 
+### Conta em uso · `CreateProfileScreen.tsx` (composição com o Button)
+
+`<AccountInUse email onLeave>` (`656:13572`, Largura = Desktop · Celular): em Criar perfil, a conta em que a pessoa
+entrou e "Usar outra conta". Um e-mail longo quebra a linha, sem corte, porque é ele que diz qual é a conta.
+
 ### Cabeçalho do checkout · `apps/web/app/_components/checkout/CheckoutHeader.tsx` (composição)
 
 `<CheckoutHeaderView email onSignIn onAccount>`: o cabeçalho focado do checkout no desktop

@@ -192,6 +192,8 @@ describe("ProducersService", () => {
     { displayName: "" },
     { displayName: " ".repeat(3) },
     { displayName: "a".repeat(121) },
+    { displayName: "produtor+eventos@example.com" },
+    { displayName: "Casa Fluida (contato@example.com)" },
     { displayName: "Festival", producerId: "another" },
   ])("rejects an invalid producer payload", async (input) => {
     await expect(service.create(principal, input)).rejects.toMatchObject({
