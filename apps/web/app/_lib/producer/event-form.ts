@@ -9,12 +9,21 @@ import {
 } from "./event-schedule";
 import { seatsInTypes } from "./ticket-types";
 
-// The fields of an event as the producer fills them (SPEC-015 §6, E4): the draft's three passos
-// (name and category, date and time, capacity) and the details' location and texts, checked when
-// leaving a field and on "Continuar", and turned into what the API takes.
+// The fields of an event as the producer fills them (SPEC-015 §6, C1): the draft's three questions
+// (name and category, when, where and how many people) and the texts, checked when leaving a field and
+// on "Continuar", and turned into what the API takes.
 
-/** The draft as typed in its three passos; kept in the page's memory until "Criar rascunho". */
-export interface DraftForm extends ScheduleFields {
+/** Where the event is: the place, the city of the IBGE base and the address (street and number). */
+export interface LocationForm {
+  venueName: string;
+  city: City | null;
+  address: string;
+}
+
+export const emptyLocation: LocationForm = { venueName: "", city: null, address: "" };
+
+/** The draft as answered in its three questions; kept in the page's memory until "Criar rascunho". */
+export interface DraftForm extends ScheduleFields, LocationForm {
   name: string;
   category: EventCategory | null;
   /** Digits only (maskWholeNumber). */
@@ -25,8 +34,11 @@ export const emptyDraft: DraftForm = {
   name: "",
   category: null,
   ...emptySchedule,
+  ...emptyLocation,
   capacity: "",
 };
+
+const textOrNull = (value: string): string | null => (value.trim() === "" ? null : value.trim());
 
 /** The messages of the event's fields (SPEC-015 §6). */
 export const eventMessages = {
@@ -40,7 +52,7 @@ export const eventMessages = {
 
 export type DraftField = keyof DraftForm;
 
-/** Passo 1, Nome e categoria. */
+/** Question 1, Nome. */
 export function nameProblems(
   form: Pick<DraftForm, "name" | "category">,
 ): Partial<Record<"name" | "category", string>> {
@@ -55,8 +67,8 @@ export function nameProblems(
 }
 
 /**
- * Passo 3, Capacidade: a whole number from 1; `minimum` is the seats of the types, which a
- * published event's capacity never goes below (SPEC-004 §5).
+ * Question 3, how many people fit: a whole number from 1, never below the seats of the types
+ * (`minimum`). The place, the city and the address may stay empty until the publication.
  */
 export function capacityProblem(value: string, minimum = 0): string | null {
   const capacity = Number(value);
@@ -66,11 +78,12 @@ export function capacityProblem(value: string, minimum = 0): string | null {
   return capacity < minimum ? eventMessages.capacityBelowTypes(minimum) : null;
 }
 
-/** The problems of one passo of the draft, by field. */
+/** The problems of one question of the draft, by field; `seats` are the ones its types take. */
 export function draftPassoProblems(
   form: DraftForm,
   passo: number,
   now: Date = new Date(),
+  seats = 0,
 ): Partial<Record<DraftField, string>> {
   if (passo === 1) {
     return nameProblems(form);
@@ -78,11 +91,11 @@ export function draftPassoProblems(
   if (passo === 2) {
     return scheduleProblems(form, now);
   }
-  const capacity = capacityProblem(form.capacity);
+  const capacity = capacityProblem(form.capacity, seats);
   return capacity === null ? {} : { capacity };
 }
 
-/** How many passos of the draft are right, in a row (0 to 3). */
+/** How many questions of the draft are right, in a row (0 to 3). */
 export function draftPassosDone(form: DraftForm, now: Date = new Date()): number {
   let done = 0;
   for (const passo of [1, 2, 3]) {
@@ -94,18 +107,23 @@ export function draftPassosDone(form: DraftForm, now: Date = new Date()): number
   return done;
 }
 
-/** "Criar rascunho": the draft's three passos, once they are right. */
+/** "Criar rascunho": the draft's three questions, once they are right. */
 export function createEventInput(form: DraftForm, now: Date = new Date()): CreateEventInput | null {
   const schedule = scheduleToIso(form);
   if (draftPassosDone(form, now) < 3 || schedule === null || form.category === null) {
     return null;
   }
+  const venueName = textOrNull(form.venueName);
+  const address = textOrNull(form.address);
   return {
     name: form.name.trim(),
     category: form.category,
     startsAt: schedule.startsAt,
     ...(schedule.endsAt === null ? {} : { endsAt: schedule.endsAt }),
     capacity: Number(form.capacity),
+    ...(venueName === null ? {} : { venueName }),
+    ...(form.city === null ? {} : { cityCode: form.city.code }),
+    ...(address === null ? {} : { address }),
   };
 }
 
@@ -115,13 +133,14 @@ export function draftFromEvent(event: EventDetail): DraftForm {
     name: event.name,
     category: event.category,
     ...scheduleFromEvent(event),
+    ...locationFromEvent(event),
     capacity: String(event.capacity),
   };
 }
 
 /**
- * Only what changed in the draft's fields (the last passo of the creation after the draft exists,
- * and the edition of Nome e categoria, Data e horário and Capacidade). Dates are compared as
+ * Only what changed in the draft's fields (the third question after the draft exists, and the edition
+ * of Nome e categoria, Data e horário and Lotação). Dates are compared as
  * instants, so the same time typed again is no change; an emptied end is cleared.
  */
 export function draftChanges(event: EventDetail, form: Partial<DraftForm>): UpdateEventInput {
@@ -160,26 +179,36 @@ export function draftChanges(event: EventDetail, form: Partial<DraftForm>): Upda
   if (form.capacity !== undefined && Number(form.capacity) !== event.capacity) {
     changes.capacity = Number(form.capacity);
   }
+  if (form.venueName !== undefined && form.city !== undefined && form.address !== undefined) {
+    Object.assign(
+      changes,
+      locationChanges(event, {
+        venueName: form.venueName,
+        city: form.city,
+        address: form.address,
+      }),
+    );
+  }
   return changes;
 }
 
-/** The minimum capacity of an event: the seats of its types once it is published (SPEC-004 §5). */
+/** The minimum capacity of an event: the seats of its types (SPEC-004 §5, SPEC-015 §6). */
 export function minimumCapacity(event: EventDetail): number {
-  return event.status === "published" ? seatsInTypes(event.ticketTypes) : 0;
+  return seatsInTypes(event.ticketTypes);
 }
 
-/** Detalhes · 1 Local: the place, the city of the IBGE base and the address (street and number). */
-export interface LocationForm {
-  venueName: string;
-  city: City | null;
-  address: string;
+/** Less and more people: in tens, in fifties from 100 and in hundreds from 1.000 (SPEC-015 §6). */
+export function stepCapacity(value: string, direction: -1 | 1): string {
+  const capacity = Number(value) || 0;
+  // Coming down, the size of the step is the one of where it lands: 100 goes to 90, not to 50.
+  const from = direction === 1 ? capacity : capacity - 1;
+  const step = from >= 1000 ? 100 : from >= 100 ? 50 : 10;
+  return String(Math.max(10, capacity + direction * step));
 }
 
 export function locationFromEvent(event: EventDetail): LocationForm {
   return { venueName: event.venueName ?? "", city: event.city, address: event.address ?? "" };
 }
-
-const textOrNull = (value: string): string | null => (value.trim() === "" ? null : value.trim());
 
 /** Only what changed; the city is replaced, never cleared (SPEC-015 §6). */
 export function locationChanges(event: EventDetail, form: LocationForm): UpdateEventInput {
@@ -198,7 +227,7 @@ export function locationChanges(event: EventDetail, form: LocationForm): UpdateE
   return changes;
 }
 
-/** Detalhes · 4 Descrição e reembolso. */
+/** Question 6, Sobre. */
 export interface TextsForm {
   description: string;
   refundPolicy: string;

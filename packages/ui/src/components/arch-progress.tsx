@@ -7,6 +7,8 @@ import { cn } from "@access/ui/lib/utils";
 const path = "M13 122V71a58 58 0 0 1 116 0v51";
 
 const sizes = {
+  // In a bar, beside its words: only the arch.
+  s: { width: "w-avatar-m", value: "" },
   m: { width: "w-arch-m", value: "type-heading-h2" },
   // On the phone, beside a title, there is room for half of it.
   l: { width: "w-arch-s md:w-arch-l", value: "type-heading-h4 md:type-heading-h1" },
@@ -15,12 +17,15 @@ const sizes = {
 type ArchProgressProps = Omit<ComponentProps<"div">, "children"> & {
   /** 0 to 100. */
   value: number;
-  /** Figma: Tamanho = M · G (M is size/arch-m; G, size/arch-l, and size/arch-s on the phone). */
+  /**
+   * Figma: Tamanho = M · G (M is size/arch-m; G, size/arch-l, and size/arch-s on the phone). S is the one
+   * of Barra do evento (678:479), without a reading.
+   */
   size?: keyof typeof sizes;
   /** Figma: Valor. The number inside the arch: "40%", "2 de 5". */
-  reading: ReactNode;
+  reading?: ReactNode;
   /** Figma: Rótulo. What it counts: "vendido", "etapas". */
-  caption: ReactNode;
+  caption?: ReactNode;
 };
 
 /**
@@ -62,7 +67,7 @@ function ArchProgress({
             <stop offset="1" style={{ stopColor: "var(--color-chart-arch-end)" }} />
           </linearGradient>
         </defs>
-        <g strokeWidth="12" strokeLinecap="round">
+        <g strokeWidth={size === "s" ? 16 : 12} strokeLinecap="round">
           <path d={path} className="stroke-border-subtle" />
           <path
             data-slot="arch-progress-value"
@@ -75,12 +80,16 @@ function ArchProgress({
           />
         </g>
       </svg>
-      <span className="absolute inset-x-0 bottom-0 flex flex-col items-center">
-        <span className={cn("whitespace-nowrap text-text-primary tabular-nums", sizes[size].value)}>
-          {reading}
+      {size === "s" ? null : (
+        <span className="absolute inset-x-0 bottom-0 flex flex-col items-center">
+          <span
+            className={cn("whitespace-nowrap text-text-primary tabular-nums", sizes[size].value)}
+          >
+            {reading}
+          </span>
+          <span className="type-body-s text-text-secondary">{caption}</span>
         </span>
-        <span className="type-body-s text-text-secondary">{caption}</span>
-      </span>
+      )}
     </div>
   );
 }

@@ -25,14 +25,15 @@ describe("CoverField", () => {
   it("asks for the cover while empty, with the phone's and the desktop's titles", () => {
     const markup = render();
     expect(markup).toContain("Escolha a imagem da capa");
-    expect(markup).toContain("Arraste a capa ou escolha um arquivo");
-    expect(markup).toContain("JPG, PNG ou WebP até 5 MB, no formato 16:9 (pelo menos 1600 × 900)");
-    expect(markup).toContain(">Escolher arquivo</button>");
+    expect(markup).toContain("Arraste a imagem para cá");
+    expect(markup).toContain("JPG, PNG ou WebP até 5 MB, na horizontal");
+    expect(markup).toContain("Escolher imagem</button>");
   });
 
   it("shows the progress while the cover goes, and takes no file", () => {
-    const markup = render({ state: "uploading", progress: 20.4 });
-    expect(markup).toContain("Enviando capa… 20%");
+    const markup = render({ state: "uploading", progress: 20.4, incomingUrl: "blob:cover" });
+    expect(markup).toContain("Enviando 20%");
+    expect(markup).toContain('src="blob:cover"');
     expect(markup).not.toContain("<button");
     expect(markup).toMatch(/<input type="file"[^>]*disabled=""/);
   });
@@ -48,10 +49,10 @@ describe("CoverField", () => {
   it("says why an image could not be used and offers another file", () => {
     const markup = render({
       state: "error",
-      errorDetail: "O arquivo tem 8,4 MB. Envie JPG, PNG ou WebP até 5 MB.",
+      errorDetail: "Ela tem 8,4 MB. O limite é 5 MB.",
     });
     expect(markup).toContain("Não foi possível usar esta imagem");
-    expect(markup).toContain("O arquivo tem 8,4 MB. Envie JPG, PNG ou WebP até 5 MB.");
-    expect(markup).toContain(">Escolher outro arquivo</button>");
+    expect(markup).toContain("Ela tem 8,4 MB. O limite é 5 MB.");
+    expect(markup).toContain("Escolher outra imagem</button>");
   });
 });

@@ -2,15 +2,18 @@
 
 import { Button } from "@access/ui/components/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@access/ui/components/input-group";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@access/ui/components/tabs";
+import { SegmentedControl, SegmentedControlItem } from "@access/ui/components/segmented-control";
+import { Tabs, TabsContent } from "@access/ui/components/tabs";
 import { Calendar, Plus, Search } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import type { ProducerEvent } from "../../_lib/api/producer";
+import { eventsHref } from "../../_lib/producer/event-flow";
 import { type EventTab, eventTabs, filterEvents, groupEvents } from "../../_lib/producer/events";
 import { EmptyState } from "./EmptyState";
-import { EventsList, EventsTable } from "./EventRows";
+import { EventRows } from "./EventRows";
 
 // Figma: Eventos · Aba vazia (432:3428, 432:3813), Busca sem resultado (432:3625) and the
 // first event of the Painel (299:3865), whose text the empty À venda reuses.
@@ -46,30 +49,46 @@ export function CreateEventButton({ size }: { size: "s" | "m" }) {
   );
 }
 
+/** `?aba=` of Eventos; À venda has none. */
+const tabParams: Record<EventTab, string | null> = {
+  on_sale: null,
+  drafts: "rascunhos",
+  ended: "encerrados",
+};
+
 /**
- * Figma: the events card of Eventos (307:2983, 307:3341): À venda, Rascunhos and Encerrados, with the
- * search by name on the desktop (SPEC-015 §6).
+ * Figma: Eventos (307:2983, 307:3341): À venda, Rascunhos and Encerrados, with the search by name on the
+ * desktop (SPEC-015 §6). The tab is in the address, where "Terminar depois" leaves the producer.
  */
 export function EventsCard({ events }: { events: readonly ProducerEvent[] }) {
-  const [tab, setTab] = useState<EventTab>("on_sale");
+  const aba = useSearchParams().get("aba");
+  const tab = eventTabs.find(({ tab: option }) => tabParams[option] === aba)?.tab ?? "on_sale";
   const [query, setQuery] = useState("");
   const groups = useMemo(() => groupEvents(events, new Date()), [events]);
 
+  const choose = (value: string): void => {
+    const param = tabParams[value as EventTab];
+    window.history.replaceState(
+      null,
+      "",
+      param === null ? eventsHref : `${eventsHref}?aba=${param}`,
+    );
+  };
+
   return (
-    <Tabs
-      value={tab}
-      onValueChange={(value) => setTab(value as EventTab)}
-      className="gap-4 rounded-xl border border-border-subtle bg-bg-surface p-5 md:p-6"
-    >
-      <div className="flex items-end gap-6">
-        <TabsList className="w-full gap-5 border-b border-border-subtle **:data-[slot=tabs-count]:hidden md:w-auto md:flex-1 md:gap-6 md:border-b-0 md:**:data-[slot=tabs-count]:flex">
+    <Tabs value={tab} onValueChange={choose} className="gap-5 md:gap-4">
+      <div className="flex items-center justify-between gap-6">
+        <SegmentedControl
+          aria-label="Eventos"
+          className="md:w-content-column md:max-w-filter-panel"
+        >
           {eventTabs.map(({ tab: value, label }) => (
-            <TabsTrigger key={value} value={value} count={groups[value].length}>
+            <SegmentedControlItem key={value} value={value}>
               {label}
-            </TabsTrigger>
+            </SegmentedControlItem>
           ))}
-        </TabsList>
-        <InputGroup size="s" className="hidden w-search-field md:flex">
+        </SegmentedControl>
+        <InputGroup size="m" className="hidden w-search-field md:flex">
           <InputGroupAddon>
             <Search aria-hidden />
           </InputGroupAddon>
@@ -84,6 +103,7 @@ export function EventsCard({ events }: { events: readonly ProducerEvent[] }) {
       </div>
       {eventTabs.map(({ tab: value, label }) => {
         const inTab = groups[value];
+        // The phone has no search, so its query is always empty.
         const visible = filterEvents(inTab, query);
         return (
           <TabsContent key={value} value={value}>
@@ -96,23 +116,14 @@ export function EventsCard({ events }: { events: readonly ProducerEvent[] }) {
               />
             ) : inTab.length === 0 ? (
               <EmptyState icon={<Calendar />} {...emptyTab[value]} />
+            ) : visible.length === 0 ? (
+              <EmptyState
+                icon={<Search />}
+                title="Nenhum evento encontrado"
+                description="Confira o nome ou busque de outro jeito."
+              />
             ) : (
-              <>
-                <div className="hidden md:block">
-                  {visible.length === 0 ? (
-                    <EmptyState
-                      icon={<Search />}
-                      title="Nenhum evento encontrado"
-                      description="Confira o nome ou busque de outro jeito."
-                    />
-                  ) : (
-                    <EventsTable events={visible} label={label} />
-                  )}
-                </div>
-                <div className="md:hidden">
-                  <EventsList events={inTab} label={label} />
-                </div>
-              </>
+              <EventRows events={visible} label={label} />
             )}
           </TabsContent>
         );

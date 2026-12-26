@@ -144,7 +144,7 @@ test("lists the events by tab, with the search on the desktop", async ({ page })
 
   await page.getByRole("tab", { name: /Rascunhos/ }).click();
   await expect(visible(page, "Noite de Jazz")).toBeVisible();
-  await expect(visible(page, "Ainda não está à venda")).toBeVisible();
+  await expect(visible(page, "Rascunho")).toBeVisible();
 
   await page.getByRole("tab", { name: /Encerrados/ }).click();
   for (const name of [

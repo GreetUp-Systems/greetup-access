@@ -3,7 +3,7 @@ import {
   createTicketTypeInput,
   fitsInCapacity,
   seatsInTypes,
-  seatsLine,
+  seatsTexts,
   ticketCount,
   ticketTypeChanges,
   ticketTypeForm,
@@ -27,16 +27,22 @@ const camarote: TicketType = {
 };
 
 describe("what fits in the capacity", () => {
-  it("counts the seats of the types (150 de 300 lugares nos tipos)", () => {
+  it("counts the seats of the types and what is left (677:287)", () => {
     expect(seatsInTypes([pista, camarote])).toBe(150);
     expect(seatsInTypes([])).toBe(0);
-    expect(seatsLine([pista, camarote], 300)).toBe("150 de 300 lugares nos tipos");
+    expect(seatsTexts([pista, camarote], 300)).toEqual({
+      taken: "150 de 300 lugares",
+      free: "Cabem mais 150",
+    });
+    expect(seatsTexts([pista, camarote], 150).free).toBe("Lotação completa");
+    expect(seatsTexts([pista, camarote], 100).free).toBe("Passam 50");
+    expect(seatsTexts([], 1200).taken).toBe("0 de 1.200 lugares");
   });
 
   it("is the capacity minus the other types, never below zero", () => {
     // A new type: 300 - 150.
     expect(fitsInCapacity(300, [pista, camarote], null)).toBe(150);
-    // Editing Camarote, its own 30 are not counted (Passa da capacidade: use até 180).
+    // Editing Camarote, its own 30 are not counted (Passa da lotação: use até 180).
     expect(fitsInCapacity(300, [pista, camarote], "camarote")).toBe(180);
     // The types already take more than the capacity.
     expect(fitsInCapacity(100, [pista, camarote], null)).toBe(0);
@@ -53,31 +59,32 @@ describe("ticketTypeProblems", () => {
     expect(ticketTypeProblems({ ...form, quantity: "150" }, rules)).toEqual({});
   });
 
-  it("asks for the name and a price from the minimum (594:13557)", () => {
+  it("asks for the name and a price from the minimum (682:16954)", () => {
     expect(ticketTypeProblems({ ...form, name: " ", price: "R$ 40,00" }, rules)).toEqual({
       name: "Escreva o nome do tipo.",
-      price: "O mínimo é R$ 60,00.",
+      price: "O mínimo é R$ 60.",
     });
     expect(ticketTypeProblems({ ...form, price: "" }, rules)).toEqual({
-      price: "O mínimo é R$ 60,00.",
+      price: "O mínimo é R$ 60.",
     });
     expect(ticketTypeProblems({ ...form, price: "59,99" }, rules)).toEqual({
-      price: "O mínimo é R$ 60,00.",
+      price: "O mínimo é R$ 60.",
     });
   });
 
-  it("refuses a quantity above what fits, saying how many fit (594:13181)", () => {
+  it("refuses a quantity above what fits, saying how many fit (682:17959)", () => {
     expect(ticketTypeProblems({ ...form, quantity: "151" }, rules)).toEqual({
-      quantity: "Passa da capacidade: use até 150.",
+      quantity: "Passa da lotação: use até 150.",
     });
     expect(ticketTypeProblems({ ...form, quantity: "" }, rules)).toEqual({
-      quantity: "Preencha este campo.",
+      quantity: "Informe quantos.",
     });
   });
 
   it("shows the minimum and what fits under the fields", () => {
-    expect(ticketTypeHelp.price(6000)).toBe("Mínimo de R$ 60,00.");
-    expect(ticketTypeHelp.quantity(150)).toBe("Até 150 pela capacidade.");
+    expect(ticketTypeHelp.price(6000)).toBe("Mínimo de R$ 60");
+    expect(ticketTypeHelp.fill(150)).toBe("Usar os 150 que cabem");
+    expect(ticketTypeHelp.fill(1)).toBe("Usar o lugar que cabe");
   });
 });
 
@@ -106,7 +113,7 @@ describe("what Adicionar and Salvar send", () => {
     expect(form).toEqual({
       name: "Pista",
       description: "Acesso à pista e ao bar.",
-      price: "R$ 120,00",
+      price: "120",
       quantity: "120",
     });
     expect(ticketTypeChanges(pista, form)).toEqual({});

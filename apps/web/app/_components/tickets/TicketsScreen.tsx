@@ -29,10 +29,11 @@ import {
 } from "../../_lib/site/tickets";
 import { useNow } from "../../_lib/use-now";
 import { LoadFailed } from "../LoadFailed";
+import { ArchedMessage } from "../site/ArchedMessage";
 import { useMyTickets } from "./MyTickets";
 import { TicketDoor, useTicketDoor } from "./TicketDoor";
 import { TicketsLight } from "./TicketsLight";
-import { TicketsEmpty, TicketsLoading } from "./TicketsStates";
+import { TicketsLoading } from "./TicketsStates";
 import { useIssuing } from "./useIssuing";
 
 const isServer = typeof window === "undefined";
@@ -137,13 +138,13 @@ function Upcoming({
   if (next === undefined) {
     // With nothing at all, the empty state; with only past events, where they are (M13).
     return hasPast ? (
-      <TicketsEmpty
+      <ArchedMessage
         title="Nenhum evento pela frente"
         description="Os ingressos de eventos que já passaram estão em Anteriores."
         explore
       />
     ) : (
-      <TicketsEmpty
+      <ArchedMessage
         title="Nenhum ingresso por aqui"
         description="Quando você comprar um ingresso, ele aparece aqui com o QR Code para a entrada."
         explore
@@ -283,7 +284,7 @@ function NextEvent({ group, now }: { group: EventTickets; now: Date }) {
 function Past({ groups, still }: { groups: EventTickets[]; still: boolean }) {
   if (groups.length === 0) {
     return (
-      <TicketsEmpty
+      <ArchedMessage
         title="Nenhum evento anterior"
         description="Os eventos que já passaram aparecem aqui."
       />

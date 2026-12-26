@@ -6,8 +6,8 @@ import type { ComponentProps } from "react";
 import { cn } from "@access/ui/lib/utils";
 
 /**
- * Figma: Controle segmentado (154:520), Selecionada = 1 · 2 (154:510, 154:515). It switches between
- * two views of the same list (Próximos and Anteriores), so it is the list of a Tabs: the app wraps
+ * Figma: Controle segmentado (154:520), Selecionada = 1 · 2 (154:510, 154:515), and the three tabs of
+ * Eventos (307:2983). It switches between views of the same list (Próximos and Anteriores), so it is the list of a Tabs: the app wraps
  * the control and the views in <Tabs value onValueChange> and renders each view in <TabsContent>
  * (tabs.tsx), which keeps the tab semantics and moves between the options with the arrows. A
  * bg/subtle capsule with space/1 around and between the options, size/control-md high (Figma's 4 and

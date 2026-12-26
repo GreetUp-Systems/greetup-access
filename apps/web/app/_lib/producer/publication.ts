@@ -1,9 +1,9 @@
 import type { ProducerProfile } from "../api/producer";
 import type { EventDetail } from "../api/producer-events";
-import type { EventSection } from "./event-sections";
+import type { EditableSection } from "./event-sections";
 import { seatsInTypes } from "./ticket-types";
 
-// What the publication of an event needs (SPEC-015 §6, E5, E6; SPEC-004 §4): the verification
+// What the publication of an event needs (SPEC-015 §6, C9, E6; SPEC-004 §4): the verification
 // approved, the cover, the category and the city, a ticket type, a date in the future and the types
 // within the capacity. Each item says what it is, what is missing and where it is solved.
 
@@ -15,8 +15,15 @@ export type RequirementState = "done" | "waiting" | "missing";
 
 export interface RequirementAction {
   label: string;
-  /** The Recebimento, for the verification; a section of the event (`?editar=`), for the rest. */
-  target: { kind: "receiving" } | { kind: "section"; section: EventSection };
+  /**
+   * The Recebimento, for the verification; a part of the event (`?editar=`), a new ticket type or the
+   * types that there are, for the rest.
+   */
+  target:
+    | { kind: "receiving" }
+    | { kind: "section"; section: EditableSection }
+    | { kind: "newTicketType" }
+    | { kind: "ticketTypes" };
 }
 
 export interface Requirement {
@@ -26,8 +33,8 @@ export interface Requirement {
   /** The line under the title, when the item has one. */
   detail: string | null;
   action: RequirementAction | null;
-  /** How the disabled button's reason names it: "a capa do evento" (SPEC-015 §6). */
-  reason: string;
+  /** The phone's bar, which says only the first one: "Falta a capa". */
+  short: string;
 }
 
 export const receivingHref = "/producer/receiving";
@@ -48,8 +55,8 @@ export function verificationRequirement(producer: ProducerProfile): Requirement 
     title: string,
     detail: string | null,
     action: RequirementAction | null,
-    reason = "a verificação ser aprovada",
-  ): Requirement => ({ key: "verification", state, title, detail, action, reason });
+    short = "Falta a verificação",
+  ): Requirement => ({ key: "verification", state, title, detail, action, short });
 
   const { status } = producer.compliance;
   if (producer.onboardingStatus === "ready") {
@@ -61,7 +68,7 @@ export function verificationRequirement(producer: ProducerProfile): Requirement 
       "Conta de recebimento com erro",
       "Prepare a conta de novo no Recebimento.",
       toReceiving("Resolver"),
-      "a conta de recebimento ficar pronta",
+      "Conta com erro",
     );
   }
   if (status === "compliance_request") {
@@ -70,6 +77,7 @@ export function verificationRequirement(producer: ProducerProfile): Requirement 
       "Pedido de informações da BlindPay",
       "Responda para a verificação seguir.",
       toReceiving("Responder"),
+      "Pedido da BlindPay",
     );
   }
   if (status === "rejected") {
@@ -78,6 +86,7 @@ export function verificationRequirement(producer: ProducerProfile): Requirement 
       "Verificação recusada",
       "Corrija os dados e envie de novo.",
       toReceiving("Corrigir"),
+      "Verificação recusada",
     );
   }
   if (status === "verifying") {
@@ -86,6 +95,7 @@ export function verificationRequirement(producer: ProducerProfile): Requirement 
       "Verificação em análise",
       "Publicar fica liberado quando a BlindPay aprovar.",
       null,
+      "Em análise",
     );
   }
   if (status === "approved" || status === "approved_rfi") {
@@ -94,7 +104,7 @@ export function verificationRequirement(producer: ProducerProfile): Requirement 
       "Liberando o recebimento",
       "Publicar fica liberado em instantes.",
       null,
-      "o recebimento ser liberado",
+      "Quase liberado",
     );
   }
   return line(
@@ -105,75 +115,88 @@ export function verificationRequirement(producer: ProducerProfile): Requirement 
   );
 }
 
-const editAction = (section: EventSection, label = "Editar"): RequirementAction => ({
-  label,
-  target: { kind: "section", section },
+const missing = (
+  key: RequirementKey,
+  title: string,
+  label: string,
+  target: RequirementAction["target"],
+  short: string,
+): Requirement => ({
+  key,
+  state: "missing",
+  title,
+  detail: null,
+  action: { label, target },
+  short,
 });
 
-/** The requirements in the order of the Publicação card (591:12579, 595:13914). */
+const done = (key: RequirementKey, title: string): Requirement => ({
+  key,
+  state: "done",
+  title,
+  detail: null,
+  action: null,
+  short: "",
+});
+
+/** The six requirements, in the order they are solved (C9). */
 export function publishRequirements(
   event: EventDetail,
   producer: ProducerProfile,
   now: Date = new Date(),
 ): Requirement[] {
-  const item = (
-    key: RequirementKey,
-    done: boolean,
-    title: string,
-    reason: string,
-    missing: { detail?: string; action: RequirementAction },
-  ): Requirement => ({
-    key,
-    state: done ? "done" : "missing",
-    title,
-    detail: done ? null : (missing.detail ?? null),
-    action: done ? null : missing.action,
-    reason,
-  });
-
-  const categoryMissing = event.category === null;
-  const cityMissing = event.city === null;
-  const seats = seatsInTypes(event.ticketTypes);
-  const capacity: Requirement = {
-    key: "capacity",
-    state: seats <= event.capacity ? "done" : "missing",
-    title: "Tipos dentro da capacidade",
-    detail: `${seats} de ${event.capacity} lugares`,
-    action: seats <= event.capacity ? null : editAction("ingressos"),
-    reason: "os tipos caberem na capacidade",
-  };
+  const { category, city } = event;
   return [
     verificationRequirement(producer),
-    item("cover", event.coverUrl !== null, "Capa do evento", "a capa do evento", {
-      detail: "Falta enviar a capa.",
-      action: editAction("capa", "Enviar capa"),
-    }),
-    item(
-      "categoryCity",
-      !categoryMissing && !cityMissing,
-      "Categoria e cidade",
-      categoryMissing && cityMissing
-        ? "a categoria e a cidade"
-        : categoryMissing
-          ? "a categoria"
-          : "a cidade",
-      { action: editAction(categoryMissing ? "nome" : "local") },
-    ),
-    item(
-      "ticketType",
-      event.ticketTypes.length > 0,
-      "Pelo menos um tipo de ingresso",
-      "um tipo de ingresso",
-      { action: editAction("ingressos") },
-    ),
-    item(
-      "futureDate",
-      Date.parse(event.startsAt) > now.getTime(),
-      "Data no futuro",
-      "uma data no futuro",
-      { action: editAction("data") },
-    ),
-    capacity,
+    event.coverUrl === null
+      ? missing(
+          "cover",
+          "Capa do evento",
+          "Enviar",
+          { kind: "section", section: "capa" },
+          "Falta a capa",
+        )
+      : done("cover", "Capa do evento"),
+    category === null || city === null
+      ? missing(
+          "categoryCity",
+          category !== null
+            ? "Cidade do evento"
+            : city !== null
+              ? "Categoria do evento"
+              : "Categoria e cidade",
+          "Escolher",
+          { kind: "section", section: category === null ? "nome" : "local" },
+          category === null ? "Falta a categoria" : "Falta a cidade",
+        )
+      : done("categoryCity", "Categoria e cidade"),
+    event.ticketTypes.length === 0
+      ? missing(
+          "ticketType",
+          "Um tipo de ingresso",
+          "Criar",
+          { kind: "newTicketType" },
+          "Falta um ingresso",
+        )
+      : done("ticketType", "Um tipo de ingresso"),
+    Date.parse(event.startsAt) <= now.getTime()
+      ? missing(
+          "futureDate",
+          "Uma data no futuro",
+          "Trocar",
+          { kind: "section", section: "data" },
+          "A data já passou",
+        )
+      : done("futureDate", "Uma data no futuro"),
+    seatsInTypes(event.ticketTypes) > event.capacity
+      ? missing(
+          "capacity",
+          "Os tipos passam da lotação",
+          "Rever",
+          { kind: "ticketTypes" },
+          "Passa da lotação",
+        )
+      : done("capacity", "Tipos dentro da lotação"),
   ];
 }
 
@@ -182,48 +205,32 @@ export function pendingRequirements(requirements: readonly Requirement[]): Requi
   return requirements.filter((requirement) => requirement.state !== "done");
 }
 
-/** "a, b e c". */
-function joinItems(items: readonly string[]): string {
-  if (items.length <= 1) {
-    return items[0] ?? "";
-  }
-  return `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
+export interface PublicationSummary {
+  /** The arch: 4 of 6. */
+  ready: number;
+  total: number;
+  /** "Pronto para publicar", "Falta 1 item", "Faltam 2 itens"; "Quase lá" when it is only to wait. */
+  title: string;
+  pending: Requirement[];
+  /** What the phone's bar says and offers: the first item that is solved here, or the first one. */
+  next: Requirement | null;
 }
 
-/**
- * The disabled button's reason (SPEC-015 §6): "Falta a verificação ser aprovada e a capa do
- * evento."; null when everything is done.
- */
-export function publishBlockReason(requirements: readonly Requirement[]): string | null {
+export function publicationSummary(requirements: readonly Requirement[]): PublicationSummary {
   const pending = pendingRequirements(requirements);
-  return pending.length === 0
-    ? null
-    : `Falta ${joinItems(pending.map((requirement) => requirement.reason))}.`;
-}
-
-/** "Pronto para publicar", "Falta 1 item para publicar" or "Faltam N itens para publicar". */
-export function publicationTitle(requirements: readonly Requirement[]): string {
-  const count = pendingRequirements(requirements).length;
-  if (count === 0) {
-    return "Pronto para publicar";
+  let title = "Pronto para publicar";
+  if (pending.length > 0) {
+    title = pending.every((requirement) => requirement.state === "waiting")
+      ? "Quase lá"
+      : pending.length === 1
+        ? "Falta 1 item"
+        : `Faltam ${pending.length} itens`;
   }
-  return count === 1 ? "Falta 1 item para publicar" : `Faltam ${count} itens para publicar`;
-}
-
-const lowerFirst = (text: string): string =>
-  text.charAt(0).toLocaleLowerCase("pt-BR") + text.slice(1);
-
-/**
- * The phone's summary of what is missing, under the title (595:13689): "Verificação em análise e
- * capa do evento."; "Todos os requisitos estão cumpridos." when nothing is.
- */
-export function pendingSummary(requirements: readonly Requirement[]): string {
-  const pending = pendingRequirements(requirements);
-  if (pending.length === 0) {
-    return "Todos os requisitos estão cumpridos.";
-  }
-  const names = pending.map((requirement, index) =>
-    index === 0 ? requirement.title : lowerFirst(requirement.title),
-  );
-  return `${joinItems(names)}.`;
+  return {
+    ready: requirements.length - pending.length,
+    total: requirements.length,
+    title,
+    pending,
+    next: pending.find((requirement) => requirement.action !== null) ?? pending[0] ?? null,
+  };
 }

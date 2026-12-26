@@ -21,7 +21,12 @@ import {
   CategoryLabel,
 } from "@access/ui/components/category";
 import { ChoiceRow, ChoiceRowItem } from "@access/ui/components/choice-row";
+import { Calendar as MonthCalendar } from "@access/ui/components/calendar";
+import { CategoryOption } from "@access/ui/components/category-option";
 import { CoverField, type CoverFieldState } from "@access/ui/components/cover-field";
+import { CoverPlaces } from "@access/ui/components/cover-places";
+import { EventPart } from "@access/ui/components/event-part";
+import { EventPreview } from "@access/ui/components/event-preview";
 import { FilterChip } from "@access/ui/components/filter-chip";
 import { Option, OptionList } from "@access/ui/components/option";
 import { PosterDeck, PosterDeckDots, usePosterDeck } from "@access/ui/components/poster-deck";
@@ -52,6 +57,17 @@ import {
   WalletFill,
 } from "@access/ui/components/fill-icons";
 import { Input, type InputProps } from "@access/ui/components/input";
+import { NumberStepper } from "@access/ui/components/number-stepper";
+import { PublishArch } from "@access/ui/components/publish-arch";
+import { StepSegments } from "@access/ui/components/step-segments";
+import {
+  AddTicketType,
+  SeatsBar,
+  TicketTypeButton,
+  TicketTypePreview,
+} from "@access/ui/components/ticket-type";
+import { TimeStrip } from "@access/ui/components/time-strip";
+import { TitleField } from "@access/ui/components/title-field";
 import { NativeSelect, NativeSelectOption } from "@access/ui/components/native-select";
 import { Pix, type PixState } from "@access/ui/components/pix";
 import { Progress } from "@access/ui/components/progress";
@@ -99,6 +115,7 @@ import {
   House,
   LayoutGrid,
   LogOut,
+  MapPin,
   Menu,
   Music,
   Share2,
@@ -310,6 +327,105 @@ function ChoiceExample() {
         </ChoiceRowItem>
       ))}
     </ChoiceRow>
+  );
+}
+
+const eventExample = {
+  name: "Festival de Inverno",
+  when: "Seg, 4 jan · 21:00",
+  place: "Casa Fluida · São Paulo, SP",
+  price: { label: "A partir de", value: "R$ 120" },
+};
+const emptyEvent = { name: null, when: null, place: null, price: null };
+const catalogTimes = ["19:30", "20:00", "20:30", "21:00", "21:30", "22:00", "22:30"];
+
+/** The components of the Figma page Criar evento (673:5), in its order. */
+function CreateEventSpecimens() {
+  const [step, setStep] = useState(2);
+  const [time, setTime] = useState("21:00");
+  const [month, setMonth] = useState(new Date(2027, 0, 1));
+  return (
+    <div className="flex flex-wrap items-start gap-10">
+      <div style={frame.card} className="flex flex-col gap-8">
+        <StepSegments
+          aria-label="Pergunta 3 de 6"
+          steps={["Nome", "Quando", "Onde", "Capa", "Ingressos", "Sobre"]}
+          current={step}
+          reachable={() => true}
+          onSelect={setStep}
+        />
+        <TitleField aria-label="Nome do evento" placeholder="Nome do evento" value="" readOnly />
+        <TitleField aria-label="Nome do evento, escrito" value={eventExample.name} readOnly />
+        <div className="grid grid-cols-3 gap-2">
+          <CategoryOption icon={<Music />} label="Shows" name="catalog-category" />
+          <CategoryOption icon={<Ticket />} label="Festas" name="catalog-category" defaultChecked />
+        </div>
+        <NumberStepper
+          aria-label="Quantas pessoas cabem"
+          value="300"
+          decreaseLabel="Menos pessoas"
+          increaseLabel="Mais pessoas"
+          onStep={noop}
+          onChange={noop}
+        />
+      </div>
+      <div style={frame.card} className="flex flex-col gap-8">
+        <MonthCalendar
+          start={new Date(2027, 0, 4)}
+          end={new Date(2027, 0, 5)}
+          month={month}
+          onMonthChange={setMonth}
+          startMonth={new Date(2026, 11, 1)}
+          today={new Date(2027, 0, 2)}
+          disabled={{ before: new Date(2027, 0, 2) }}
+          onDayClick={noop}
+        />
+        <TimeStrip
+          aria-label="Horários"
+          times={catalogTimes}
+          value={time}
+          resting="20:00"
+          onValueChange={setTime}
+        />
+      </div>
+      <div style={frame.card} className="flex flex-col gap-8">
+        <EventPreview layout="strip" coverUrl={null} {...emptyEvent} />
+        <EventPreview layout="strip" coverUrl={coverArt.src} {...eventExample} />
+        <EventPreview layout="poster" coverUrl={null} icon={<Music />} {...emptyEvent} />
+        <EventPreview layout="poster" coverUrl={coverArt.src} {...eventExample} />
+        <CoverPlaces src={coverArt.src} />
+      </div>
+      <div style={frame.card} className="flex flex-col gap-4">
+        <SeatsBar
+          types={[
+            { id: "pista", quantity: 120 },
+            { id: "camarote", quantity: 30 },
+          ]}
+          capacity={300}
+          taken="150 de 300 lugares"
+          free="Cabem mais 150"
+        />
+        <TicketTypePreview name={null} quantity={null} price={null} />
+        <TicketTypeButton name="Pista" quantity="120 ingressos" price="120" />
+        <AddTicketType>Outro tipo de ingresso</AddTicketType>
+        <EventPart
+          icon={<Calendar />}
+          value={eventExample.when}
+          detail="Até ter, 5 jan, 02:00"
+          aria-label="Editar Data e horário"
+        />
+        <EventPart
+          icon={<MapPin />}
+          value="Local"
+          detail="Falta a cidade"
+          missing
+          aria-label="Editar Local"
+        />
+        <PublishArch>
+          <EventPreview layout="poster" coverUrl={coverArt.src} {...eventExample} />
+        </PublishArch>
+      </div>
+    </div>
   );
 }
 
@@ -538,7 +654,7 @@ export function Catalog({
         </div>
       </Section>
 
-      <Section id="cover-field" title="Envio de capa">
+      <Section id="cover-field" title="Envio da capa">
         <div className="flex flex-wrap items-start gap-10">
           {coverFieldStates.map((state) => (
             <CoverField
@@ -547,12 +663,16 @@ export function Catalog({
               state={state}
               progress={20}
               previewUrl={coverArt.src}
-              errorDetail="O arquivo tem 8,4 MB. Envie JPG, PNG ou WebP até 5 MB."
+              errorDetail="Ela tem 8,4 MB. O limite é 5 MB."
               accept="image/jpeg,image/png,image/webp"
               onFileSelect={noop}
             />
           ))}
         </div>
+      </Section>
+
+      <Section id="create-event" title="Criar evento">
+        <CreateEventSpecimens />
       </Section>
 
       <Section id="category" title="Categoria">

@@ -32,8 +32,8 @@ export type EventSaveProblem =
 const invalidEventFields: Record<string, { field: EventFormField; message: string }> = {
   name: { field: "name", message: eventMessages.name },
   category: { field: "category", message: eventMessages.category },
-  startsAt: { field: "startDate", message: scheduleMessages.date },
-  endsAt: { field: "endDate", message: scheduleMessages.date },
+  startsAt: { field: "startDate", message: scheduleMessages.day },
+  endsAt: { field: "endDate", message: scheduleMessages.day },
   capacity: { field: "capacity", message: eventMessages.capacity },
 };
 

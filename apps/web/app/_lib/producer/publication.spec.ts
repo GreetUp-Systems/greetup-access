@@ -1,12 +1,6 @@
 import type { ProducerProfile } from "../api/producer";
 import type { EventDetail } from "../api/producer-events";
-import {
-  pendingSummary,
-  publicationTitle,
-  publishBlockReason,
-  publishRequirements,
-  verificationRequirement,
-} from "./publication";
+import { publicationSummary, publishRequirements, verificationRequirement } from "./publication";
 
 const now = new Date("2026-10-01T12:00:00.000Z");
 
@@ -70,7 +64,7 @@ describe("verificationRequirement (E6), in the order of the table", () => {
       title: "Conta de recebimento com erro",
       detail: "Prepare a conta de novo no Recebimento.",
       action: { label: "Resolver", target: { kind: "receiving" } },
-      reason: "a conta de recebimento ficar pronta",
+      short: "Conta com erro",
     });
   });
 
@@ -95,7 +89,7 @@ describe("verificationRequirement (E6), in the order of the table", () => {
       title: "Verificação em análise",
       detail: "Publicar fica liberado quando a BlindPay aprovar.",
       action: null,
-      reason: "a verificação ser aprovada",
+      short: "Em análise",
     });
     for (const fields of [
       { onboardingStatus: "wallet_registration_pending" as const },
@@ -109,7 +103,7 @@ describe("verificationRequirement (E6), in the order of the table", () => {
         state: "waiting",
         title: "Liberando o recebimento",
         detail: "Publicar fica liberado em instantes.",
-        reason: "o recebimento ser liberado",
+        short: "Quase liberado",
       });
     }
   });
@@ -125,77 +119,74 @@ describe("verificationRequirement (E6), in the order of the table", () => {
 });
 
 describe("publishRequirements", () => {
-  it("are all done for a ready producer and a complete event (591:12579)", () => {
-    const requirements = publishRequirements(event, ready, now);
-    expect(requirements.map((requirement) => [requirement.title, requirement.state])).toEqual([
-      ["Verificação aprovada", "done"],
-      ["Capa do evento", "done"],
-      ["Categoria e cidade", "done"],
-      ["Pelo menos um tipo de ingresso", "done"],
-      ["Data no futuro", "done"],
-      ["Tipos dentro da capacidade", "done"],
-    ]);
-    expect(requirements[5]!.detail).toBe("150 de 300 lugares");
-    expect(publicationTitle(requirements)).toBe("Pronto para publicar");
-    expect(pendingSummary(requirements)).toBe("Todos os requisitos estão cumpridos.");
-    expect(publishBlockReason(requirements)).toBeNull();
+  it("are six, all done for a ready producer and a complete event (683:17623)", () => {
+    const summary = publicationSummary(publishRequirements(event, ready, now));
+    expect(summary).toEqual({
+      ready: 6,
+      total: 6,
+      title: "Pronto para publicar",
+      pending: [],
+      next: null,
+    });
   });
 
-  it("say what is missing and why the button is disabled (595:13914)", () => {
-    const requirements = publishRequirements(
-      { ...event, coverUrl: null },
-      producer(pending("verifying")),
-      now,
+  it("say what is missing and what solves it (683:17371)", () => {
+    const summary = publicationSummary(
+      publishRequirements({ ...event, coverUrl: null, city: null }, ready, now),
     );
-    expect(requirements[1]).toMatchObject({
-      state: "missing",
-      detail: "Falta enviar a capa.",
-      action: { label: "Enviar capa", target: { kind: "section", section: "capa" } },
-    });
-    expect(publicationTitle(requirements)).toBe("Faltam 2 itens para publicar");
-    expect(pendingSummary(requirements)).toBe("Verificação em análise e capa do evento.");
-    expect(publishBlockReason(requirements)).toBe(
-      "Falta a verificação ser aprovada e a capa do evento.",
-    );
-  });
-
-  it("name only the category or the city that is missing, and lead to its section", () => {
-    const noCity = publishRequirements({ ...event, city: null }, ready, now);
-    expect(noCity[2]).toMatchObject({
-      state: "missing",
-      action: { target: { kind: "section", section: "local" } },
-    });
-    expect(publishBlockReason(noCity)).toBe("Falta a cidade.");
-    expect(publicationTitle(noCity)).toBe("Falta 1 item para publicar");
-
-    const noCategory = publishRequirements({ ...event, category: null }, ready, now);
-    expect(noCategory[2]!.action?.target).toEqual({ kind: "section", section: "nome" });
-    expect(publishBlockReason(noCategory)).toBe("Falta a categoria.");
-
+    expect(summary).toMatchObject({ ready: 4, title: "Faltam 2 itens" });
     expect(
-      publishBlockReason(publishRequirements({ ...event, category: null, city: null }, ready, now)),
-    ).toBe("Falta a categoria e a cidade.");
+      summary.pending.map(({ title, action }) => [title, action?.label, action?.target]),
+    ).toEqual([
+      ["Capa do evento", "Enviar", { kind: "section", section: "capa" }],
+      ["Cidade do evento", "Escolher", { kind: "section", section: "local" }],
+    ]);
+    expect(summary.next?.short).toBe("Falta a capa");
   });
 
-  it("need a type, a date in the future and the types within the capacity", () => {
-    const requirements = publishRequirements(
-      { ...event, ticketTypes: [], startsAt: "2026-09-01T00:00:00.000Z" },
-      producer({ onboardingStatus: "wallet_registration_pending" }),
-      now,
-    );
-    expect(publishBlockReason(requirements)).toBe(
-      "Falta o recebimento ser liberado, um tipo de ingresso e uma data no futuro.",
-    );
-    expect(pendingSummary(requirements)).toBe(
-      "Liberando o recebimento, pelo menos um tipo de ingresso e data no futuro.",
-    );
-
-    const crowded = publishRequirements({ ...event, capacity: 100 }, ready, now);
-    expect(crowded[5]).toMatchObject({
-      state: "missing",
-      detail: "150 de 100 lugares",
-      action: { target: { kind: "section", section: "ingressos" } },
+  it("name only the category or the city that is missing, and lead to its part", () => {
+    const missing = (fields: Partial<EventDetail>) =>
+      publishRequirements({ ...event, ...fields }, ready, now)[2];
+    expect(missing({ category: null })).toMatchObject({
+      title: "Categoria do evento",
+      action: { target: { section: "nome" } },
     });
-    expect(publishBlockReason(crowded)).toBe("Falta os tipos caberem na capacidade.");
+    expect(missing({ category: null, city: null })).toMatchObject({
+      title: "Categoria e cidade",
+      action: { target: { section: "nome" } },
+    });
+  });
+
+  it("ask for a type, a date in the future and types within the capacity", () => {
+    const pendingOf = (fields: Partial<EventDetail>) =>
+      publicationSummary(publishRequirements({ ...event, ...fields }, ready, now)).pending;
+    expect(pendingOf({ ticketTypes: [] })).toMatchObject([
+      {
+        title: "Um tipo de ingresso",
+        action: { label: "Criar", target: { kind: "newTicketType" } },
+      },
+    ]);
+    expect(pendingOf({ startsAt: now.toISOString() })).toMatchObject([
+      { title: "Uma data no futuro", action: { target: { section: "data" } } },
+    ]);
+    expect(pendingOf({ capacity: 100 })).toMatchObject([
+      { title: "Os tipos passam da lotação", action: { target: { kind: "ticketTypes" } } },
+    ]);
+  });
+
+  it("are almost there when it is only to wait, with nothing to do (683:17811)", () => {
+    const summary = publicationSummary(
+      publishRequirements(event, producer(pending("verifying")), now),
+    );
+    expect(summary).toMatchObject({ ready: 5, title: "Quase lá" });
+    expect(summary.next).toMatchObject({ short: "Em análise", action: null });
+  });
+
+  it("offer first what is solved here, before what is waited for", () => {
+    const summary = publicationSummary(
+      publishRequirements({ ...event, coverUrl: null }, producer(pending("verifying")), now),
+    );
+    expect(summary).toMatchObject({ ready: 4, title: "Faltam 2 itens" });
+    expect(summary.next?.key).toBe("cover");
   });
 });

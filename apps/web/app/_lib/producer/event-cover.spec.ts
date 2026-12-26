@@ -4,6 +4,7 @@ import {
   coverContentType,
   coverProblemText,
   formatMegabytes,
+  coverIsCut,
 } from "./event-cover";
 
 const file = (name: string, type: string, size: number) => ({ name, type, size });
@@ -35,21 +36,31 @@ describe("checkCover", () => {
 });
 
 describe("coverProblemText", () => {
-  it("says the size of a file too large (590:11903)", () => {
-    expect(coverProblemText({ kind: "size", bytes: Math.round(8.4 * 1024 * 1024) })).toEqual({
-      title: "Não foi possível usar esta imagem",
-      detail: "O arquivo tem 8,4 MB. Envie JPG, PNG ou WebP até 5 MB.",
-    });
+  it("says the size of a file too large (682:16254)", () => {
+    expect(coverProblemText({ kind: "size", bytes: Math.round(8.4 * 1024 * 1024) })).toBe(
+      "Ela tem 8,4 MB. O limite é 5 MB.",
+    );
   });
 
   it("says what is accepted for another type or an image refused", () => {
-    const text = "Envie JPG, PNG ou WebP até 5 MB. Imagens fora de 16:9 são cortadas no centro.";
-    expect(coverProblemText({ kind: "type" }).detail).toBe(text);
-    expect(coverProblemText({ kind: "refused" }).detail).toBe(text);
+    expect(coverProblemText({ kind: "type" })).toBe("Use uma imagem JPG, PNG ou WebP.");
+    expect(coverProblemText({ kind: "refused" })).toBe(
+      "Escolha outra imagem, em JPG, PNG ou WebP.",
+    );
   });
 
   it("rounds the size up, so a file just above the limit is never 5,0 MB", () => {
     expect(formatMegabytes(COVER_MAX_BYTES + 1)).toBe("5,1 MB");
     expect(formatMegabytes(12 * 1024 * 1024)).toBe("12,0 MB");
+  });
+});
+
+describe("coverIsCut", () => {
+  it("says when the sides are left out of 16:9", () => {
+    expect(coverIsCut(1920, 1080)).toBe(false);
+    // A pixel more or less is no cut.
+    expect(coverIsCut(1200, 676)).toBe(false);
+    expect(coverIsCut(1080, 1080)).toBe(true);
+    expect(coverIsCut(2100, 900)).toBe(true);
   });
 });

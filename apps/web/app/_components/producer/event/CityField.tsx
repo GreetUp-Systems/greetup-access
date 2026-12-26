@@ -23,8 +23,8 @@ interface CityFieldProps {
 }
 
 /**
- * Figma: Cidade, a Campo de texto that searches the IBGE base (Detalhes · 1 Local · Buscando a
- * cidade, 588:11959 and 588:11602): from 2 letters, `GET /api/cities` suggests up to 10 cities as
+ * Figma: Cidade, a Campo de texto that searches the IBGE base (Novo · 3 Onde · Buscando a
+ * cidade, 681:15126 and 681:16284): from 2 letters, `GET /api/cities` suggests up to 10 cities as
  * "Nome, UF" in Sugestões; the one chosen shows with map-pin. The city is replaced, never cleared
  * (SPEC-015 §6): leaving the field without choosing brings the chosen one back. A WAI-ARIA combobox.
  */
@@ -112,7 +112,7 @@ export function CityField({ id, value, onChange, help, error = null }: CityField
     <Field>
       <FieldLabel htmlFor={id}>Cidade</FieldLabel>
       <div className="relative">
-        <InputGroup size="m">
+        <InputGroup size="l">
           <InputGroupAddon>
             {searching || value === null ? <Search aria-hidden /> : <MapPin aria-hidden />}
           </InputGroupAddon>

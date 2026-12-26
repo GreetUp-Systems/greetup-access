@@ -29,7 +29,7 @@ export function coverContentType(file: { name: string; type: string }): CoverCon
 }
 
 /**
- * Why a cover is not in (Detalhes · 2 Capa · Erro no arquivo, 590:11903): a type outside the list,
+ * Why a cover is not in (Novo · 4 Capa · Erro no arquivo, 682:16254): a type outside the list,
  * a file above 5 MB (with its size), an empty one, or an image R2 or the API refused.
  */
 export type CoverProblem = { kind: "type" } | { kind: "size"; bytes: number } | { kind: "refused" };
@@ -56,17 +56,19 @@ export function formatMegabytes(bytes: number): string {
   return `${megabytes.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 }
 
-/** The texts of Envio de capa in the error state (Figma 378:72 and 590:11903). */
-export function coverProblemText(problem: CoverProblem): { title: string; detail: string } {
-  const title = "Não foi possível usar esta imagem";
-  if (problem.kind === "size") {
-    return {
-      title,
-      detail: `O arquivo tem ${formatMegabytes(problem.bytes)}. Envie JPG, PNG ou WebP até 5 MB.`,
-    };
+/** What to do about an image that could not be used (Envio da capa · Erro, 679:428). */
+export function coverProblemText(problem: CoverProblem): string {
+  switch (problem.kind) {
+    case "size":
+      return `Ela tem ${formatMegabytes(problem.bytes)}. O limite é 5 MB.`;
+    case "type":
+      return "Use uma imagem JPG, PNG ou WebP.";
+    case "refused":
+      return "Escolha outra imagem, em JPG, PNG ou WebP.";
   }
-  return {
-    title,
-    detail: "Envie JPG, PNG ou WebP até 5 MB. Imagens fora de 16:9 são cortadas no centro.",
-  };
+}
+
+/** Whether the sides of a cover are left out: it is shown in 16:9, cut in the center (E1). */
+export function coverIsCut(width: number, height: number): boolean {
+  return height > 0 && Math.abs(width / height - 16 / 9) > 0.04;
 }

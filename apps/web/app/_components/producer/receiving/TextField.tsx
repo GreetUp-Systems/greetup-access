@@ -11,13 +11,23 @@ export interface TextFieldProps extends Omit<ComponentProps<typeof Input>, "id" 
   error?: string | null;
   help?: ReactNode;
   className?: string;
+  /** M in the Recebimento, L in the event's questions. */
+  size?: "m" | "l";
 }
 
 /**
- * Figma: Campo de texto M (44:232) with its label and the help or the error under it, as Seus
- * dados and the request for information use it.
+ * Figma: Campo de texto (44:232) with its label and the help or the error under it, as Seus
+ * dados, the request for information and the event use it.
  */
-export function TextField({ id, label, error, help, className, ...input }: TextFieldProps) {
+export function TextField({
+  id,
+  label,
+  error,
+  help,
+  className,
+  size = "m",
+  ...input
+}: TextFieldProps) {
   const describedBy =
     error !== null && error !== undefined ? `${id}-error` : help ? `${id}-help` : undefined;
   return (
@@ -25,7 +35,7 @@ export function TextField({ id, label, error, help, className, ...input }: TextF
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Input
         id={id}
-        size="m"
+        size={size}
         aria-invalid={error !== null && error !== undefined ? true : undefined}
         aria-describedby={describedBy}
         {...input}

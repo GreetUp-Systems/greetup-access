@@ -147,6 +147,7 @@ test("an event that has started no longer sells", async ({ page }) => {
 test("an unknown event answers 404", async ({ page }) => {
   const response = await page.goto("/e/nao-existe");
   expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta página não existe");
 });
 
 // --- The glass of the phone's purchase bar (SPEC-018 18A).

@@ -1,51 +1,25 @@
 "use client";
 
-import { ActionBar } from "@access/ui/components/action-bar";
-import { Button } from "@access/ui/components/button";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@access/ui/components/field";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@access/ui/components/dialog";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@access/ui/components/drawer";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@access/ui/components/dropdown-menu";
-import { Field, FieldLabel } from "@access/ui/components/field";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@access/ui/components/table";
-import { Textarea } from "@access/ui/components/textarea";
-import { DESKTOP_QUERY, useMediaQuery } from "@access/ui/hooks/use-media-query";
-import { ChevronRight, Ellipsis, Pencil, Plus, X } from "lucide-react";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+  AddTicketType,
+  SeatsBar,
+  TicketTypeButton,
+  TicketTypePreview,
+} from "@access/ui/components/ticket-type";
+import { cn } from "@access/ui/lib/utils";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 
 import type { EventDetail, TicketType } from "../../../_lib/api/producer-events";
-import { formatPrice } from "../../../_lib/format";
+import { formatShortPrice } from "../../../_lib/format";
 import { maskWholeNumber } from "../../../_lib/producer/masks";
-import { formatReais, parseReais } from "../../../_lib/producer/money";
+import { parseReais } from "../../../_lib/producer/money";
 import {
   emptyTicketTypeForm,
   fitsInCapacity,
-  seatsLine,
+  formatCount,
+  priceAmount,
+  seatsTexts,
   ticketCount,
   type TicketTypeField,
   ticketTypeForm,
@@ -53,14 +27,82 @@ import {
   ticketTypeProblems,
 } from "../../../_lib/producer/ticket-types";
 import { TextField } from "../receiving/TextField";
-import { ConnectionNotice } from "./EventFrame";
 import { useEventFlow } from "./EventFlowProvider";
+import { PartWindow } from "./PartWindow";
+import { ConnectionNotice } from "./QuestionFrame";
 import { useFieldErrors } from "./useFieldErrors";
 
-const fieldOrder: readonly TicketTypeField[] = ["name", "description", "price", "quantity"];
+const fieldOrder: readonly TicketTypeField[] = ["name", "price", "quantity", "description"];
 
-/** The fields of a ticket type and its "Adicionar" or "Salvar" (594:13318, 594:12889). */
-function useTicketTypeForm(event: EventDetail, type: TicketType | null, onDone: () => void) {
+/** Preço and Quantidade: a number in Heading/H1 on a line (682:16722), with its help or its error. */
+function NumberField({
+  id,
+  label,
+  currency = false,
+  error,
+  help,
+  ...input
+}: Omit<ComponentProps<"input">, "id"> & {
+  id: string;
+  label: string;
+  currency?: boolean;
+  error: string | undefined;
+  help: ReactNode;
+}) {
+  return (
+    <Field className="flex-1">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <span
+        className={cn(
+          "flex items-baseline gap-2 border-b-2 pb-1-5",
+          error === undefined
+            ? "border-border-strong focus-within:border-border-accent"
+            : "border-border-danger",
+        )}
+      >
+        {currency ? (
+          <span aria-hidden className="type-heading-h3 text-text-secondary">
+            R$
+          </span>
+        ) : null}
+        <input
+          id={id}
+          autoComplete="off"
+          placeholder="0"
+          aria-invalid={error === undefined ? undefined : true}
+          aria-describedby={error === undefined ? undefined : `${id}-error`}
+          className="w-full min-w-0 type-heading-h1 text-text-primary tabular-nums outline-none placeholder:text-text-tertiary"
+          {...input}
+        />
+      </span>
+      {error === undefined ? (
+        <FieldDescription>{help}</FieldDescription>
+      ) : (
+        <FieldError id={`${id}-error`} className="type-body-m">
+          {error}
+        </FieldError>
+      )}
+    </Field>
+  );
+}
+
+/**
+ * Figma: Evento · Tipo de ingresso (682:16722, 682:17827; Erros 682:16954, 682:17959): the ticket seen
+ * while it is written, its name, price and quantity, and what it gives right to.
+ */
+function TicketTypeWindow({
+  event,
+  type,
+  open,
+  onClose,
+  onSaved,
+}: {
+  event: EventDetail;
+  type: TicketType | null;
+  open: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const flow = useEventFlow();
   const rules = {
     minimumCents: event.ticketMinPriceCents,
@@ -72,7 +114,7 @@ function useTicketTypeForm(event: EventDetail, type: TicketType | null, onDone: 
   const [failed, setFailed] = useState(false);
   const refs = {
     name: useRef<HTMLInputElement>(null),
-    description: useRef<HTMLTextAreaElement>(null),
+    description: useRef<HTMLInputElement>(null),
     price: useRef<HTMLInputElement>(null),
     quantity: useRef<HTMLInputElement>(null),
   };
@@ -82,19 +124,13 @@ function useTicketTypeForm(event: EventDetail, type: TicketType | null, onDone: 
     setForm(next);
     settle(ticketTypeProblems(next, rules));
   };
-
-  const blur = (field: TicketTypeField): void => {
-    let next = form;
-    if (field === "price") {
-      // The price shows as the field draws it once left: "R$ 60,00".
-      const cents = parseReais(form.price);
-      next = cents === null ? form : { ...form, price: formatReais(cents) };
-      setForm(next);
-    }
-    leave(field, ticketTypeProblems(next, rules), next[field].trim() !== "");
-  };
+  const blur = (field: TicketTypeField): void =>
+    leave(field, ticketTypeProblems(form, rules), form[field].trim() !== "");
 
   const submit = async (): Promise<void> => {
+    if (saving) {
+      return;
+    }
     const problems = ticketTypeProblems(form, rules);
     showAll(problems);
     const first = fieldOrder.find((field) => problems[field] !== undefined);
@@ -107,7 +143,7 @@ function useTicketTypeForm(event: EventDetail, type: TicketType | null, onDone: 
     const result = await flow.saveTicketType(event.id, type?.id ?? null, form);
     setSaving(false);
     if (result.ok) {
-      onDone();
+      onSaved();
     } else if (result.problem.kind === "field") {
       set(result.problem.field, result.problem.message);
       refs[result.problem.field].current?.focus();
@@ -116,295 +152,171 @@ function useTicketTypeForm(event: EventDetail, type: TicketType | null, onDone: 
     }
   };
 
-  const fields = (
-    <div className="flex flex-col gap-4">
+  const cents = parseReais(form.price);
+  const quantity = Number(form.quantity);
+  return (
+    <PartWindow
+      open={open}
+      onClose={onClose}
+      title={type === null ? "Novo ingresso" : "Editar ingresso"}
+      description="Aparece na escolha do ingresso, na página do evento."
+      action={type === null ? "Adicionar" : "Salvar"}
+      cancel="Cancelar"
+      saving={saving}
+      onSubmit={() => void submit()}
+    >
       {failed ? <ConnectionNotice onRetry={() => void submit()} retrying={saving} /> : null}
+      <TicketTypePreview
+        className="mx-auto md:max-w-segmented-control"
+        name={form.name.trim() === "" ? null : form.name}
+        quantity={quantity > 0 ? ticketCount(quantity) : null}
+        price={cents === null || cents === 0 ? null : priceAmount(cents)}
+      />
       <TextField
         ref={refs.name}
         id="ticket-name"
         label="Nome"
+        size="l"
         autoComplete="off"
         maxLength={80}
+        placeholder="Pista, Camarote, VIP…"
         value={form.name}
         error={errors.name ?? null}
         onChange={(input) => change("name", input.target.value)}
         onBlur={() => blur("name")}
       />
-      <Field>
-        <FieldLabel htmlFor="ticket-description">Descrição (opcional)</FieldLabel>
-        <Textarea
-          ref={refs.description}
-          id="ticket-description"
-          maxLength={500}
-          value={form.description}
-          onChange={(input) => change("description", input.target.value)}
-        />
-      </Field>
-      <div className="grid grid-cols-2 gap-4">
-        <TextField
+      <div className="flex gap-4">
+        <NumberField
           ref={refs.price}
           id="ticket-price"
           label="Preço"
+          currency
           inputMode="decimal"
-          autoComplete="off"
-          placeholder="R$ 0,00"
           value={form.price}
-          error={errors.price ?? null}
+          error={errors.price}
           help={ticketTypeHelp.price(rules.minimumCents)}
           onChange={(input) => change("price", input.target.value)}
-          onBlur={() => blur("price")}
+          onBlur={() => {
+            // The price is written as it will be read once left: "60,00" is 60.
+            if (cents !== null) {
+              setForm({ ...form, price: priceAmount(cents) });
+            }
+            blur("price");
+          }}
         />
-        <TextField
+        <NumberField
           ref={refs.quantity}
           id="ticket-quantity"
           label="Quantidade"
           inputMode="numeric"
-          autoComplete="off"
-          value={form.quantity}
-          error={errors.quantity ?? null}
-          help={ticketTypeHelp.quantity(rules.fits)}
+          value={form.quantity === "" ? "" : formatCount(quantity)}
+          error={errors.quantity}
+          help={
+            rules.fits > 0 ? (
+              <button
+                type="button"
+                className="cursor-pointer rounded-xs text-left type-badge-m text-text-accent outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-accent focus-visible:outline-solid"
+                onClick={() => change("quantity", String(rules.fits))}
+              >
+                {ticketTypeHelp.fill(rules.fits)}
+              </button>
+            ) : (
+              ticketTypeHelp.full
+            )
+          }
           onChange={(input) => change("quantity", maskWholeNumber(input.target.value))}
           onBlur={() => blur("quantity")}
         />
       </div>
-      <p className="type-body-s text-text-tertiary">
-        A taxa de serviço é paga por quem compra, por cima do preço.
-      </p>
-    </div>
+      <TextField
+        ref={refs.description}
+        id="ticket-description"
+        label="Descrição (opcional)"
+        size="l"
+        autoComplete="off"
+        maxLength={500}
+        placeholder="O que esse ingresso dá direito"
+        value={form.description}
+        onChange={(input) => change("description", input.target.value)}
+      />
+    </PartWindow>
   );
-
-  return { fields, submit, saving };
 }
 
 /**
- * The window's form sends only itself: it opens in a portal, and React carries its submit to the
- * passo's form around it, which would go on to the next passo.
+ * Figma: Novo · 5 Ingressos (682:16547, 682:17734) and the Ingressos of the event page: how much of the
+ * capacity the types take, each type as its ticket, and one more. Touching a type opens its window; each
+ * one is saved there (`POST` or `PATCH .../ticket-types`), and a new one drops into the list.
+ * `requested` counts the times the page asked for a new one (the publication's "Criar").
  */
-const submitOwnForm =
-  (submit: () => Promise<void>) =>
-  (input: FormEvent<HTMLFormElement>): void => {
-    input.preventDefault();
-    input.stopPropagation();
-    void submit();
+export function TicketTypesField({
+  event,
+  requested = 0,
+  readOnly = false,
+}: {
+  event: EventDetail;
+  requested?: number;
+  readOnly?: boolean;
+}) {
+  const { ticketTypes, capacity } = event;
+  const [editing, setEditing] = useState<{ type: TicketType | null; key: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  // The types that were here when the screen came: one that was not drops in.
+  const [known] = useState(() => new Set(ticketTypes.map((type) => type.id)));
+  const edit = (type: TicketType | null): void => {
+    setEditing((current) => ({ type, key: (current?.key ?? 0) + 1 }));
+    setOpen(true);
   };
 
-const editorTexts = (type: TicketType | null) => ({
-  title: type === null ? "Novo tipo de ingresso" : "Editar tipo de ingresso",
-  action: type === null ? "Adicionar" : "Salvar",
-  description: "Aparece na escolha do ingresso, na página do evento.",
-});
+  useEffect(() => {
+    if (requested > 0) {
+      setEditing((current) => ({ type: null, key: (current?.key ?? 0) + 1 }));
+      setOpen(true);
+    }
+  }, [requested]);
 
-interface EditorProps {
-  event: EventDetail;
-  type: TicketType | null;
-  onClose: () => void;
-}
-
-/** Desktop: the window over the scrim (594:13318), with "Cancelar" and the action at its end. */
-function TicketTypeDialog({ event, type, onClose }: EditorProps) {
-  const { fields, submit, saving } = useTicketTypeForm(event, type, onClose);
-  const texts = editorTexts(type);
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent>
-        <form noValidate className="flex flex-col gap-6" onSubmit={submitOwnForm(submit)}>
-          <div className="flex items-start justify-between gap-6">
-            <DialogHeader className="gap-1">
-              <DialogTitle>{texts.title}</DialogTitle>
-              <DialogDescription className="type-body-s">{texts.description}</DialogDescription>
-            </DialogHeader>
-            <DialogClose asChild>
-              <Button variant="ghost" size="icon-s" aria-label="Fechar">
-                <X />
-              </Button>
-            </DialogClose>
-          </div>
-          {fields}
-          <div className="flex justify-end gap-3">
-            <Button variant="ghost" size="m" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="inverse" size="m" loading={saving}>
-              {texts.action}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/** Phone: the sheet (Folha · Tipo de ingresso, 594:12889), the action in its Barra de ações. */
-function TicketTypeSheet({ event, type, onClose }: EditorProps) {
-  const { fields, submit, saving } = useTicketTypeForm(event, type, onClose);
-  const texts = editorTexts(type);
-  return (
-    <Drawer open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DrawerContent surface="solid">
-        <DrawerHeader className="pr-2 pb-2">
-          <DrawerTitle className="min-w-0 flex-1 type-heading-h4">{texts.title}</DrawerTitle>
-          <DrawerClose asChild>
-            <Button variant="ghost" size="icon-m" aria-label="Fechar">
-              <X />
-            </Button>
-          </DrawerClose>
-        </DrawerHeader>
-        <form noValidate className="flex min-h-0 flex-col" onSubmit={submitOwnForm(submit)}>
-          <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pt-2">
-            <DrawerDescription className="type-body-s">{texts.description}</DrawerDescription>
-            {fields}
-          </div>
-          <div className="px-4 pt-3 pb-2">
-            <ActionBar>
-              <Button type="submit" variant="inverse" size="m" loading={saving}>
-                {texts.action}
-              </Button>
-            </ActionBar>
-          </div>
-        </form>
-      </DrawerContent>
-    </Drawer>
-  );
-}
-
-/** "⋯" of a type on the desktop: Editar (deleting a type is out of the interface, P6). */
-function TypeActions({ type, onEdit }: { type: TicketType; onEdit: () => void }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-s" aria-label={`Ações de ${type.name}`}>
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-menu">
-        <DropdownMenuItem onSelect={onEdit}>
-          <Pencil aria-hidden />
-          Editar
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-/** Desktop: the table of the types (590:12568): name and description, price, quantity, "⋯". */
-function TypesTable({
-  types,
-  onEdit,
-}: {
-  types: readonly TicketType[];
-  onEdit: (type: TicketType) => void;
-}) {
-  return (
-    <div className="hidden overflow-hidden rounded-lg border border-border-subtle md:block">
-      <Table aria-label="Tipos de ingresso">
-        <TableHeader className="rounded-none">
-          <TableHead className="flex-1">Tipo</TableHead>
-          <TableHead className="w-column-s shrink-0 text-right">Preço</TableHead>
-          <TableHead className="w-column-s shrink-0">Quantidade</TableHead>
-          <TableHead className="w-control-sm shrink-0">
-            <span className="sr-only">Ações</span>
-          </TableHead>
-        </TableHeader>
-        <TableBody>
-          {types.map((type) => (
-            <TableRow key={type.id}>
-              <TableCell className="flex min-w-0 flex-1 flex-col gap-0-5">
-                <span className="truncate type-body-m-strong text-text-primary">{type.name}</span>
-                {type.description === null ? null : (
-                  <span className="truncate type-body-s text-text-tertiary">
-                    {type.description}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="w-column-s shrink-0 text-right type-mono-m text-text-primary">
-                {formatPrice(type.priceCents)}
-              </TableCell>
-              <TableCell className="w-column-s shrink-0 type-body-m text-text-secondary">
-                {type.quantity}
-              </TableCell>
-              <TableCell className="w-control-sm shrink-0">
-                <TypeActions type={type} onEdit={() => onEdit(type)} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-/** Phone: each type is a line that opens it (590:11998): name, tickets, price and the chevron. */
-function TypesList({
-  types,
-  onEdit,
-}: {
-  types: readonly TicketType[];
-  onEdit: (type: TicketType) => void;
-}) {
-  return (
-    <ul
-      aria-label="Tipos de ingresso"
-      className="flex flex-col overflow-hidden rounded-lg border border-border-subtle md:hidden"
-    >
-      {types.map((type) => (
-        <li key={type.id} className="border-b border-border-subtle last:border-b-0">
-          <button
-            type="button"
-            className="flex w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-bg-subtle focus-visible:inset-ring-2 focus-visible:inset-ring-border-accent"
-            onClick={() => onEdit(type)}
-          >
-            <span className="flex min-w-0 flex-1 flex-col gap-0-5">
-              <span className="truncate type-body-m-strong text-text-primary">{type.name}</span>
-              <span className="type-body-s text-text-tertiary">{ticketCount(type.quantity)}</span>
-            </span>
-            <span className="type-mono-m whitespace-nowrap text-text-primary">
-              {formatPrice(type.priceCents)}
-            </span>
-            <ChevronRight aria-hidden className="size-icon-sm shrink-0 text-icon-secondary" />
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/**
- * Detalhes · 3 Tipos de ingresso (590:12568, 590:11998): the types, "Adicionar tipo de ingresso"
- * and "N de M lugares nos tipos". A type opens in the window of the type, a sheet on the phone;
- * each one is saved there (`POST` or `PATCH .../ticket-types`).
- */
-export function TicketTypesField({ event }: { event: EventDetail }) {
-  const desktop = useMediaQuery(DESKTOP_QUERY);
-  const [editing, setEditing] = useState<{ type: TicketType | null } | null>(null);
-  const close = (): void => setEditing(null);
-  let editor: ReactNode = null;
-  if (editing !== null) {
-    const props = { event, type: editing.type, onClose: close };
-    editor = desktop ? <TicketTypeDialog {...props} /> : <TicketTypeSheet {...props} />;
-  }
-  return (
-    <div className="flex flex-col gap-4">
-      {event.ticketTypes.length === 0 ? null : (
+    <div className="flex flex-col gap-3">
+      {ticketTypes.length === 0 ? null : (
         <>
-          <TypesTable types={event.ticketTypes} onEdit={(type) => setEditing({ type })} />
-          <TypesList types={event.ticketTypes} onEdit={(type) => setEditing({ type })} />
+          <SeatsBar
+            types={ticketTypes}
+            capacity={capacity}
+            {...seatsTexts(ticketTypes, capacity)}
+            className="mb-2"
+          />
+          <ul aria-label="Tipos de ingresso" className="flex flex-col gap-3">
+            {ticketTypes.map((type) => (
+              <li key={type.id}>
+                <TicketTypeButton
+                  name={type.name}
+                  quantity={ticketCount(type.quantity)}
+                  price={priceAmount(type.priceCents)}
+                  disabled={readOnly}
+                  aria-label={`Editar ${type.name}, ${ticketCount(type.quantity)}, ${formatShortPrice(type.priceCents)}`}
+                  className={cn(!known.has(type.id) && "ticket-type-drop")}
+                  onClick={() => edit(type)}
+                />
+              </li>
+            ))}
+          </ul>
         </>
       )}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-3">
-        <Button
-          variant="secondary"
-          size="m"
-          className="w-full md:w-auto"
-          iconLeft={<Plus />}
-          onClick={() => setEditing({ type: null })}
-        >
-          Adicionar tipo de ingresso
-        </Button>
-        <p className="text-center type-body-s text-text-tertiary md:flex-1 md:text-right">
-          {seatsLine(event.ticketTypes, event.capacity)}
-        </p>
-      </div>
-      {editor}
+      {readOnly ? null : (
+        <AddTicketType onClick={() => edit(null)}>
+          {ticketTypes.length === 0 ? "Criar o primeiro ingresso" : "Outro tipo de ingresso"}
+        </AddTicketType>
+      )}
+      {editing === null ? null : (
+        <TicketTypeWindow
+          key={editing.key}
+          event={event}
+          type={editing.type}
+          open={open}
+          onClose={() => setOpen(false)}
+          onSaved={() => setOpen(false)}
+        />
+      )}
     </div>
   );
 }

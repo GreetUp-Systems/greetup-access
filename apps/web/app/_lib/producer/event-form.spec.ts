@@ -12,6 +12,7 @@ import {
   locationChanges,
   locationFromEvent,
   minimumCapacity,
+  stepCapacity,
   textsChanges,
 } from "./event-form";
 
@@ -49,8 +50,8 @@ const draftEvent: EventDetail = {
   ticketMinPriceCents: 6000,
 };
 
-describe("the draft's passos", () => {
-  it("asks for the name and the category (Nome e categoria)", () => {
+describe("the draft's questions", () => {
+  it("asks for the name and the category (Nome)", () => {
     expect(draftPassoProblems(emptyDraft, 1, now)).toEqual({
       name: "Escreva o nome do evento.",
       category: "Escolha uma categoria.",
@@ -58,7 +59,7 @@ describe("the draft's passos", () => {
     expect(draftPassoProblems(filled, 1, now)).toEqual({});
   });
 
-  it("checks the date and time of the start (Data e horário)", () => {
+  it("checks the start (Quando)", () => {
     expect(draftPassoProblems({ ...filled, startDate: "12/10/2025" }, 2, now)).toEqual({
       startDate: "Já passou. Use uma data futura.",
     });
@@ -68,18 +69,40 @@ describe("the draft's passos", () => {
     expect(capacityProblem("")).toBe(eventMessages.capacity);
     expect(capacityProblem("0")).toBe(eventMessages.capacity);
     expect(capacityProblem("1")).toBeNull();
-    // A published event: not below the seats of its types.
+    // Never below the seats of the types.
     expect(capacityProblem("100", 150)).toBe("Os tipos já somam 150 lugares. Use 150 ou mais.");
     expect(capacityProblem("150", 150)).toBeNull();
   });
 
-  it("counts the passos done in a row", () => {
+  it("counts the questions done in a row", () => {
     expect(draftPassosDone(emptyDraft, now)).toBe(0);
     expect(draftPassosDone({ ...emptyDraft, name: "Festa", category: "parties" }, now)).toBe(1);
     expect(draftPassosDone({ ...filled, capacity: "" }, now)).toBe(2);
     expect(draftPassosDone(filled, now)).toBe(3);
-    // A later passo does not count while an earlier one is wrong.
+    // A later question does not count while an earlier one is wrong.
     expect(draftPassosDone({ ...filled, name: "" }, now)).toBe(0);
+  });
+});
+
+describe("stepCapacity", () => {
+  it("goes in tens, in fifties from 100 and in hundreds from 1.000", () => {
+    const up = (value: string): string => stepCapacity(value, 1);
+    const down = (value: string): string => stepCapacity(value, -1);
+    expect([up(""), up("90"), up("100"), up("950"), up("1000")]).toEqual([
+      "10",
+      "100",
+      "150",
+      "1000",
+      "1100",
+    ]);
+    expect([down("1100"), down("1000"), down("100"), down("20"), down("10"), down("")]).toEqual([
+      "1000",
+      "950",
+      "90",
+      "10",
+      "10",
+      "10",
+    ]);
   });
 });
 
@@ -96,7 +119,21 @@ describe("createEventInput", () => {
     ).toMatchObject({ endsAt: "2026-10-13T02:00:00-03:00" });
   });
 
-  it("is null while a passo is wrong", () => {
+  it("sends where it is, when it is known, with the city by its code (C13)", () => {
+    expect(
+      createEventInput(
+        {
+          ...filled,
+          venueName: " Casa Fluida ",
+          city: { code: 3550308, name: "São Paulo", uf: "SP" },
+          address: "Rua Augusta, 1200",
+        },
+        now,
+      ),
+    ).toMatchObject({ venueName: "Casa Fluida", cityCode: 3550308, address: "Rua Augusta, 1200" });
+  });
+
+  it("is null while a question is wrong", () => {
     expect(createEventInput({ ...filled, capacity: "" }, now)).toBeNull();
   });
 });
@@ -104,7 +141,7 @@ describe("createEventInput", () => {
 describe("draftChanges", () => {
   const saved = draftFromEvent(draftEvent);
 
-  it("fills the passos back from the event", () => {
+  it("fills the questions back from the event", () => {
     expect(saved).toEqual({
       name: "Festival de Inverno",
       category: "festivals",
@@ -112,6 +149,9 @@ describe("draftChanges", () => {
       startTime: "21:00",
       endDate: "",
       endTime: "",
+      venueName: "",
+      city: null,
+      address: "",
       capacity: "300",
     });
   });
@@ -138,9 +178,16 @@ describe("draftChanges", () => {
     });
   });
 
-  it("knows the minimum capacity of a published event", () => {
-    expect(minimumCapacity(draftEvent)).toBe(0);
-    expect(minimumCapacity({ ...draftEvent, status: "published" })).toBe(120);
+  it("sends where it is along with the rest, only what changed", () => {
+    const campinas = { code: 3509502, name: "Campinas", uf: "SP" };
+    expect(
+      draftChanges(draftEvent, { ...saved, venueName: "Casa Fluida", city: campinas }),
+    ).toEqual({ venueName: "Casa Fluida", cityCode: 3509502 });
+  });
+
+  it("knows the minimum capacity: the seats of the types", () => {
+    expect(minimumCapacity(draftEvent)).toBe(120);
+    expect(minimumCapacity({ ...draftEvent, ticketTypes: [] })).toBe(0);
   });
 });
 

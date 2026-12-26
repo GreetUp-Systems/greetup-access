@@ -60,9 +60,9 @@ describe("ticketTypeSaveProblem", () => {
         apiError(422, "ticket_price_below_minimum", { minimumCents: 7000 }),
         rules,
       ),
-    ).toEqual({ kind: "field", field: "price", message: "O mínimo é R$ 70,00." });
+    ).toEqual({ kind: "field", field: "price", message: "O mínimo é R$ 70." });
     expect(ticketTypeSaveProblem(apiError(422, "ticket_price_below_minimum"), rules)).toMatchObject(
-      { message: "O mínimo é R$ 60,00." },
+      { message: "O mínimo é R$ 60." },
     );
   });
 
@@ -71,7 +71,7 @@ describe("ticketTypeSaveProblem", () => {
       {
         kind: "field",
         field: "quantity",
-        message: "Passa da capacidade: use até 180.",
+        message: "Passa da lotação: use até 180.",
       },
     );
     expect(ticketTypeSaveProblem(apiError(409, "ticket_quantity_below_committed"), rules)).toEqual({
