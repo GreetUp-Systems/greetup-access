@@ -69,7 +69,7 @@ export function receivingStage(
 /** Where the producer is in the configuration, from the page's memory. */
 export interface ReceivingProgress {
   termsAccepted: boolean;
-  /** Passos of Seus dados done in a row, 0 to 5. */
+  /** Passos of Seus dados done in a row, 0 to 8. */
   dataDone: number;
   documentType: IdDocumentType | null;
   /** The document's number is typed. */
@@ -149,20 +149,6 @@ export function resolveRoute(
     : { kind: "redirect", href: stepHref("documents", firstDocuments) };
 }
 
-/** The steps are five, the receiving account and the verification included (R9). */
-export const STEP_COUNT = 5;
-
-/** A page of the Recebimento with a step's progress: a step filled, or the verification's request. */
-export type ProgressStep = ReceivingStep | "verification";
-
-/** "Etapa N de 5" and the short name beside it, on the phone. */
-export const stepPosition: Record<ProgressStep, { number: number; name: string }> = {
-  terms: { number: 2, name: "Termos" },
-  data: { number: 3, name: "Seus dados" },
-  documents: { number: 4, name: "Documentos" },
-  verification: { number: 5, name: "Verificação" },
-};
-
 export interface ReceivingStepItem {
   key: "account" | "terms" | "data" | "documents" | "verification";
   title: string;
@@ -222,17 +208,79 @@ export function receivingSteps(
   return [account, terms, data, documents, verification];
 }
 
-/** The title of a file of the verification, on its screen and in its row. */
+/** What a file of the verification is, for the progress and for who does not see the frame. */
 export function documentFileTitle(type: IdDocumentType, slot: DocumentSlot): string {
   if (slot === "selfie") {
     return "Selfie";
   }
   if (slot === "proof") {
-    return "Comprovante";
+    return "Comprovante de endereço";
   }
   if (type === "PASSPORT") {
     return "Página com a foto";
   }
   const side = slot === "front" ? "Frente" : "Verso";
   return type === "DRIVERS" ? `${side} da CNH` : `${side} do RG`;
+}
+
+/** The names of the passos of Documentos, for the progress. */
+export function documentsQuestions(type: IdDocumentType | null): readonly string[] {
+  return documentsPassos(type).map((passo) => {
+    if (passo === "choose") {
+      return "Documento";
+    }
+    return passo === "review" ? "Conferir e enviar" : documentFileTitle(type ?? "ID_CARD", passo);
+  });
+}
+
+/** A passo of the two steps that are filled. */
+export interface FormPasso {
+  step: "data" | "documents";
+  passo: number;
+}
+
+/** A line of Confira e envie and what "Corrigir" opens: from its first passo to its last (F13). */
+export type ReviewTopic = "person" | "address" | "document" | "proof";
+
+export function correctionOf(
+  topic: ReviewTopic,
+  type: IdDocumentType,
+): { from: FormPasso; to: FormPasso } {
+  const passos = documentsPassos(type);
+  const at = (passo: DocumentsPasso): FormPasso => ({
+    step: "documents",
+    passo: passos.indexOf(passo) + 1,
+  });
+  switch (topic) {
+    case "person":
+      return { from: { step: "data", passo: 1 }, to: { step: "data", passo: 1 } };
+    case "address":
+      return { from: { step: "data", passo: 3 }, to: { step: "data", passo: 3 } };
+    case "document":
+      return { from: at("front"), to: at(type === "PASSPORT" ? "front" : "back") };
+    case "proof":
+      return { from: at("proof"), to: at("proof") };
+  }
+}
+
+/**
+ * Where "Continuar" leads from a passo: the next one, or straight to Confira e envie once a correction
+ * opened there reaches its last passo. What the correction undid (another document) is asked again on
+ * the way, by the route.
+ */
+export function nextPasso(
+  current: FormPasso,
+  { type, correctingTo }: { type: IdDocumentType | null; correctingTo: FormPasso | null },
+): FormPasso {
+  if (
+    correctingTo !== null &&
+    correctingTo.step === current.step &&
+    current.passo >= correctingTo.passo
+  ) {
+    return { step: "documents", passo: documentsPassos(type).length };
+  }
+  if (current.step === "data" && current.passo >= DATA_PASSOS) {
+    return { step: "documents", passo: 1 };
+  }
+  return { step: current.step, passo: current.passo + 1 };
 }

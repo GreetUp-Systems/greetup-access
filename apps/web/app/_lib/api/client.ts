@@ -58,20 +58,66 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     throw new ApiError(0, "network_error", "The API could not be reached.", null);
   }
 
-  const payload = await readJson(response);
-  if (!response.ok) {
+  return answer<T>(response.status, response.statusText, await response.text());
+}
+
+/**
+ * Sends a form with its files and reports how much of it has gone, 0 to 100 (fetch has no upload
+ * progress). The answer and the failures are the ones of `apiRequest`.
+ */
+export function apiUpload<T>(
+  path: string,
+  {
+    token,
+    body,
+    idempotencyKey,
+    onProgress,
+  }: {
+    token: string;
+    body: FormData;
+    idempotencyKey: string;
+    onProgress: (percent: number) => void;
+  },
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", `${publicEnv.apiUrl}${path}`);
+    request.setRequestHeader("Accept", "application/json");
+    request.setRequestHeader("Authorization", `Bearer ${token}`);
+    request.setRequestHeader("Idempotency-Key", idempotencyKey);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(100, (event.loaded / event.total) * 100));
+      }
+    };
+    request.onload = () => {
+      try {
+        resolve(answer<T>(request.status, request.statusText, request.responseText));
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    };
+    request.onerror = () =>
+      reject(new ApiError(0, "network_error", "The API could not be reached.", null));
+    request.send(body);
+  });
+}
+
+/** The API's answer, or its failure with the response's `code`. */
+function answer<T>(status: number, statusText: string, text: string): T {
+  const payload = parseJson(text);
+  if (status < 200 || status >= 300) {
     throw new ApiError(
-      response.status,
-      stringField(payload, "code") ?? `http_${response.status}`,
-      stringField(payload, "message") ?? response.statusText,
+      status,
+      stringField(payload, "code") ?? `http_${status}`,
+      stringField(payload, "message") ?? statusText,
       payload,
     );
   }
   return payload as T;
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  const text = await response.text();
+function parseJson(text: string): unknown {
   if (text === "") {
     return null;
   }

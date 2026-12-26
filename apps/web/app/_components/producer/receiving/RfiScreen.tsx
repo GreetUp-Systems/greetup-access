@@ -2,18 +2,17 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert";
 import { Button } from "@access/ui/components/button";
+import { DocumentField } from "@access/ui/components/document-field";
 import { Field, FieldError, FieldLabel } from "@access/ui/components/field";
-import { FileField } from "@access/ui/components/file-field";
 import { NativeSelect, NativeSelectOption } from "@access/ui/components/native-select";
 import { Skeleton } from "@access/ui/components/skeleton";
-import { Status } from "@access/ui/components/status";
-import { cn } from "@access/ui/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useId } from "react";
+import { useEffect, useId } from "react";
 
-import type { OpenRfi, RfiField, RfiSection } from "../../../_lib/api/onboarding";
+import type { RfiField } from "../../../_lib/api/onboarding";
 import { formatDayMonth } from "../../../_lib/format";
 import { onboardingFileAccept } from "../../../_lib/producer/onboarding-files";
+import { fieldMessages } from "../../../_lib/producer/receiving-data";
 import { parsePasso, receivingRoot } from "../../../_lib/producer/receiving-flow";
 import { rfiConsequence } from "../../../_lib/producer/receiving-result";
 import {
@@ -28,29 +27,27 @@ import {
 } from "../../../_lib/producer/rfi";
 import { TextSkeleton } from "../../TextSkeleton";
 import { useProducer } from "../ProducerContext";
-import { StepCardActions, stepCardClassName, StepPage } from "./ReceivingFrame";
+import { AnswerField } from "./AnswerField";
+import { documentFormats } from "./DocumentsScreen";
+import { FormFrame } from "./FormFrame";
 import { useReceiving } from "./ReceivingProvider";
-import {
-  BlindPayMessage,
-  BlindPayMessageSkeleton,
-  useReceivingResult,
-  useResultSteps,
-} from "./ReceivingResult";
+import { BlindPayMessage, BlindPayMessageSkeleton, useReceivingResult } from "./ReceivingResult";
 import { useRfi } from "./RfiProvider";
 import { TextField } from "./TextField";
 
-const title = "A BlindPay pediu mais informações";
+const stage = "Pedido da BlindPay";
+const title = "A BlindPay pediu";
 
-/** The formats an answer's file takes, as in Documentos: the API takes PDF, JPG or PNG. */
-const fileFormats = "Fotos em JPG ou PNG; PDF até 3 MB.";
+/** Up to here the options of a list are in sight; past it, the browser's own list (F15). */
+const optionsInSight = 12;
 
-/** One field of a section, as §6 maps it: a list, an Envio de arquivo or a Campo de texto. */
+/** One field of a section, as §6 maps it: options, an Envio de documento or a Campo de texto. */
 function RfiFieldInput({ field, id }: { field: RfiField; id: string }) {
   const rfi = useRfi();
   const problem = rfi.errors[field.key];
-  const message = problem === undefined ? null : rfiProblemMessage(problem);
-  const value = rfi.draft.values[field.key] ?? "";
   const kind = rfiFieldKind(field);
+  const message = problem === undefined ? null : rfiProblemMessage(problem, kind);
+  const value = rfi.draft.values[field.key] ?? "";
 
   // A corrected field loses its error at once; a new one only shows when leaving it.
   const change = (next: string): void => {
@@ -65,17 +62,40 @@ function RfiFieldInput({ field, id }: { field: RfiField; id: string }) {
 
   if (kind === "file") {
     const row = rfi.rows[field.key];
-    const failed = row?.state === "error";
-    const missing = !failed && message !== null && row?.state !== "uploading";
+    const state = row?.state ?? "empty";
+    const waiting = state === "uploading" && message !== null;
     return (
-      <FileField
-        state={missing ? "error" : (row?.state ?? "empty")}
-        title={field.label}
-        detail={fileFormats}
-        fileName={row?.fileName ?? null}
-        error={failed ? row.error : message}
-        accept={onboardingFileAccept.document}
-        onFileSelect={(file) => rfi.chooseFile(field.key, file)}
+      <div className="flex flex-col gap-2">
+        <p className="type-body-m-strong text-text-primary">{field.label}</p>
+        <DocumentField
+          state={state === "empty" && message !== null ? "error" : state}
+          shape="proof"
+          compact
+          label={field.label}
+          formats={documentFormats}
+          previewUrl={row?.previewUrl ?? null}
+          fileName={row?.fileName ?? null}
+          progress={row?.progress ?? 0}
+          error={row?.error ?? (waiting ? fieldMessages.uploading : message)}
+          accept={onboardingFileAccept.document}
+          onFileSelect={(file) => rfi.chooseFile(field.key, file)}
+        />
+      </div>
+    );
+  }
+
+  const items = field.items ?? [];
+  if (kind === "list" && items.length <= optionsInSight) {
+    return (
+      <AnswerField
+        id={id}
+        label={field.label}
+        showLabel
+        format="pill"
+        options={items}
+        value={value}
+        error={message}
+        onChange={change}
       />
     );
   }
@@ -86,7 +106,7 @@ function RfiFieldInput({ field, id }: { field: RfiField; id: string }) {
         <FieldLabel htmlFor={id}>{field.label}</FieldLabel>
         <NativeSelect
           id={id}
-          size="m"
+          size="l"
           value={value}
           aria-invalid={message === null ? undefined : true}
           aria-describedby={message === null ? undefined : `${id}-error`}
@@ -95,7 +115,7 @@ function RfiFieldInput({ field, id }: { field: RfiField; id: string }) {
           <NativeSelectOption value="" disabled>
             Escolha
           </NativeSelectOption>
-          {(field.items ?? []).map((item) => (
+          {items.map((item) => (
             <NativeSelectOption key={item.value} value={item.value}>
               {item.label}
             </NativeSelectOption>
@@ -110,6 +130,7 @@ function RfiFieldInput({ field, id }: { field: RfiField; id: string }) {
     <TextField
       id={id}
       label={field.label}
+      size="l"
       autoComplete="off"
       maxLength={5000}
       value={value}
@@ -122,159 +143,6 @@ function RfiFieldInput({ field, id }: { field: RfiField; id: string }) {
         }
       }}
     />
-  );
-}
-
-/** "Pergunta N de M", or its esqueleto while the request loads. */
-function Eyebrow({ label, className }: { label: string | null; className?: string }) {
-  return label === null ? (
-    <div className={className}>
-      <TextSkeleton text="Pergunta 1 de 3" type="type-label-s" />
-    </div>
-  ) : (
-    <p className={cn("type-label-s text-text-tertiary", className)}>{label}</p>
-  );
-}
-
-type Question =
-  | { kind: "loading" }
-  | { kind: "failed" }
-  | {
-      kind: "section";
-      rfi: OpenRfi;
-      section: RfiSection | undefined;
-      passo: number;
-      total: number;
-    };
-
-/**
- * Figma: Pendência · Pergunta N de 3 (548:11301 to 548:11967; 543:9892 to 544:10082), Campo vazio
- * (548:12295, 544:10219), Formato (548:12618, 544:10360), and the desktop's Carregando (520:10688)
- * and Falha ao carregar (520:11010). On the desktop the card has the Status, the question, the
- * title and the deadline above BlindPay's section; on the phone, an inner page, only the question
- * and the section.
- */
-function QuestionCard({
-  question,
-  idPrefix,
-  onContinue,
-  onBack,
-}: {
-  question: Question;
-  /** The fields are `${idPrefix}-<index>`, for the screen to focus the first to correct. */
-  idPrefix: string;
-  onContinue: () => void;
-  onBack: (() => void) | undefined;
-}) {
-  const { producer } = useProducer();
-  const rfi = useRfi();
-  const consequence = rfiConsequence(producer);
-
-  let eyebrow: string | null = null;
-  let description = consequence;
-  let content: ReactNode;
-  if (question.kind === "loading") {
-    content = (
-      <>
-        <div className="flex flex-col gap-2">
-          <Eyebrow label={null} className="md:hidden" />
-          <BlindPayMessageSkeleton />
-        </div>
-        <div className="flex flex-col gap-2">
-          <TextSkeleton text="Pergunta da BlindPay" type="type-body-m-strong" />
-          <Skeleton className="h-control-md w-full rounded-md" />
-        </div>
-        <Skeleton className="w-full rounded-lg px-4 py-3">
-          <div className="invisible flex flex-col gap-0-5">
-            <span className="type-body-l-strong">.</span>
-            <span className="type-body-m">.</span>
-          </div>
-        </Skeleton>
-      </>
-    );
-  } else if (question.kind === "failed") {
-    content = (
-      <Alert
-        tone="danger"
-        action={
-          <Button variant="ghost" size="s" onClick={rfi.reload}>
-            Tentar de novo
-          </Button>
-        }
-      >
-        <AlertTitle>Não deu para carregar o pedido</AlertTitle>
-        <AlertDescription>Confira sua conexão e tente de novo.</AlertDescription>
-      </Alert>
-    );
-  } else {
-    const { section, passo, total } = question;
-    eyebrow = `Pergunta ${passo} de ${total}`;
-    description = `Responda até ${formatDayMonth(question.rfi.expiresAt)}. ${consequence} A mensagem abaixo é da equipe de verificação, como foi escrita.`;
-    content = (
-      <>
-        <div className="flex flex-col gap-2">
-          <Eyebrow label={eyebrow} className="md:hidden" />
-          {section === undefined ? null : (
-            <BlindPayMessage label={section.title} messages={[section.description]} />
-          )}
-        </div>
-        {(section?.fields ?? []).map((field, index) => (
-          <RfiFieldInput key={field.key} field={field} id={`${idPrefix}-${index}`} />
-        ))}
-      </>
-    );
-  }
-
-  const last = question.kind === "section" && question.passo === question.total;
-  const action = last ? (
-    <Button
-      type="submit"
-      variant="inverse"
-      size="l"
-      className="w-full md:w-auto"
-      loading={rfi.submission.sending}
-    >
-      Enviar resposta
-    </Button>
-  ) : (
-    <Button
-      type="submit"
-      variant="inverse"
-      size="l"
-      className="w-full md:w-auto"
-      disabled={question.kind !== "section"}
-    >
-      Continuar
-    </Button>
-  );
-
-  return (
-    <form
-      noValidate
-      aria-labelledby={`${idPrefix}-title`}
-      className={stepCardClassName}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (question.kind === "section") {
-          onContinue();
-        }
-      }}
-    >
-      <div className="hidden flex-col gap-2 md:flex">
-        <Status status="pending" size="m" />
-        {question.kind === "failed" ? null : <Eyebrow label={eyebrow} />}
-        <h2 id={`${idPrefix}-title`} className="type-heading-h3 text-text-primary">
-          {title}
-        </h2>
-        <p className="type-body-l text-text-secondary">{description}</p>
-      </div>
-      <div className="flex flex-col gap-5 md:gap-4">{content}</div>
-      <StepCardActions
-        action={action}
-        onBack={onBack}
-        note={last ? "A resposta é enviada de uma vez só." : undefined}
-      />
-    </form>
   );
 }
 
@@ -307,17 +175,17 @@ function SubmissionNotice({ passo }: { passo: number }) {
 }
 
 /**
- * BlindPay's request for information, one section per screen (SPEC-015 §6, R10), at
- * `/producer/receiving/rfi?passo=N`: each "Continuar" checks the section and is a new history
- * entry; the last one sends the whole answer at once. Without a request to answer, the root shows what there is.
+ * Figma: Pedido da BlindPay (708:26077, 708:29721; SPEC-015 §6, R10, F15), one section per screen, at
+ * `/producer/receiving/rfi?passo=N`: each "Continuar" checks the section and is a new history entry; the
+ * last one sends the whole answer at once. Without a request to answer, the root shows what there is.
  */
 export function RfiScreen() {
+  const { producer } = useProducer();
   const flow = useReceiving();
   const rfi = useRfi();
   const router = useRouter();
   const params = useSearchParams();
   const result = useReceivingResult();
-  const steps = useResultSteps("rfi");
   const idPrefix = useId();
 
   const read = rfi.read;
@@ -347,49 +215,107 @@ export function RfiScreen() {
   }
 
   const passo = route.kind === "show" ? route.passo : 1;
-  const href = rfiHref(asked);
-  const back = (): void => flow.back(href, passo > 1 ? rfiHref(passo - 1) : receivingRoot);
+  const consequence = rfiConsequence(producer);
+  const frame = {
+    href: rfiHref(asked),
+    stage,
+    title,
+    onBack: () => flow.back(passo > 1 ? rfiHref(passo - 1) : receivingRoot),
+  };
 
-  let question: Question;
-  if (read.status === "failed") {
-    question = { kind: "failed" };
-  } else if (pending === null) {
-    question = { kind: "loading" };
-  } else {
-    question = { kind: "section", rfi: pending, section: pending.request[passo - 1], passo, total };
+  if (pending === null) {
+    return (
+      <FormFrame
+        {...frame}
+        help={consequence}
+        action="Continuar"
+        disabled
+        onSubmit={() => false}
+        {...(read.status === "failed" ? { notice: <LoadFailedNotice /> } : {})}
+      >
+        {read.status === "failed" ? null : (
+          <>
+            <BlindPayMessageSkeleton />
+            <div className="flex flex-col gap-2">
+              <TextSkeleton text="Pergunta da BlindPay" type="type-body-m-strong" />
+              <Skeleton className="h-control-lg w-full rounded-md" />
+            </div>
+          </>
+        )}
+      </FormFrame>
+    );
   }
 
-  const next = (): void => {
-    if (question.kind !== "section") {
-      return;
-    }
-    const section = question.section;
+  const section = pending.request[passo - 1];
+  const last = passo === total;
+  const submit = (): boolean => {
     const problems = section === undefined ? {} : rfiSectionProblems(section, rfi.draft);
     if (section !== undefined && Object.keys(problems).length > 0) {
       rfi.setErrors(
         Object.fromEntries(section.fields.map((field) => [field.key, problems[field.key] ?? null])),
       );
-      // The first field to correct, when it takes the focus (a list or a text).
-      const first = section.fields.findIndex((field) => problems[field.key] !== undefined);
-      document.getElementById(`${idPrefix}-${first}`)?.focus();
-      return;
+      return false;
     }
     rfi.confirm(passo);
-    if (passo < total) {
-      flow.go(rfiHref(passo + 1));
-    } else {
+    if (last) {
       void rfi.submit(passo);
+    } else {
+      flow.go(rfiHref(passo + 1));
     }
+    return true;
   };
 
   return (
-    <StepPage
-      step="verification"
-      items={steps}
+    <FormFrame
+      {...frame}
+      {...(total > 1
+        ? {
+            questions: pending.request.map((asks, index) => `${index + 1}. ${asks.title}`),
+            current: passo,
+            onQuestion: (question: number) => flow.go(rfiHref(question)),
+          }
+        : {})}
+      help={
+        <>
+          Responda até {formatDayMonth(pending.expiresAt)}. {consequence}
+          <span className="hidden md:inline">
+            {" "}
+            A mensagem é da equipe de verificação, como ela escreveu.
+          </span>
+        </>
+      }
       notice={<SubmissionNotice passo={passo} />}
-      onBack={back}
+      action={last ? "Enviar resposta" : "Continuar"}
+      loading={rfi.submission.sending}
+      {...(last ? { note: "A resposta é enviada de uma vez só." } : {})}
+      onSubmit={submit}
     >
-      <QuestionCard question={question} idPrefix={idPrefix} onContinue={next} onBack={back} />
-    </StepPage>
+      {section === undefined ? null : (
+        <>
+          <BlindPayMessage label={section.title} messages={[section.description]} />
+          {section.fields.map((field, index) => (
+            <RfiFieldInput key={field.key} field={field} id={`${idPrefix}-${index}`} />
+          ))}
+        </>
+      )}
+    </FormFrame>
+  );
+}
+
+/** Pendência · Falha ao carregar: the request is read again. */
+function LoadFailedNotice() {
+  const { reload } = useRfi();
+  return (
+    <Alert
+      tone="danger"
+      action={
+        <Button variant="ghost" size="s" onClick={reload}>
+          Tentar de novo
+        </Button>
+      }
+    >
+      <AlertTitle>Não deu para carregar o pedido</AlertTitle>
+      <AlertDescription>Confira sua conexão e tente de novo.</AlertDescription>
+    </Alert>
   );
 }

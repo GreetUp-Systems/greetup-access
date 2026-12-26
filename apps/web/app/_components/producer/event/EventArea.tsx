@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
 
 import { eventRoute } from "../../../_lib/producer/event-flow";
-import { eventArrived } from "../../../_lib/producer/event-scene";
+import { sceneArrived } from "../../../_lib/producer/question-scene";
 import { CreateEventScreen } from "./CreateEventScreen";
 import { EventDetailsScreen } from "./EventDetailsScreen";
 import { EventScreen } from "./EventScreen";
@@ -23,7 +23,7 @@ export function EventArea() {
   const route = eventRoute(pathname);
   const { screen } = route;
 
-  useBrowserLayoutEffect(eventArrived, [pathname, search]);
+  useBrowserLayoutEffect(sceneArrived, [pathname, search]);
   // The address changes without a navigation, which would bring the title.
   useEffect(() => {
     document.title = `${screen === "page" ? "Evento" : "Novo evento"} · Access`;

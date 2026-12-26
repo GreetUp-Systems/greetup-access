@@ -1,3 +1,4 @@
+import { FakeRequest } from "./fake-request";
 import { ApiError } from "./client";
 import {
   createCustomer,
@@ -96,26 +97,54 @@ describe("onboarding API", () => {
     );
   });
 
-  it("uploads one file as the multipart field `file`, with the idempotency key", async () => {
-    fetchMock.mockResolvedValue(respond(200, { fileUrl: "https://files.example/front.jpg" }));
+  describe("the upload of a file", () => {
+    const original = globalThis.XMLHttpRequest;
+    beforeEach(() => {
+      FakeRequest.last = null;
+      globalThis.XMLHttpRequest = FakeRequest as unknown as typeof XMLHttpRequest;
+    });
+    afterAll(() => {
+      globalThis.XMLHttpRequest = original;
+    });
     const file = new File(["jpeg bytes"], "rg-frente.jpg", { type: "image/jpeg" });
 
-    await expect(uploadOnboardingFile("tok", file, "key-file")).resolves.toEqual({
-      fileUrl: "https://files.example/front.jpg",
+    it("goes as the multipart field `file`, with the idempotency key and the progress", async () => {
+      const progress: number[] = [];
+      const done = uploadOnboardingFile("tok", file, "key-file", (percent) =>
+        progress.push(percent),
+      );
+      const sent = FakeRequest.last!;
+      expect(sent).toMatchObject({
+        method: "POST",
+        url: "http://api.test/api/producers/onboarding/files",
+      });
+      // The browser writes the Content-Type, with the boundary.
+      expect(sent.headers).toEqual({
+        Accept: "application/json",
+        Authorization: "Bearer tok",
+        "Idempotency-Key": "key-file",
+      });
+      const part = (sent.body as FormData).get("file") as File;
+      expect(part.name).toBe("rg-frente.jpg");
+      expect(part.type).toBe("image/jpeg");
+      expect(await part.text()).toBe("jpeg bytes");
+
+      sent.progress(1, 4);
+      sent.progress(4, 4);
+      sent.finish(200, { fileUrl: "https://files.example/front.jpg" });
+      await expect(done).resolves.toEqual({ fileUrl: "https://files.example/front.jpg" });
+      expect(progress).toEqual([25, 100]);
     });
-    const { url, init } = request();
-    expect(url).toBe("http://api.test/api/producers/onboarding/files");
-    expect(init?.method).toBe("POST");
-    expect(init?.headers).toMatchObject({
-      Authorization: "Bearer tok",
-      "Idempotency-Key": "key-file",
+
+    it("fails with the API's code, or as the network when there is no answer", async () => {
+      const refused = uploadOnboardingFile("tok", file, "key-file", () => undefined);
+      FakeRequest.last!.finish(422, { code: "document_upload_failed", message: "Refused." });
+      await expect(refused).rejects.toMatchObject({ status: 422, code: "document_upload_failed" });
+
+      const offline = uploadOnboardingFile("tok", file, "key-file", () => undefined);
+      FakeRequest.last!.onerror?.();
+      await expect(offline).rejects.toMatchObject({ status: 0, code: "network_error" });
     });
-    expect(init?.headers).not.toHaveProperty("Content-Type");
-    const sent = (init?.body as FormData).get("file");
-    expect(sent).toBeInstanceOf(File);
-    expect((sent as File).name).toBe("rg-frente.jpg");
-    expect((sent as File).type).toBe("image/jpeg");
-    expect(await (sent as File).text()).toBe("jpeg bytes");
   });
 
   it("creates the customer with the body and the key of the submission", async () => {

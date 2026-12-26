@@ -1,8 +1,9 @@
 import type { CustomerDraft } from "../api/onboarding";
 import {
-  addressComplete,
+  addressProblems,
   customerInput,
   dataPassosDone,
+  dataQuestions,
   documentSlots,
   emptyForm,
   fieldMessage,
@@ -92,12 +93,22 @@ describe("Telefone", () => {
 
 describe("Endereço", () => {
   it("goes on with the CEP, street, number, city and state; the complement is optional", () => {
-    expect(addressComplete(form.address)).toBe(true);
-    expect(addressComplete({ ...form.address, complement: "" })).toBe(true);
-    expect(addressComplete({ ...form.address, cep: "01310-10" })).toBe(false);
-    expect(addressComplete({ ...form.address, number: " " })).toBe(false);
-    expect(addressComplete({ ...form.address, uf: "" })).toBe(false);
-    expect(addressComplete({ ...form.address, uf: "XX" })).toBe(false);
+    expect(addressProblems(form.address)).toEqual({});
+    expect(addressProblems({ ...form.address, complement: "" })).toEqual({});
+  });
+
+  it("asks only for the CEP while it is not whole, and then says what is missing", () => {
+    expect(addressProblems({ ...emptyForm.address, cep: "01310-10" })).toEqual({
+      cep: "Digite os 8 números do CEP.",
+    });
+    expect(addressProblems({ ...form.address, street: "", number: " ", city: "" })).toEqual({
+      street: "Preencha este campo.",
+      number: "Preencha este campo.",
+      city: "Preencha este campo.",
+    });
+    for (const uf of ["", "XX"]) {
+      expect(addressProblems({ ...form.address, uf })).toEqual({ uf: "Escolha uma opção." });
+    }
   });
 
   it("takes the street and the number apart again", () => {
@@ -119,13 +130,20 @@ describe("dataPassosDone", () => {
     expect(dataPassosDone({ ...emptyForm, personal: form.personal }, today)).toBe(1);
     expect(dataPassosDone({ ...form, address: emptyForm.address }, today)).toBe(2);
     expect(dataPassosDone({ ...form, profile: emptyForm.profile }, today)).toBe(3);
-    expect(
-      dataPassosDone({ ...form, profile: { ...form.profile, annualRevenue: "" } }, today),
-    ).toBe(3);
-    for (const field of ["monthlyVolume", "fundsSource", "wealthSource"] as const) {
-      expect(dataPassosDone({ ...form, profile: { ...form.profile, [field]: "" } }, today)).toBe(4);
-    }
-    expect(dataPassosDone(form, today)).toBe(5);
+    // One question for each choice, in this order (F8).
+    const choices = [
+      "occupation",
+      "annualRevenue",
+      "monthlyVolume",
+      "fundsSource",
+      "wealthSource",
+    ] as const;
+    choices.forEach((field, index) => {
+      const profile = { ...form.profile, [field]: "" };
+      expect(dataPassosDone({ ...form, profile }, today)).toBe(3 + index);
+    });
+    expect(dataPassosDone(form, today)).toBe(8);
+    expect(dataQuestions).toHaveLength(8);
     // A later passo never counts before an earlier one.
     expect(dataPassosDone({ ...form, phone: "" }, today)).toBe(1);
   });

@@ -13,9 +13,9 @@ export function rfiHref(passo = 1): string {
 }
 
 /**
- * How a field is answered: a field with `items` is a list (the browser's own, R8); a file field
- * (its key ends in `_file` or `_files`, or it takes `multiple`) is an Envio de arquivo; the rest
- * is a Campo de texto.
+ * How a field is answered: a field with `items` is a list (options in sight, or the browser's own when
+ * they are many, F15); a file field (its key ends in `_file` or `_files`, or it takes `multiple`) is an
+ * Envio de documento; the rest is a Campo de texto.
  */
 export type RfiFieldKind = "list" | "file" | "text";
 
@@ -70,11 +70,14 @@ export function rfiFieldProblem(field: RfiField, draft: RfiDraft): RfiProblem | 
   return null;
 }
 
-/** The message under the field (Figma 544:10219 and 544:10360). */
-export function rfiProblemMessage(problem: RfiProblem): string {
-  return problem === "required"
-    ? fieldMessages.required
-    : "Confira o formato pedido na mensagem acima.";
+/** The message under the field (SPEC-015 F10): what is missing depends on how it is answered. */
+export function rfiProblemMessage(problem: RfiProblem, kind: RfiFieldKind): string {
+  if (problem === "format") {
+    return "Confira o formato pedido na mensagem acima.";
+  }
+  return { list: fieldMessages.option, file: fieldMessages.file, text: fieldMessages.required }[
+    kind
+  ];
 }
 
 /** The problems of a section's fields, by key. */

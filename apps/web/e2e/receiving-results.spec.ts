@@ -5,7 +5,6 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 // The results of the verification and BlindPay's request for information in the Recebimento
 // (SPEC-015 15C, §6 "Resultados" and "Campos do RFI"), signed in through the test session as the
 // producer of a scenario of the simulated API (e2e/mock-api.mjs).
-const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) < 768;
 
 /** A scenario with its own counters, so tests running side by side never share a state. */
 const own = (scenario: string): string => `${scenario}~${randomUUID().slice(0, 8)}`;
@@ -48,10 +47,24 @@ const proofOfAddress = {
   buffer: Buffer.from("%PDF-1.4"),
 };
 
+/** BlindPay's options are in sight: one is touched (F15). */
+const answer = (page: Page, label: string) =>
+  page.locator('[data-slot="answer-option"]').getByText(label, { exact: true }).click();
+
+/** The scene of the answer that was sent, closed to the summary behind it (F14). */
+async function closeSentScene(page: Page): Promise<void> {
+  await expect(page.getByRole("dialog")).toContainText("Resposta enviada");
+  await button(page, "Ver o andamento").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+const progress = (page: Page, current: number) =>
+  page.getByRole("navigation", { name: `Pergunta ${current} de 3` });
+
 /** The three questions of the Figma request, answered up to the last one, not sent. */
 async function answerQuestions(page: Page): Promise<void> {
   await page.goto("/producer/receiving/rfi");
-  await field(page, "Proof of address type").selectOption("UTILITY_BILL");
+  await answer(page, "Utility bill");
   await page.locator('input[type="file"]').first().setInputFiles(proofOfAddress);
   await expect(visible(page, "fatura-agosto.pdf")).toBeVisible();
   await button(page, "Continuar").click();
@@ -269,12 +282,9 @@ test.describe("Pedido de informações", () => {
     ).toBeVisible();
     await button(page, "Responder").click();
     await expect(page).toHaveURL(/\/producer\/receiving\/rfi$/);
-    if (isPhone(page)) {
-      await expect(visible(page, "Etapa 5 de 5")).toBeVisible();
-    } else {
-      await expect(visible(page, /A mensagem abaixo é da equipe de verificação/)).toBeVisible();
-    }
-    await expect(visible(page, "Pergunta 1 de 3")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "A BlindPay pediu", level: 1 })).toBeVisible();
+    await expect(visible(page, /^Responda até 3 de novembro\./)).toBeVisible();
+    await expect(progress(page, 1)).toBeVisible();
     await expect(visible(page, "Proof of address")).toBeVisible();
     await expect(
       visible(page, /doesn't match the address provided\. Please upload a new one\./),
@@ -288,20 +298,21 @@ test.describe("Pedido de informações", () => {
     await signIn(page, own("rfi"));
     await page.goto("/producer/receiving/rfi");
 
-    // Continuar with nothing: the list and the file are required.
+    // Continuar with nothing: the option and the file are required.
     await button(page, "Continuar").click();
-    await expect(page.getByText("Preencha este campo.").filter({ visible: true })).toHaveCount(2);
+    await expect(visible(page, "Escolha uma opção.")).toBeVisible();
+    await expect(visible(page, "Escolha um arquivo.")).toBeVisible();
     await expect(page).toHaveURL(/\/rfi$/);
     await expectNoScroll(page);
 
-    await field(page, "Proof of address type").selectOption("UTILITY_BILL");
+    await answer(page, "Utility bill");
     await page.locator('input[type="file"]').first().setInputFiles(proofOfAddress);
     await expect(visible(page, "fatura-agosto.pdf")).toBeVisible();
-    await expect(page.getByText("Preencha este campo.").filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByText(/^Escolha um/)).toHaveCount(0);
     await button(page, "Continuar").click();
 
     await expect(page).toHaveURL(/\/rfi\?passo=2$/);
-    await expect(visible(page, "Pergunta 2 de 3")).toBeVisible();
+    await expect(progress(page, 2)).toBeVisible();
     await expectNoScroll(page);
     await field(page, "Source of funds description").fill("Venda de ingressos dos eventos");
     await button(page, "Continuar").click();
@@ -323,7 +334,7 @@ test.describe("Pedido de informações", () => {
       "Venda de ingressos dos eventos",
     );
     await page.goBack();
-    await expect(field(page, "Proof of address type")).toHaveValue("UTILITY_BILL");
+    await expect(page.getByRole("radio", { checked: true })).toHaveValue("UTILITY_BILL");
     await expect(visible(page, "fatura-agosto.pdf")).toBeVisible();
     await page.goForward();
     await page.goForward();
@@ -331,6 +342,7 @@ test.describe("Pedido de informações", () => {
 
     await button(page, "Enviar resposta").click();
     await expect(page).toHaveURL(/\/producer\/receiving$/);
+    await closeSentScene(page);
     await expect(visible(page, "Resposta enviada")).toBeVisible();
     await expect(steps(page)).toContainText("Resposta enviada");
     // Answered: the questions lead back to the root.
@@ -430,7 +442,7 @@ test.describe("Pedido de informações", () => {
     await signIn(page, own("rfi"));
     await page.goto("/producer/receiving/rfi?passo=3");
     await expect(page).toHaveURL(/\/producer\/receiving\/rfi$/);
-    await expect(visible(page, "Pergunta 1 de 3")).toBeVisible();
+    await expect(progress(page, 1)).toBeVisible();
   });
 
   test("without a request open, the questions lead to the root", async ({ page }) => {

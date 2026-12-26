@@ -1,18 +1,23 @@
 import { motionAllowed } from "@access/ui/lib/motion";
 
-// From one question of the creation to the next, and into the event page (SPEC-015 15G): the address
-// changes in the browser's history, without asking the server, and the event's picture goes on inside a
-// view transition (packages/ui, create-event.css).
+// From one question to the next, in the creation of an event and in the Recebimento, and into the event
+// page (SPEC-015 15G, 15H): the address changes, and what stays (the event's picture, the registration)
+// goes on inside a view transition (packages/ui, create-event.css).
 
 /** The screen has not come by then: it changes without the movement. */
 const arrivalMs = 500;
 
-const names = { art: "event-art", question: "event-question", action: "event-action" } as const;
+const names = {
+  art: "event-art",
+  card: "registration-card",
+  question: "event-question",
+  action: "event-action",
+} as const;
 
 let arrived: (() => void) | null = null;
 
-/** The event's area says that it shows the new address. */
-export function eventArrived(): void {
+/** The screen says that it shows the new address. */
+export function sceneArrived(): void {
   arrived?.();
   arrived = null;
 }
@@ -44,7 +49,7 @@ function namePieces(touched?: HTMLElement | null): () => void {
  * way the questions go: 1 to the next, -1 to the one before. `touched` is the poster of the list that
  * grows into the page.
  */
-export function eventScene(
+export function questionScene(
   change: () => void,
   { direction = 1, touched = null }: { direction?: -1 | 1; touched?: HTMLElement | null } = {},
 ): void {

@@ -1,19 +1,30 @@
 "use client";
 
 import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert";
-import { Button } from "@access/ui/components/button";
-import { Field, FieldError, FieldLabel } from "@access/ui/components/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@access/ui/components/input-group";
+import { LevelBars } from "@access/ui/components/answer-option";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@access/ui/components/field";
 import { NativeSelect, NativeSelectOption } from "@access/ui/components/native-select";
-import { LoaderCircle } from "lucide-react";
+import { TitleInput } from "@access/ui/components/title-field";
+import {
+  BriefcaseBusiness,
+  CirclePause,
+  GraduationCap,
+  Info,
+  Landmark,
+  LoaderCircle,
+  Store,
+  Sun,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import type { MonthlyVolume, Occupation } from "../../../_lib/api/onboarding";
 import { brazilianUfs, lookupCep } from "../../../_lib/producer/cep";
 import { digitsOnly, maskCep, maskCpf, maskDate, maskPhone } from "../../../_lib/producer/masks";
 import {
-  addressComplete,
-  DATA_PASSOS,
+  type AddressFields,
+  addressProblems,
+  dataQuestions,
   type FieldProblem,
   fieldMessage,
   fieldMessages,
@@ -21,8 +32,9 @@ import {
   personalProblems,
   type PersonalFields,
   phoneProblem,
+  type ProfileFields,
 } from "../../../_lib/producer/receiving-data";
-import { receivingRoot, receivingSteps, stepHref } from "../../../_lib/producer/receiving-flow";
+import { nextPasso, receivingRoot, stepHref } from "../../../_lib/producer/receiving-flow";
 import {
   annualRevenueOptions,
   fundsSourceOptions,
@@ -32,190 +44,177 @@ import {
 } from "../../../_lib/producer/receiving-options";
 import { tosIdFrom } from "../../../_lib/producer/terms";
 import { useProducer } from "../ProducerContext";
-import { StepCard, StepPage } from "./ReceivingFrame";
+import { AnswerField } from "./AnswerField";
+import { FormFrame } from "./FormFrame";
 import { useReceiving } from "./ReceivingProvider";
-import { SelectField } from "./SelectField";
+import { Registration } from "./Registration";
 import { TextField } from "./TextField";
 import { useStepRoute } from "./useStepRoute";
 
+/** What every question of Seus dados has around it. */
+interface QuestionProps {
+  frame: {
+    href: string;
+    stage: string;
+    questions: readonly string[];
+    current: number;
+    onQuestion: (question: number) => void;
+    action: string;
+    onBack: () => void;
+    aside: ReactNode;
+  };
+  onContinue: () => void;
+}
+
 type PersonalErrors = Partial<Record<keyof PersonalFields, FieldProblem>>;
 
-/** Seus dados · 1 Quem é você (550:13465): name, surname, CPF and birth date, as in the document. */
-function WhoPasso({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
+/** The previous attempt's data, back in the form or not (R2). */
+function DraftNotice() {
   const flow = useReceiving();
-  const { personal } = flow.form;
-  const [errors, setErrors] = useState<PersonalErrors>({});
-  const refs = {
-    firstName: useRef<HTMLInputElement>(null),
-    lastName: useRef<HTMLInputElement>(null),
-    cpf: useRef<HTMLInputElement>(null),
-    birthDate: useRef<HTMLInputElement>(null),
-  };
-  const loading = flow.draft === "loading";
-
-  const change = (field: keyof PersonalFields, value: string): void => {
-    flow.setPersonal(field, value);
-    // A corrected field loses its error at once; a new one only shows when leaving it.
-    if (errors[field] !== undefined && personalProblem(field, value) === null) {
-      setErrors((current) => ({ ...current, [field]: undefined }));
-    }
-  };
-  const leave = (field: keyof PersonalFields): void => {
-    const value = personal[field];
-    if (value.trim() === "") {
-      return;
-    }
-    const problem = personalProblem(field, value);
-    setErrors((current) => ({ ...current, [field]: problem ?? undefined }));
-  };
-  const submit = (): void => {
-    const problems = personalProblems(personal);
-    setErrors(problems);
-    const first = (["firstName", "lastName", "cpf", "birthDate"] as const).find(
-      (field) => problems[field] !== undefined,
-    );
-    if (first === undefined) {
-      onContinue();
-    } else {
-      refs[first].current?.focus();
-    }
-  };
-  const errorOf = (field: keyof PersonalFields): string | null => {
-    const problem = errors[field];
-    return problem === undefined ? null : fieldMessage(field, problem);
-  };
-
-  let notice: ReactNode = null;
-  if (flow.stage.retry && flow.draft === "loaded") {
-    notice = (
+  if (!flow.stage.retry) {
+    return null;
+  }
+  if (flow.draft === "loaded") {
+    return (
       <Alert tone="neutral">
         <AlertTitle>Seus dados da última vez</AlertTitle>
         <AlertDescription>Confira e corrija o que precisar antes de continuar.</AlertDescription>
       </Alert>
     );
-  } else if (flow.stage.retry && flow.draft === "failed") {
-    notice = (
-      <Alert tone="warning">
-        <AlertTitle>Não deu para trazer seus dados da última vez</AlertTitle>
-        <AlertDescription>Preencha de novo para continuar.</AlertDescription>
-      </Alert>
-    );
   }
+  return flow.draft === "failed" ? (
+    <Alert tone="warning">
+      <AlertTitle>Não deu para trazer seus dados da última vez</AlertTitle>
+      <AlertDescription>Preencha de novo para continuar.</AlertDescription>
+    </Alert>
+  ) : null;
+}
+
+/** 1 Quem é você: name, surname, CPF and birth date, as in the document. */
+function WhoQuestion({ frame, onContinue }: QuestionProps) {
+  const flow = useReceiving();
+  const { personal } = flow.form;
+  const [errors, setErrors] = useState<PersonalErrors>({});
+  const loading = flow.draft === "loading";
+
+  const field = (
+    name: keyof PersonalFields,
+    mask: (value: string) => string = (value) => value,
+  ) => {
+    const problem = errors[name];
+    return {
+      disabled: loading,
+      value: personal[name],
+      error: problem === undefined ? null : fieldMessage(name, problem),
+      onChange: (event: { target: { value: string } }) => {
+        const value = mask(event.target.value);
+        flow.setPersonal(name, value);
+        // A corrected field loses its error at once; a new one only shows when leaving it.
+        if (problem !== undefined && personalProblem(name, value) === null) {
+          setErrors((current) => ({ ...current, [name]: undefined }));
+        }
+      },
+      onBlur: () => {
+        if (personal[name].trim() !== "") {
+          const found = personalProblem(name, personal[name]) ?? undefined;
+          setErrors((current) => ({ ...current, [name]: found }));
+        }
+      },
+    };
+  };
 
   return (
-    <StepCard
-      eyebrow={`Seus dados · 1 de ${DATA_PASSOS}`}
-      title="Quem é você"
-      description="Use os dados do seu documento. Eles vão direto para a verificação da BlindPay; o Access não guarda uma cópia."
-      descriptionOnPhone={notice === null}
-      notice={notice}
-      onSubmit={submit}
-      onBack={onBack}
-      action={
-        <Button type="submit" variant="inverse" size="l" className="w-full md:w-auto">
-          Continuar
-        </Button>
-      }
+    <FormFrame
+      {...frame}
+      title="Quem é você?"
+      help="Como está no seu documento. Vai direto para a BlindPay; o Access não guarda uma cópia."
+      notice={<DraftNotice />}
+      onSubmit={() => {
+        const problems = personalProblems(personal);
+        setErrors(problems);
+        if (Object.keys(problems).length > 0) {
+          return false;
+        }
+        onContinue();
+        return true;
+      }}
     >
       <div className="grid grid-cols-2 gap-4">
         <TextField
-          ref={refs.firstName}
           id="data-first-name"
           label="Nome"
+          size="l"
           autoComplete="given-name"
           maxLength={200}
-          disabled={loading}
-          value={personal.firstName}
-          error={errorOf("firstName")}
-          onChange={(event) => change("firstName", event.target.value)}
-          onBlur={() => leave("firstName")}
+          {...field("firstName")}
         />
         <TextField
-          ref={refs.lastName}
           id="data-last-name"
           label="Sobrenome"
+          size="l"
           autoComplete="family-name"
           maxLength={200}
-          disabled={loading}
-          value={personal.lastName}
-          error={errorOf("lastName")}
-          onChange={(event) => change("lastName", event.target.value)}
-          onBlur={() => leave("lastName")}
+          {...field("lastName")}
         />
         <TextField
-          ref={refs.cpf}
           id="data-cpf"
           label="CPF"
+          size="l"
           className="col-span-2 md:col-span-1"
           inputMode="numeric"
           autoComplete="off"
           placeholder="000.000.000-00"
-          disabled={loading}
-          value={personal.cpf}
-          error={errorOf("cpf")}
-          onChange={(event) => change("cpf", maskCpf(event.target.value))}
-          onBlur={() => leave("cpf")}
+          {...field("cpf", maskCpf)}
         />
         <TextField
-          ref={refs.birthDate}
           id="data-birth-date"
           label="Data de nascimento"
+          size="l"
           className="col-span-2 md:col-span-1"
           inputMode="numeric"
           autoComplete="off"
           placeholder="DD/MM/AAAA"
-          disabled={loading}
-          value={personal.birthDate}
-          error={errorOf("birthDate")}
-          onChange={(event) => change("birthDate", maskDate(event.target.value))}
-          onBlur={() => leave("birthDate")}
+          {...field("birthDate", maskDate)}
         />
       </div>
-    </StepCard>
+    </FormFrame>
   );
 }
 
-/** Seus dados · 2 Telefone (550:14222): the phone BlindPay calls, and the account's e-mail. */
-function PhonePasso({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
+/** 2 Celular: the phone BlindPay calls; the account's e-mail goes with it. */
+function PhoneQuestion({ frame, onContinue }: QuestionProps) {
   const flow = useReceiving();
   const { email } = useProducer();
   const [problem, setProblem] = useState<FieldProblem | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const submit = (): void => {
-    const found = phoneProblem(flow.form.phone);
-    setProblem(found);
-    if (found === null) {
-      onContinue();
-    } else {
-      inputRef.current?.focus();
-    }
-  };
-
+  const { phone } = flow.form;
   return (
-    <StepCard
-      eyebrow={`Seus dados · 2 de ${DATA_PASSOS}`}
-      title="Seu telefone"
-      description="A BlindPay usa para falar com você, se precisar."
-      onSubmit={submit}
-      onBack={onBack}
-      action={
-        <Button type="submit" variant="inverse" size="l" className="w-full md:w-auto">
-          Continuar
-        </Button>
-      }
+    <FormFrame
+      {...frame}
+      title="Qual é o seu celular?"
+      help="A BlindPay usa para falar com você, se precisar."
+      onSubmit={() => {
+        const found = phoneProblem(phone);
+        setProblem(found);
+        if (found !== null) {
+          return false;
+        }
+        onContinue();
+        return true;
+      }}
     >
-      <div className="grid gap-4 md:grid-cols-2">
-        <TextField
-          ref={inputRef}
+      <Field>
+        <FieldLabel htmlFor="data-phone" className="sr-only">
+          Celular
+        </FieldLabel>
+        <TitleInput
           id="data-phone"
-          label="Telefone"
           type="tel"
           inputMode="tel"
-          autoComplete="tel"
-          value={flow.form.phone}
-          error={problem === null ? null : fieldMessage("phone", problem)}
-          help={`O e-mail da sua conta também vai para a BlindPay: ${email}`}
+          autoComplete="tel-national"
+          placeholder="(00) 00000-0000"
+          value={phone}
+          aria-invalid={problem === null ? undefined : true}
+          aria-describedby={problem === null ? "data-phone-help" : "data-phone-error"}
           onChange={(event) => {
             const value = maskPhone(event.target.value);
             flow.setPhone(value);
@@ -224,27 +223,35 @@ function PhonePasso({ onContinue, onBack }: { onContinue: () => void; onBack: ()
             }
           }}
           onBlur={() => {
-            if (flow.form.phone.trim() !== "") {
-              setProblem(phoneProblem(flow.form.phone));
+            if (phone.trim() !== "") {
+              setProblem(phoneProblem(phone));
             }
           }}
         />
-      </div>
-    </StepCard>
+        {problem === null ? (
+          <FieldDescription id="data-phone-help">
+            O e-mail da sua conta também vai para a BlindPay: {email}
+          </FieldDescription>
+        ) : (
+          <FieldError id="data-phone-error">{fieldMessage("phone", problem)}</FieldError>
+        )}
+      </Field>
+    </FormFrame>
   );
 }
 
 const notFoundMessage = "Não achamos esse CEP. Confira ou preencha o endereço.";
 
 /**
- * Seus dados · 3 Endereço (550:14359 to 550:14843): the CEP first; ViaCEP fills the street, the
- * city and the state, and the producer completes the number and the complement. A CEP not found, or
- * a lookup that fails, opens the fields empty to be filled by hand.
+ * 3 Endereço: the CEP first; ViaCEP brings the street, the city and the state, and the producer completes
+ * the number and the complement. A CEP not found, or a lookup that fails, opens the fields empty to be
+ * filled by hand (R10).
  */
-function AddressPasso({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
+function AddressQuestion({ frame, onContinue }: QuestionProps) {
   const flow = useReceiving();
   const { address } = flow.form;
   const [looking, setLooking] = useState(false);
+  const [checked, setChecked] = useState(false);
   const lookup = useRef<AbortController | null>(null);
   const numberRef = useRef<HTMLInputElement>(null);
   const streetRef = useRef<HTMLInputElement>(null);
@@ -290,6 +297,7 @@ function AddressPasso({ onContinue, onBack }: { onContinue: () => void; onBack: 
       return;
     }
     flow.setCep("none");
+    setChecked(false);
     if (digits.length === 8) {
       void search(digits);
     } else {
@@ -299,257 +307,289 @@ function AddressPasso({ onContinue, onBack }: { onContinue: () => void; onBack: 
     }
   };
 
-  const ready = addressComplete(address) && !looking;
+  const problems = checked ? addressProblems(address) : {};
+  const cepError =
+    problems.cep ?? (flow.cep === "not_found" && !looking ? notFoundMessage : undefined);
+  // The city of a CEP is the CEP's: it is only written when the CEP was not found (F9).
+  const located = flow.cep !== "not_found" && address.city !== "" && address.uf !== "";
+  const text = (name: Exclude<keyof AddressFields, "cep" | "uf">) => ({
+    value: address[name],
+    error: problems[name] ?? null,
+    onChange: (event: { target: { value: string } }) =>
+      flow.setAddress({ [name]: event.target.value }),
+  });
 
   return (
-    <StepCard
-      eyebrow={`Seus dados · 3 de ${DATA_PASSOS}`}
-      title="Seu endereço"
-      description="Digite o CEP e o resto do endereço vem preenchido."
-      descriptionOnPhone={flow.cep !== "not_found"}
+    <FormFrame
+      {...frame}
+      title="Onde você mora?"
+      help="Digite o CEP, e o resto vem preenchido."
       onSubmit={() => {
-        if (ready) {
-          onContinue();
+        setChecked(true);
+        if (looking || Object.keys(addressProblems(address)).length > 0) {
+          return false;
         }
-      }}
-      onBack={onBack}
-      action={
-        <Button
-          type="submit"
-          variant="inverse"
-          size="l"
-          className="w-full md:w-auto"
-          disabled={!ready}
-        >
-          Continuar
-        </Button>
-      }
-    >
-      <div className="grid grid-cols-2 gap-4">
-        <Field className="col-span-2 md:col-span-1">
-          <FieldLabel htmlFor="data-cep">CEP</FieldLabel>
-          <InputGroup size="m">
-            <InputGroupInput
-              id="data-cep"
-              inputMode="numeric"
-              autoComplete="postal-code"
-              placeholder="00000-000"
-              value={address.cep}
-              aria-invalid={flow.cep === "not_found" || undefined}
-              aria-describedby={flow.cep === "not_found" ? "data-cep-error" : undefined}
-              aria-busy={looking || undefined}
-              onChange={(event) => changeCep(event.target.value)}
-            />
-            {looking ? (
-              <InputGroupAddon align="inline-end">
-                <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
-                <span className="sr-only">Consultando o CEP</span>
-              </InputGroupAddon>
-            ) : null}
-          </InputGroup>
-          {flow.cep === "not_found" ? (
-            <FieldError id="data-cep-error">{notFoundMessage}</FieldError>
-          ) : null}
-        </Field>
-        {flow.addressOpen ? (
-          <>
-            <TextField
-              ref={streetRef}
-              id="data-street"
-              label="Rua"
-              className="col-span-2"
-              autoComplete="address-line1"
-              maxLength={150}
-              value={address.street}
-              onChange={(event) => flow.setAddress({ street: event.target.value })}
-            />
-            <TextField
-              ref={numberRef}
-              id="data-number"
-              label="Número"
-              autoComplete="off"
-              maxLength={20}
-              value={address.number}
-              onChange={(event) => flow.setAddress({ number: event.target.value })}
-            />
-            <TextField
-              id="data-complement"
-              label="Complemento"
-              autoComplete="address-line2"
-              placeholder="Opcional"
-              maxLength={100}
-              value={address.complement}
-              onChange={(event) => flow.setAddress({ complement: event.target.value })}
-            />
-            <TextField
-              id="data-city"
-              label="Cidade"
-              autoComplete="address-level2"
-              maxLength={100}
-              value={address.city}
-              onChange={(event) => flow.setAddress({ city: event.target.value })}
-            />
-            <Field>
-              <FieldLabel htmlFor="data-uf">Estado</FieldLabel>
-              <NativeSelect
-                id="data-uf"
-                size="m"
-                autoComplete="address-level1"
-                value={address.uf}
-                onChange={(event) => flow.setAddress({ uf: event.target.value })}
-              >
-                <NativeSelectOption value="" disabled>
-                  Escolha
-                </NativeSelectOption>
-                {brazilianUfs.map((uf) => (
-                  <NativeSelectOption key={uf} value={uf}>
-                    {uf}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </Field>
-          </>
-        ) : null}
-      </div>
-    </StepCard>
-  );
-}
-
-/** Submits a passo of lists: with an answer missing, its message shows and the first one is focused. */
-function useRequiredLists(onContinue: () => void) {
-  const [checked, setChecked] = useState(false);
-  return {
-    errorOf: (value: string): string | null =>
-      checked && value === "" ? fieldMessages.required : null,
-    submit: (lists: ReadonlyArray<{ value: string; ref: RefObject<HTMLSelectElement | null> }>) => {
-      setChecked(true);
-      const missing = lists.find((list) => list.value === "");
-      if (missing === undefined) {
         onContinue();
-      } else {
-        missing.ref.current?.focus();
-      }
-    },
+        return true;
+      }}
+    >
+      <Field>
+        <FieldLabel htmlFor="data-cep" className="sr-only">
+          CEP
+        </FieldLabel>
+        <div className="relative">
+          <TitleInput
+            id="data-cep"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            placeholder="00000-000"
+            value={address.cep}
+            // A CEP that was not found is taken as it is, with the address written by hand.
+            aria-invalid={problems.cep === undefined ? undefined : true}
+            aria-describedby={cepError === undefined ? undefined : "data-cep-error"}
+            aria-busy={looking || undefined}
+            onChange={(event) => changeCep(event.target.value)}
+          />
+          {looking ? (
+            <span className="absolute inset-y-0 right-0 flex items-center text-icon-secondary">
+              <LoaderCircle aria-hidden className="size-icon-lg motion-safe:animate-spin" />
+              <span className="sr-only">Consultando o CEP</span>
+            </span>
+          ) : null}
+        </div>
+        {cepError === undefined ? null : <FieldError id="data-cep-error">{cepError}</FieldError>}
+      </Field>
+      {flow.addressOpen ? (
+        <div className="born grid grid-cols-2 gap-4">
+          <TextField
+            ref={streetRef}
+            id="data-street"
+            label="Rua"
+            size="l"
+            className="col-span-2"
+            autoComplete="address-line1"
+            maxLength={150}
+            {...text("street")}
+          />
+          <TextField
+            ref={numberRef}
+            id="data-number"
+            label="Número"
+            size="l"
+            autoComplete="off"
+            maxLength={20}
+            {...text("number")}
+          />
+          <TextField
+            id="data-complement"
+            label="Complemento"
+            size="l"
+            autoComplete="address-line2"
+            placeholder="Opcional"
+            maxLength={100}
+            {...text("complement")}
+          />
+          {located ? (
+            <p className="col-span-2 type-body-m text-text-secondary">
+              {address.city}, {address.uf}
+            </p>
+          ) : (
+            <>
+              <TextField
+                id="data-city"
+                label="Cidade"
+                size="l"
+                autoComplete="address-level2"
+                maxLength={100}
+                {...text("city")}
+              />
+              <Field>
+                <FieldLabel htmlFor="data-uf">Estado</FieldLabel>
+                <NativeSelect
+                  id="data-uf"
+                  size="l"
+                  autoComplete="address-level1"
+                  value={address.uf}
+                  aria-invalid={problems.uf === undefined ? undefined : true}
+                  aria-describedby={problems.uf === undefined ? undefined : "data-uf-error"}
+                  onChange={(event) => flow.setAddress({ uf: event.target.value })}
+                >
+                  <NativeSelectOption value="" disabled>
+                    Escolha
+                  </NativeSelectOption>
+                  {brazilianUfs.map((uf) => (
+                    <NativeSelectOption key={uf} value={uf}>
+                      {uf}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                {problems.uf === undefined ? null : (
+                  <FieldError id="data-uf-error">{problems.uf}</FieldError>
+                )}
+              </Field>
+            </>
+          )}
+        </div>
+      ) : null}
+    </FormFrame>
+  );
+}
+
+const occupationIcons: Record<Occupation, ReactNode> = {
+  Employee: <BriefcaseBusiness aria-hidden />,
+  "Public servant": <Landmark aria-hidden />,
+  "Business owner or self-employed": <Store aria-hidden />,
+  Student: <GraduationCap aria-hidden />,
+  Retired: <Sun aria-hidden />,
+  Unemployed: <CirclePause aria-hidden />,
+};
+
+const volumeBars: Record<MonthlyVolume, ReactNode> = {
+  under_1k: <LevelBars level={1} />,
+  "1k_5k": <LevelBars level={2} />,
+  "5k_10k": <LevelBars level={3} />,
+};
+
+/** 4 to 8, one choice each, with nothing chosen for the producer (R12, F9). */
+function ProfileQuestion({
+  frame,
+  onContinue,
+  question,
+}: QuestionProps & { question: keyof ProfileFields }) {
+  const flow = useReceiving();
+  const { profile } = flow.form;
+  const [checked, setChecked] = useState(false);
+  const error = checked && profile[question] === "" ? fieldMessages.option : null;
+  const onSubmit = (): boolean => {
+    setChecked(true);
+    if (profile[question] === "") {
+      return false;
+    }
+    onContinue();
+    return true;
   };
+  switch (question) {
+    case "occupation":
+      return (
+        <FormFrame
+          {...frame}
+          title="O que você faz?"
+          help="As regras do Banco Central pedem isso de quem recebe pela BlindPay."
+          onSubmit={onSubmit}
+        >
+          <AnswerField
+            id="data-occupation"
+            label="Ocupação"
+            format="tile"
+            options={occupationOptions}
+            icons={occupationIcons}
+            value={profile.occupation}
+            error={error}
+            onChange={(occupation) => flow.setProfile({ occupation })}
+          />
+        </FormFrame>
+      );
+    case "annualRevenue":
+      return (
+        <FormFrame
+          {...frame}
+          title="Quanto você ganha por ano?"
+          help="Uma estimativa, somando todas as suas rendas."
+          onSubmit={onSubmit}
+        >
+          <AnswerField
+            id="data-annual-revenue"
+            label="Renda por ano"
+            format="row"
+            options={annualRevenueOptions}
+            value={profile.annualRevenue}
+            error={error}
+            onChange={(annualRevenue) => flow.setProfile({ annualRevenue })}
+          />
+        </FormFrame>
+      );
+    case "monthlyVolume":
+      return (
+        <FormFrame
+          {...frame}
+          title="Quanto espera receber por mês?"
+          help="Uma estimativa das suas vendas de ingressos."
+          onSubmit={onSubmit}
+        >
+          <AnswerField
+            id="data-monthly-volume"
+            label="Quanto você espera receber por mês"
+            format="row"
+            options={monthlyVolumeOptions}
+            trailing={volumeBars}
+            value={profile.monthlyVolume}
+            error={error}
+            onChange={(monthlyVolume) => flow.setProfile({ monthlyVolume })}
+          />
+          <p className="flex items-start gap-3 rounded-lg bg-bg-subtle p-4 type-body-m text-text-secondary">
+            <Info aria-hidden className="size-icon-md shrink-0 text-icon-primary" />
+            Pessoa física recebe até US$ 10 mil por mês. Para vender mais do que isso, o cadastro é
+            de empresa.
+          </p>
+        </FormFrame>
+      );
+    case "fundsSource":
+      return (
+        <FormFrame
+          {...frame}
+          title="De onde vem esse dinheiro?"
+          help="Escolha a principal origem."
+          onSubmit={onSubmit}
+        >
+          <AnswerField
+            id="data-funds-source"
+            label="De onde vem o dinheiro"
+            format="pill"
+            options={fundsSourceOptions}
+            value={profile.fundsSource}
+            error={error}
+            onChange={(fundsSource) => flow.setProfile({ fundsSource })}
+          />
+        </FormFrame>
+      );
+    case "wealthSource":
+      return (
+        <FormFrame
+          {...frame}
+          title="Como você formou seu patrimônio?"
+          help="O que você tem hoje, somando tudo. Escolha a principal origem."
+          onSubmit={onSubmit}
+        >
+          <AnswerField
+            id="data-wealth-source"
+            label="Como você formou seu patrimônio"
+            format="pill"
+            options={wealthSourceOptions}
+            value={profile.wealthSource}
+            error={error}
+            onChange={(wealthSource) => flow.setProfile({ wealthSource })}
+          />
+        </FormFrame>
+      );
+  }
 }
 
-const continueAction = (
-  <Button type="submit" variant="inverse" size="l" className="w-full md:w-auto">
-    Continuar
-  </Button>
-);
-
-/** Seus dados · 4 Ocupação e renda (604:12540, 604:12613), asked of every Brazilian (R12). */
-function WorkPasso({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
-  const flow = useReceiving();
-  const { occupation, annualRevenue } = flow.form.profile;
-  const lists = useRequiredLists(onContinue);
-  const occupationRef = useRef<HTMLSelectElement>(null);
-  const revenueRef = useRef<HTMLSelectElement>(null);
-  return (
-    <StepCard
-      eyebrow={`Seus dados · 4 de ${DATA_PASSOS}`}
-      title="Ocupação e renda"
-      description="As regras do Banco Central pedem isso de quem recebe pela BlindPay."
-      onSubmit={() =>
-        lists.submit([
-          { value: occupation, ref: occupationRef },
-          { value: annualRevenue, ref: revenueRef },
-        ])
-      }
-      onBack={onBack}
-      action={continueAction}
-    >
-      <div className="grid gap-4 md:grid-cols-2">
-        <SelectField
-          ref={occupationRef}
-          id="data-occupation"
-          label="Ocupação"
-          options={occupationOptions}
-          value={occupation}
-          error={lists.errorOf(occupation)}
-          onChange={(value) => flow.setProfile({ occupation: value })}
-        />
-        <SelectField
-          ref={revenueRef}
-          id="data-annual-revenue"
-          label="Renda por ano"
-          options={annualRevenueOptions}
-          value={annualRevenue}
-          error={lists.errorOf(annualRevenue)}
-          help="Em dólares. Um valor aproximado serve."
-          onChange={(value) => flow.setProfile({ annualRevenue: value })}
-        />
-      </div>
-    </StepCard>
-  );
-}
-
-/** Seus dados · 5 O dinheiro da conta (604:12797, 604:12879), with the monthly limit (R15). */
-function MoneyPasso({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
-  const flow = useReceiving();
-  const { monthlyVolume, fundsSource, wealthSource } = flow.form.profile;
-  const lists = useRequiredLists(onContinue);
-  const volumeRef = useRef<HTMLSelectElement>(null);
-  const fundsRef = useRef<HTMLSelectElement>(null);
-  const wealthRef = useRef<HTMLSelectElement>(null);
-  return (
-    <StepCard
-      eyebrow={`Seus dados · 5 de ${DATA_PASSOS}`}
-      title="O dinheiro da conta"
-      description="Para a BlindPay saber o que esperar da sua conta."
-      onSubmit={() =>
-        lists.submit([
-          { value: monthlyVolume, ref: volumeRef },
-          { value: fundsSource, ref: fundsRef },
-          { value: wealthSource, ref: wealthRef },
-        ])
-      }
-      onBack={onBack}
-      action={continueAction}
-    >
-      <div className="grid gap-4 md:grid-cols-2">
-        <SelectField
-          ref={volumeRef}
-          id="data-monthly-volume"
-          label="Quanto você espera receber por mês"
-          options={monthlyVolumeOptions}
-          value={monthlyVolume}
-          error={lists.errorOf(monthlyVolume)}
-          help="Pessoa física recebe até US$ 10 mil por mês."
-          onChange={(value) => flow.setProfile({ monthlyVolume: value })}
-        />
-        <SelectField
-          ref={fundsRef}
-          id="data-funds-source"
-          label="De onde vem o dinheiro"
-          options={fundsSourceOptions}
-          value={fundsSource}
-          error={lists.errorOf(fundsSource)}
-          onChange={(value) => flow.setProfile({ fundsSource: value })}
-        />
-        <SelectField
-          ref={wealthRef}
-          id="data-wealth-source"
-          label="Como você formou seu patrimônio"
-          options={wealthSourceOptions}
-          value={wealthSource}
-          error={lists.errorOf(wealthSource)}
-          onChange={(value) => flow.setProfile({ wealthSource: value })}
-        />
-      </div>
-    </StepCard>
-  );
-}
+/** The questions of one choice, by passo. */
+const profileByPasso: Readonly<Record<number, keyof ProfileFields>> = {
+  4: "occupation",
+  5: "annualRevenue",
+  6: "monthlyVolume",
+  7: "fundsSource",
+  8: "wealthSource",
+};
 
 /**
- * Figma: Seus dados in five passos (SPEC-015 R10, R12, §6), at `/producer/receiving/data?passo=N`:
- * each Continuar is a new history entry, so the back of the browser and of the phone goes back a
- * passo with what was typed. BlindPay's terms come back here with `tos_id`, kept for the
- * submission and taken out of the address; without it, back to the terms (Sem aceite).
+ * Figma: Seus dados in eight questions (706:21404 to 706:24427; SPEC-015 R10, R12, F8), at `/producer/receiving/data?passo=N`:
+ * each Continuar is a new history entry, so the back of the browser and of the phone goes back a question
+ * with what was typed. BlindPay's terms come back here with `tos_id`, kept for the submission and taken
+ * out of the address; without it, back to the terms (Sem aceite).
  */
 export function DataScreen() {
-  const { producer, account } = useProducer();
   const flow = useReceiving();
   const router = useRouter();
   const params = useSearchParams();
@@ -574,34 +614,40 @@ export function DataScreen() {
     }
   }, [toTerms, setTermsNotAccepted]);
 
+  // The next step is ready when the last question is answered.
+  useEffect(() => router.prefetch(stepHref("documents")), [router]);
+
   if (route.passo === null || incoming !== null) {
     return null;
   }
 
-  const passo = route.passo;
-  const back = (): void =>
-    flow.back(route.href, passo > 1 ? stepHref("data", passo - 1) : receivingRoot);
-  const next = (): void => {
-    flow.confirmData(passo);
-    flow.go(passo < DATA_PASSOS ? stepHref("data", passo + 1) : stepHref("documents"));
+  const { passo } = route;
+  const props: QuestionProps = {
+    frame: {
+      href: route.href,
+      stage: "Seus dados",
+      questions: dataQuestions,
+      current: passo,
+      onQuestion: (question) => flow.go(stepHref("data", question)),
+      action: "Continuar",
+      onBack: () => flow.back(passo > 1 ? stepHref("data", passo - 1) : receivingRoot),
+      aside: <Registration />,
+    },
+    onContinue: () => {
+      flow.confirmData(passo);
+      const next = nextPasso(
+        { step: "data", passo },
+        { type: flow.documentType, correctingTo: flow.correctingTo },
+      );
+      flow.go(stepHref(next.step, next.passo));
+    },
   };
-
-  return (
-    <StepPage
-      step="data"
-      items={receivingSteps(producer, flow.progress, {
-        shown: "data",
-        detail: `${passo} de ${DATA_PASSOS}`,
-        retry: flow.stage.retry,
-        accountStopped: account.stopped,
-      })}
-      onBack={back}
-    >
-      {passo === 1 ? <WhoPasso onContinue={next} onBack={back} /> : null}
-      {passo === 2 ? <PhonePasso onContinue={next} onBack={back} /> : null}
-      {passo === 3 ? <AddressPasso onContinue={next} onBack={back} /> : null}
-      {passo === 4 ? <WorkPasso onContinue={next} onBack={back} /> : null}
-      {passo === 5 ? <MoneyPasso onContinue={next} onBack={back} /> : null}
-    </StepPage>
-  );
+  const question = profileByPasso[passo];
+  if (question !== undefined) {
+    return <ProfileQuestion key={question} question={question} {...props} />;
+  }
+  if (passo === 1) {
+    return <WhoQuestion {...props} />;
+  }
+  return passo === 2 ? <PhoneQuestion {...props} /> : <AddressQuestion {...props} />;
 }

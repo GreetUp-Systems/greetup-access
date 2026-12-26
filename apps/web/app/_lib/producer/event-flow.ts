@@ -51,7 +51,7 @@ export type EventRoute =
   | { screen: "details"; eventId: string }
   | { screen: "page"; eventId: string };
 
-/** What an address of the event's area shows; the pages of the area are one (event-scene.ts). */
+/** What an address of the event's area shows; the pages of the area are one (question-scene.ts). */
 export function eventRoute(pathname: string): EventRoute {
   const [segment = "new", details] = pathname.slice(eventsHref.length + 1).split("/");
   if (segment === "new") {

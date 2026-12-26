@@ -50,7 +50,7 @@ import {
   emptyDraft,
   type TextsForm,
 } from "../../../_lib/producer/event-form";
-import { eventScene } from "../../../_lib/producer/event-scene";
+import { questionScene } from "../../../_lib/producer/question-scene";
 import {
   createTicketTypeInput,
   fitsInCapacity,
@@ -485,7 +485,7 @@ export function EventFlowProvider({ children }: { children: ReactNode }) {
     }
     heading.current = href;
     reachedForward.current.add(href);
-    eventScene(
+    questionScene(
       () => {
         heading.current = null;
         window.history.pushState(null, "", href);
@@ -515,7 +515,7 @@ export function EventFlowProvider({ children }: { children: ReactNode }) {
 
   const back = useCallback(
     (current: string, fallback: string) =>
-      eventScene(() => stepBack(current, fallback), { direction: -1 }),
+      questionScene(() => stepBack(current, fallback), { direction: -1 }),
     [stepBack],
   );
 

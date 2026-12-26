@@ -21,7 +21,7 @@ import { copyLinkLabels, useCopy } from "../../_lib/copy";
 import { categoryIcons } from "../../_lib/event-categories";
 import { formatShortPrice, formatTicketDateTime } from "../../_lib/format";
 import { eventHref, publicEventPath } from "../../_lib/producer/event-flow";
-import { eventScene } from "../../_lib/producer/event-scene";
+import { questionScene } from "../../_lib/producer/question-scene";
 import { eventPlace, eventStatus, hasPublicPage, soldPercent } from "../../_lib/producer/events";
 import { formatCount } from "../../_lib/producer/ticket-types";
 
@@ -132,7 +132,7 @@ function EventRow({ event, now }: { event: ProducerEvent; now: Date }) {
             onClick={(click) => {
               if (opensHere(click)) {
                 click.preventDefault();
-                eventScene(() => router.push(href), { touched: poster.current });
+                questionScene(() => router.push(href), { touched: poster.current });
               }
             }}
           >
