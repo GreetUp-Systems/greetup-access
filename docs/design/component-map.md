@@ -40,11 +40,11 @@ Fantasma, Destrutivo e Inverso no Figma (todos os estados).
 
 ### Botão de ícone · `button.tsx` (mesmo componente)
 
-| Figma                                           | Nó                          | Código                                                         |
-| ----------------------------------------------- | --------------------------- | -------------------------------------------------------------- |
-| Botão de ícone/Primário · Secundário · Fantasma | `42:63`, `42:124`, `42:197` | `<Button variant="…" size="icon-s \| icon-m \| icon-l">`       |
-| Botão de ícone/Vidro, Forma = Círculo           | `91:176`                    | `<Button variant="glass" size="icon-glass">`                   |
-| Botão de ícone/Vidro, Forma = Sem fundo         | `91:176`                    | `<Button variant="glass-bare" size="icon-glass">` (na cápsula) |
+| Figma                                                     | Nó                                      | Código                                                         |
+| --------------------------------------------------------- | --------------------------------------- | -------------------------------------------------------------- |
+| Botão de ícone/Primário · Secundário · Fantasma · Inverso | `42:63`, `42:124`, `42:197`, `650:5161` | `<Button variant="…" size="icon-s \| icon-m \| icon-l">`       |
+| Botão de ícone/Vidro, Forma = Círculo                     | `91:176`                                | `<Button variant="glass" size="icon-glass">`                   |
+| Botão de ícone/Vidro, Forma = Sem fundo                   | `91:176`                                | `<Button variant="glass-bare" size="icon-glass">` (na cápsula) |
 
 O ícone vai como filho e o `aria-label` é obrigatório. O Destrutivo (`42:258`) entra quando uma tela
 precisar.
@@ -354,7 +354,6 @@ linha com `space/1-5` entre eles e são decorativos: a legenda da tela diz qual 
 | Item de menu                | `281:312`  | `<DropdownMenuItem>` com ícone Lucide e rótulo                 |
 | Estado = Hover · Destrutivo |            | realce do Radix (`data-highlighted`) · `variant="destructive"` |
 | Ações do evento             | `410:3081` | `<DropdownMenuContent className="w-menu">` (`size/menu`)       |
-| Menu do período             | `407:3075` | `<DropdownMenuRadioGroup>` com `<DropdownMenuRadioItem>`       |
 
 Contexto = Painel no sistema do produtor (`AccountMenu`, `apps/web/app/_components/producer`) e
 Contexto = Site na moldura do site (`SiteAccountMenu`, `apps/web/app/_components/site`): `365:246`
@@ -365,7 +364,7 @@ Na Folha · Conta (`293:2785`) o mesmo Item de menu tem 44 de altura e é um lin
 
 ### Tabela · `table.tsx` (partes do shadcn/ui Table)
 
-As tabelas do sistema do produtor (Eventos `307:2983`, os eventos do Painel, os tipos de ingresso):
+As tabelas do sistema do produtor (Eventos `307:2983`, os tipos de ingresso):
 `<Table>` com `<TableHeader>` (a linha `bg/subtle` com `<TableHead>` em Label/S), `<TableBody>`,
 `<TableRow>` e `<TableCell>`. Não é componente no Figma: as telas desenham com quadros. As linhas
 são flex com os papéis de tabela, para a linha inteira ser o link do evento; cada divisor tem 12 de
@@ -383,7 +382,8 @@ cada lado. As colunas usam `size/column-s` (120), `column-m` (140), `column-l` (
 | Conta na barra lateral              | `281:292` | `<SidebarAccountButton initials name email>`                 |
 | Alça da barra lateral               | `281:369` | `<SidebarTrigger>`                                           |
 
-Abaixo de `md` a barra não aparece: o celular usa a Barra de abas. O item recolhido ganha
+A barra é de vidro e a lente escorrega até o item escolhido, como na Barra de abas (`glass.css`). Abaixo de
+`md` ela não aparece: o celular usa a Barra de abas. O item recolhido ganha
 tooltip (`tooltip.tsx`, só no código, como pede a descrição do Item de navegação).
 
 ### Barra de abas · `tab-bar.tsx` (composição)
@@ -555,14 +555,35 @@ raiz, liga a versão sólida em aparelho com pouca memória; quem pede menos tra
 
 ### Gráfico de vendas · `apps/web/app/_components/producer/SalesChart.tsx` (composição)
 
-| Figma                       | Nó        | Código                                          |
-| --------------------------- | --------- | ----------------------------------------------- |
-| Gráfico de vendas           | `626:568` | `<SalesChart summary period compact published>` |
-| Período = Dias · Semanas    |           | `period`: 90 dias vão por semana                |
-| Largura = Desktop · Celular |           | `compact`                                       |
+| Figma                       | Nó        | Código                                         |
+| --------------------------- | --------- | ---------------------------------------------- |
+| Gráfico de vendas           | `626:568` | `<SalesChart summary metric compact arriving>` |
+| Período = Dias · Semanas    |           | `summary.period`: 90 dias vão por semana       |
+| Largura = Desktop · Celular |           | `compact`                                      |
+| Rodapé                      |           | a média e "Ver em tabela", que abre os números |
 
 As contas e os textos ficam em `_lib/producer/sales-chart.ts`. Barra comum em `chart/bar`, a lida em `bg/accent`;
-alturas em `size/chart` (300) e `size/chart-compact` (256).
+alturas em `size/chart` (300) e `size/chart-compact` (256). `metric` é o número escolhido, Vendas ou Ingressos:
+as barras deslizam de um para o outro. `arriving` leva a leitura à barra de hoje quando uma venda chega.
+
+### Painel · `apps/web/app/_components/producer/` (composições, página "Stat Card" `113:7`)
+
+| Figma                           | Nó          | Código                                                                                          |
+| ------------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| Número do gráfico               | `643:596`   | `<MetricChoice>` com `<MetricChoiceItem icon label trend currency added>` (`metric-choice.tsx`) |
+| Período                         | `643:597`   | `<ChoiceRow size="s">`                                                                          |
+| Arco de progresso               | `642:412`   | `<ArchProgress size="m \| l" value reading caption>` (`arch-progress.tsx`)                      |
+| Arcos da primeira venda         | `650:12553` | `<OpenArches>` (`open-arches.tsx`) atrás do `<FirstSaleInvitation kind>`                        |
+| Próximo evento                  | `643:552`   | `<NextEventCard paused>`                                                                        |
+| Estado = Rascunho               |             | `<DraftCard event notice>`                                                                      |
+| Capa · Luz da capa              |             | `<CoverPoster>` e `<CoverLight>` (`event-cover.tsx`)                                            |
+| Etapa da configuração           | `650:12261` | as linhas do `<SetupCard steps>`                                                                |
+| Outros eventos · Últimas vendas | `284:1571`  | `<OtherEventsCard>` e `<RecentSalesCard arrived>`                                               |
+
+O arco G tem `size/arch-l` (200) no desktop e `size/arch-s` (96) no celular; o M, `size/arch-m` (142). Os
+movimentos são de `styles/dashboard.css`: o arco que se enche, os arcos que se abrem, a linha nova e o
+"+ R$ 240" de uma venda que chega. As duas fileiras são `dashboard-row`: o cartão do lado desce quando a janela
+não tem espaço para os dois. `useLiveSales` relê as vendas a cada 30 s com a página à vista.
 
 ### Barra de ações · `action-bar.tsx` (composição)
 

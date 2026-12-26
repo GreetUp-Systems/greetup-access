@@ -111,10 +111,11 @@ Sistema do produtor
 - **Meus ingressos (`/me/tickets`).** O próximo evento em destaque e os demais; abas Próximos e
   Anteriores.
 - **Conta (`/me`).** E-mail de acesso, perfil de produtor (ou "Vender ingressos") e Sair.
-- **Painel (`/producer`).** Saudação e data, período e "Criar evento"; depois os avisos (vendas
-  pausadas, pedido de informações, tudo pronto), as pendências da configuração, a visão geral com
-  tendência e o gráfico, o próximo evento, as vendas recentes (sem dados de quem comprou) e os
-  eventos em abas.
+- **Painel (`/producer`).** Saudação, data e quanto vendeu hoje, com "Criar evento"; depois os avisos
+  (vendas pausadas, pedido de informações, tudo pronto). Antes de poder vender, a configuração em etapas e o
+  rascunho; depois, um gráfico para Vendas ou Ingressos com o período ao lado, o próximo evento em destaque, até
+  três outros eventos e as últimas vendas (sem dados de quem comprou), que chegam sozinhas. A lista inteira fica
+  em Eventos.
 
 ## 6. Busca e filtros
 

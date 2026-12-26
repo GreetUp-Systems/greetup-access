@@ -103,6 +103,11 @@ export function formatReais(cents: number): string {
   return reais.format(Math.round(cents / 100));
 }
 
+/** "R$ 240", "R$ 80,50": an exact amount, with the cents only when there are any. */
+export function formatShortPrice(cents: number): string {
+  return cents % 100 === 0 ? `R$ ${formatReais(cents)}` : formatPrice(cents);
+}
+
 /** "agora", "há 5 min", "há 1 h", "há 3 dias": how long ago a sale happened. */
 export function formatTimeAgo(iso: string, now: Date): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000);

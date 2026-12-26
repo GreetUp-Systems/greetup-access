@@ -2,6 +2,7 @@
 
 import { Avatar, AvatarFallback } from "@access/ui/components/avatar";
 import { Button } from "@access/ui/components/button";
+import { cn } from "@access/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { initials } from "../../_lib/producer/navigation";
@@ -11,9 +12,13 @@ interface PageHeaderProps {
   title: string;
   /** Under the title, Body/M in text/tertiary. */
   description: string;
-  /** The phone's title and description, when the screen has others (the Painel). */
-  mobileTitle?: string;
+  /** The phone's description, when the screen has a shorter one (the Painel). */
   mobileDescription?: string;
+  /**
+   * The Painel: a greeting, in a size that leaves room on the phone for the round button of its
+   * action, beside the avatar.
+   */
+  mobileAction?: ReactNode;
   /**
    * Figma: the page's actions: beside the title on the desktop; on the phone in a row below it,
    * one at each end when there are two.
@@ -42,22 +47,29 @@ function Responsive({ text, mobile }: { text: string; mobile: string | undefined
 export function PageHeader({
   title,
   description,
-  mobileTitle,
   mobileDescription,
+  mobileAction,
   actions,
 }: PageHeaderProps) {
   const { producer, openAccount } = useProducer();
+  const greeting = mobileAction !== undefined;
   return (
     <header className="flex flex-col gap-4 md:flex-row md:items-center md:gap-3">
-      <div className="flex items-center md:flex-1">
+      <div className="flex items-center gap-2 md:flex-1">
         <div className="flex min-w-0 flex-1 flex-col gap-0-5 md:gap-1">
-          <h1 className="type-heading-h1 text-text-primary">
-            <Responsive text={title} mobile={mobileTitle} />
+          <h1
+            className={cn(
+              "text-text-primary",
+              greeting ? "type-heading-h3 md:type-heading-h1" : "type-heading-h1",
+            )}
+          >
+            {title}
           </h1>
-          <p className="type-body-m text-text-tertiary">
+          <p className={cn("type-body-m", greeting ? "text-text-secondary" : "text-text-tertiary")}>
             <Responsive text={description} mobile={mobileDescription} />
           </p>
         </div>
+        {mobileAction}
         <Button
           variant="ghost"
           size="icon-m"
@@ -71,7 +83,14 @@ export function PageHeader({
         </Button>
       </div>
       {actions === undefined ? null : (
-        <div className="flex items-center justify-between gap-2 md:justify-start">{actions}</div>
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 md:justify-start",
+            greeting && "hidden md:flex",
+          )}
+        >
+          {actions}
+        </div>
       )}
     </header>
   );

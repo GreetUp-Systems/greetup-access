@@ -1,3 +1,4 @@
+import card from "@access/ui/assets/cover-card.svg";
 import desktop from "@access/ui/assets/cover-desktop.svg";
 import mobile from "@access/ui/assets/cover-mobile.svg";
 import thumbnail from "@access/ui/assets/cover-thumbnail.svg";
@@ -71,4 +72,32 @@ function EventThumbnail({ src, className }: { src?: string | null; className?: s
   );
 }
 
-export { EventCover, EventThumbnail };
+/**
+ * Figma: Capa of Próximo evento (643:552): the whole 16:9 cover with radius/lg and the rim of the
+ * posters (showcase.css); without one, the brand's art. Decorative: the card names the event.
+ */
+function CoverPoster({ src, className }: { src: string | null; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      data-slot="cover-poster"
+      className={cn("poster block aspect-video w-full shrink-0 rounded-lg", className)}
+    >
+      <img src={src ?? card.src} alt="" draggable={false} className="size-full object-cover" />
+    </span>
+  );
+}
+
+/**
+ * Figma: Luz da capa. The cover again, out of focus, lighting the top of its card, which has to be
+ * positioned, `isolate` and clipped (dashboard.css).
+ */
+function CoverLight({ src }: { src: string | null }) {
+  return (
+    <span aria-hidden data-slot="cover-light" className="cover-light">
+      <img src={src ?? card.src} alt="" draggable={false} />
+    </span>
+  );
+}
+
+export { CoverLight, CoverPoster, EventCover, EventThumbnail };

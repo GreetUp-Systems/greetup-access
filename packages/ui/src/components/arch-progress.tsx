@@ -1,0 +1,88 @@
+"use client";
+
+import { type ComponentProps, type ReactNode, useId } from "react";
+
+import { cn } from "@access/ui/lib/utils";
+
+const path = "M13 122V71a58 58 0 0 1 116 0v51";
+
+const sizes = {
+  m: { width: "w-arch-m", value: "type-heading-h2" },
+  // On the phone, beside a title, there is room for half of it.
+  l: { width: "w-arch-s md:w-arch-l", value: "type-heading-h4 md:type-heading-h1" },
+} as const;
+
+type ArchProgressProps = Omit<ComponentProps<"div">, "children"> & {
+  /** 0 to 100. */
+  value: number;
+  /** Figma: Tamanho = M · G (M is size/arch-m; G, size/arch-l, and size/arch-s on the phone). */
+  size?: keyof typeof sizes;
+  /** Figma: Valor. The number inside the arch: "40%", "2 de 5". */
+  reading: ReactNode;
+  /** Figma: Rótulo. What it counts: "vendido", "etapas". */
+  caption: ReactNode;
+};
+
+/**
+ * Figma: Arco de progresso (642:412). The brand's arch as a gauge: it fills from the left foot, over
+ * its track, as `value` grows. Name it with aria-label.
+ */
+function ArchProgress({
+  value,
+  size = "m",
+  reading,
+  caption,
+  className,
+  ...props
+}: ArchProgressProps) {
+  const strokeId = useId();
+  const filled = Math.min(100, Math.max(0, value));
+  return (
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(filled)}
+      data-slot="arch-progress"
+      className={cn("relative shrink-0", sizes[size].width, className)}
+      {...props}
+    >
+      <svg aria-hidden viewBox="0 0 142 133" fill="none" className="block h-auto w-full">
+        <defs>
+          <linearGradient
+            id={strokeId}
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="13"
+            x2="0"
+            y2="122"
+          >
+            <stop style={{ stopColor: "var(--color-chart-arch-start)" }} />
+            <stop offset="0.5" style={{ stopColor: "var(--color-chart-arch-middle)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-chart-arch-end)" }} />
+          </linearGradient>
+        </defs>
+        <g strokeWidth="12" strokeLinecap="round">
+          <path d={path} className="stroke-border-subtle" />
+          <path
+            data-slot="arch-progress-value"
+            d={path}
+            pathLength={100}
+            stroke={`url(#${strokeId})`}
+            // Nothing sold is nothing drawn: a round cap would leave a dot.
+            className={cn("arch-fill", filled === 0 && "opacity-0")}
+            strokeDasharray={`${filled} 200`}
+          />
+        </g>
+      </svg>
+      <span className="absolute inset-x-0 bottom-0 flex flex-col items-center">
+        <span className={cn("whitespace-nowrap text-text-primary tabular-nums", sizes[size].value)}>
+          {reading}
+        </span>
+        <span className="type-body-s text-text-secondary">{caption}</span>
+      </span>
+    </div>
+  );
+}
+
+export { ArchProgress, type ArchProgressProps };

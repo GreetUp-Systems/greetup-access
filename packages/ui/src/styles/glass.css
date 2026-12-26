@@ -108,8 +108,42 @@
   }
 }
 
+/* Barra lateral: the same lens, down the navigation; closed to the icons, as wide as one of them. */
+[data-slot="sidebar-menu"] {
+  --item: 0;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--size-control-md);
+    margin-inline: auto;
+    border-radius: var(--radius-md);
+    background-color: var(--color-glass-lens);
+    transform: translateY(calc(var(--item) * (100% + var(--space-1))));
+    transition: transform var(--duration-entrada) var(--easing-entrada);
+  }
+
+  &:not(:has([data-active="true"]))::before {
+    opacity: 0;
+  }
+
+  &:has(> :nth-child(2) [data-active="true"]) {
+    --item: 1;
+  }
+
+  &:has(> :nth-child(3) [data-active="true"]) {
+    --item: 2;
+  }
+}
+
+[data-collapsible="icon"] [data-slot="sidebar-menu"]::before {
+  width: var(--size-control-md);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="tab-bar"]::before {
+  [data-slot="tab-bar"]::before,
+  [data-slot="sidebar-menu"]::before {
     transition: none;
   }
 }

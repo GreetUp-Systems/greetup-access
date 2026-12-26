@@ -1,34 +1,37 @@
 "use client";
 
-import { Skeleton } from "@access/ui/components/skeleton";
 import { cn } from "@access/ui/lib/utils";
 import { ChevronRight } from "lucide-react";
-import { type KeyboardEvent, type PointerEvent, useId, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useId, useState } from "react";
 
 import type { SalesPeriod, SalesSummary } from "../../_lib/api/producer";
 import { formatReais } from "../../_lib/format";
-import { periodDays } from "../../_lib/producer/dashboard";
 import {
-  averageCents,
+  averageLabel,
+  averageOf,
   barDate,
   barDetail,
+  barValue,
   barWhen,
   bestBar,
   type ChartBar,
   chartBars,
+  type ChartMetric,
   chartScale,
   chartUnit,
+  metricLabel,
   scaleLabel,
 } from "../../_lib/producer/sales-chart";
 
 interface SalesChartProps {
-  /** Null while it loads. */
-  summary: SalesSummary | null;
-  period: SalesPeriod;
+  summary: SalesSummary;
+  /** Vendas or Ingressos, chosen in the numbers above (SPEC-015 L1). */
+  metric: ChartMetric;
   /** The phone's sizes and dates. */
   compact: boolean;
-  /** Without anything published yet, it says when it fills (Primeiro evento). */
-  published: boolean;
+  /** A sale has just arrived: the reading goes to today's bar (L4). */
+  arriving: boolean;
+  className?: string;
 }
 
 /**
@@ -36,69 +39,38 @@ interface SalesChartProps {
  * reading above follows the bar pointed at by the finger, the mouse or the arrow keys, and goes back
  * to the best one; the dashed line is the average (SPEC-018 B8).
  */
-export function SalesChart({ summary, period, compact, published }: SalesChartProps) {
+export function SalesChart({ summary, metric, compact, arriving, className }: SalesChartProps) {
   const titleId = useId();
+  const { period } = summary;
   const unit = chartUnit(period);
-  const bars = summary === null ? null : chartBars(summary.daily, period);
-  const sold = bars !== null && bestBar(bars) !== null;
-  const height = compact ? "h-chart-compact" : "h-chart";
+  const bars = chartBars(summary.daily, period);
+  const sold = bestBar(bars, metric) !== null;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div
-        className={cn(
-          "flex",
-          compact ? "flex-col gap-1" : "items-center justify-between gap-3",
-          !sold && "flex-row items-center justify-between gap-3",
-        )}
-      >
-        <h3
-          id={titleId}
-          className={
-            compact ? "type-body-s text-text-secondary" : "type-body-m-strong text-text-primary"
-          }
-        >
-          {unit === "week" ? "Vendas por semana" : "Vendas por dia"}
-        </h3>
-        {sold ? (
-          <span className="flex items-center gap-2 type-body-s text-text-secondary">
-            <svg aria-hidden className="h-0-5 w-5 shrink-0">
-              <AverageLine />
-            </svg>
-            Média de R$ {formatReais(averageCents(bars))} por {unit === "week" ? "semana" : "dia"}
-          </span>
-        ) : (
-          <span className="type-body-s text-text-tertiary">
-            {compact ? "" : "Últimos "}
-            {periodDays[period]} dias
-          </span>
-        )}
-      </div>
-
-      {!published ? (
-        <div className={cn("flex flex-col", height, compact ? "pb-1" : "pb-10")}>
-          <div className="relative flex flex-1 items-center justify-center border-b border-border-subtle">
-            <p className="w-full text-center type-body-s text-balance text-text-tertiary md:max-w-empty-text">
-              As vendas por dia aparecem aqui quando o primeiro evento estiver à venda.
-            </p>
-          </div>
-        </div>
-      ) : bars === null ? (
-        <Skeleton className={cn("w-full rounded-md", height)} />
-      ) : (
-        <>
-          {/* Another period is another chart: its bars rise again, and nothing stays pointed. */}
-          <Plot
-            key={period}
-            bars={bars}
-            period={period}
-            compact={compact}
-            labelledBy={titleId}
-            className={height}
-          />
-          {sold ? <SalesTable bars={bars} unit={unit} /> : null}
-        </>
-      )}
+    <div className={cn("flex flex-col gap-3", className)}>
+      <h2 id={titleId} className="sr-only">
+        {metric === "sales" ? "Vendas" : "Ingressos"} por {unit === "week" ? "semana" : "dia"}
+      </h2>
+      {/* Another period is another chart: its bars rise again, and nothing stays pointed. Another
+          number is the same chart, whose bars slide to it. */}
+      <Plot
+        key={period}
+        bars={bars}
+        period={period}
+        metric={metric}
+        compact={compact}
+        arriving={arriving}
+        labelledBy={titleId}
+        className={compact ? "h-chart-compact" : "min-h-chart flex-1"}
+      />
+      {sold ? (
+        <SalesTable bars={bars} unit={unit}>
+          <svg aria-hidden className="h-0-5 w-5 shrink-0">
+            <AverageLine />
+          </svg>
+          {averageLabel(bars, metric, unit)}
+        </SalesTable>
+      ) : null}
     </div>
   );
 }
@@ -120,24 +92,29 @@ function AverageLine() {
 function Plot({
   bars,
   period,
+  metric,
   compact,
+  arriving,
   labelledBy,
   className,
 }: {
   bars: ChartBar[];
   period: SalesPeriod;
+  metric: ChartMetric;
   compact: boolean;
+  arriving: boolean;
   labelledBy: string;
   className: string;
 }) {
   const [pointed, setPointed] = useState<number | null>(null);
   const unit = chartUnit(period);
-  const best = bestBar(bars);
+  const best = bestBar(bars, metric);
   const last = bars.length - 1;
-  const highest = Math.max(...bars.map((bar) => bar.salesCents));
+  const highest = Math.max(...bars.map((bar) => barValue(bar, metric)));
   // A breath above the highest bar, so that it never touches the reading.
-  const share = (cents: number): number => (highest === 0 ? 0 : (cents / (highest * 1.04)) * 100);
-  const read = best === null ? null : (pointed ?? best);
+  const share = (value: number): number => (highest === 0 ? 0 : (value / (highest * 1.04)) * 100);
+  const read = best === null ? null : (pointed ?? (arriving ? last : best));
+  const readValue = read === null ? "" : metricLabel(barValue(bars[read]!, metric), metric);
   const center = read === null ? 0 : ((read + 0.5) / bars.length) * 100;
 
   const point = (event: PointerEvent<HTMLDivElement>): void => {
@@ -167,7 +144,7 @@ function Plot({
   return (
     <div className={cn("relative flex flex-col pt-16", className)}>
       <div className="relative ml-12 min-h-0 flex-1">
-        {(best === null ? [0] : chartScale(highest)).map((line) => (
+        {(best === null ? [0] : chartScale(highest, metric)).map((line) => (
           <div
             key={line}
             aria-hidden
@@ -176,7 +153,7 @@ function Plot({
           >
             {best === null ? null : (
               <span className="absolute right-full mr-2 -translate-y-1/2 type-body-s whitespace-nowrap text-text-tertiary">
-                {scaleLabel(line)}
+                {scaleLabel(line, metric)}
               </span>
             )}
           </div>
@@ -194,7 +171,7 @@ function Plot({
           aria-valuetext={
             read === null
               ? "Nenhuma venda no período"
-              : `${barWhen(bars, read, unit)}: R$ ${formatReais(bars[read]!.salesCents)}, ${barDetail(bars, read, unit)}`
+              : `${barWhen(bars, read, unit)}: ${readValue}, ${barDetail(bars, read, metric, unit)}`
           }
           className="absolute inset-0 flex touch-pan-y rounded-xs outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-border-accent"
           onPointerDown={point}
@@ -226,9 +203,9 @@ function Plot({
                 )}
                 style={{
                   transform:
-                    bar.salesCents === 0
+                    barValue(bar, metric) === 0
                       ? "translateY(100%)"
-                      : `translateY(calc(100% - max(2px, ${share(bar.salesCents)}%)))`,
+                      : `translateY(calc(100% - max(2px, ${share(barValue(bar, metric))}%)))`,
                   animationDelay: `${Math.round((index / bars.length) * 240)}ms`,
                 }}
               />
@@ -241,7 +218,7 @@ function Plot({
             <svg
               aria-hidden
               className="pointer-events-none absolute inset-x-0 h-0-5 w-full text-text-secondary"
-              style={{ bottom: `${share(averageCents(bars))}%` }}
+              style={{ bottom: `${share(averageOf(bars, metric))}%` }}
             >
               <AverageLine />
             </svg>
@@ -250,7 +227,7 @@ function Plot({
               className="pointer-events-none absolute -top-1 w-px bg-border-strong"
               style={{
                 left: `${center}%`,
-                bottom: `calc(${share(bars[read]!.salesCents)}% + 4px)`,
+                bottom: `calc(${share(barValue(bars[read]!, metric))}% + 4px)`,
               }}
             />
             {/* Over the bar, and inside the chart at both ends. */}
@@ -263,11 +240,9 @@ function Plot({
                 }}
               >
                 <span className="type-body-s text-text-secondary">{barWhen(bars, read, unit)}</span>
-                <span className="type-heading-h3 text-text-primary">
-                  R$ {formatReais(bars[read]!.salesCents)}
-                </span>
+                <span className="type-heading-h3 text-text-primary">{readValue}</span>
                 <span className="type-body-s text-text-secondary">
-                  {barDetail(bars, read, unit)}
+                  {barDetail(bars, read, metric, unit)}
                 </span>
               </div>
             </div>
@@ -305,16 +280,28 @@ function Plot({
   );
 }
 
-/** "Ver em tabela": every number of the chart, the latest first. */
-function SalesTable({ bars, unit }: { bars: ChartBar[]; unit: "day" | "week" }) {
+/** Rodapé: the average, and "Ver em tabela" with every number of the chart, the latest first. */
+function SalesTable({
+  bars,
+  unit,
+  children,
+}: {
+  bars: ChartBar[];
+  unit: "day" | "week";
+  /** The average, at the other end of the line. */
+  children: ReactNode;
+}) {
   return (
     <details className="group/table">
-      <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-xs [&::-webkit-details-marker]:hidden type-body-s text-text-secondary outline-none hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-border-accent">
-        Ver em tabela
-        <ChevronRight
-          aria-hidden
-          className="size-icon-sm transition-transform group-open/table:rotate-90"
-        />
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xs type-body-s text-text-secondary outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-border-accent [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-2">{children}</span>
+        <span className="flex shrink-0 items-center gap-1 hover:text-text-primary">
+          Ver em tabela
+          <ChevronRight
+            aria-hidden
+            className="size-icon-sm transition-transform group-open/table:rotate-90"
+          />
+        </span>
       </summary>
       <div className="mt-3 max-h-chart-compact overflow-y-auto">
         <table className="w-full type-body-s text-text-primary">

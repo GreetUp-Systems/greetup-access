@@ -1,5 +1,5 @@
 import type { SalesPeriod, SalesSummary } from "../api/producer";
-import { brasiliaDay, formatShortDayMonth } from "../format";
+import { brasiliaDay, formatReais, formatShortDayMonth } from "../format";
 
 /** One bar of the sales chart: a day, or a week in the 90 days (SPEC-018 B9). */
 export interface ChartBar {
@@ -30,50 +30,78 @@ export function chartBars(daily: SalesSummary["daily"], period: SalesPeriod): Ch
   return bars;
 }
 
+/** What the bars draw: one of the two numbers above them (SPEC-015 L1). */
+export type ChartMetric = "sales" | "tickets";
+
+/** The size of a bar: cents, or tickets. */
+export function barValue(bar: ChartBar, metric: ChartMetric): number {
+  return metric === "sales" ? bar.salesCents : bar.tickets;
+}
+
 /** The bar the chart reads when none is pointed: the best one, the latest on a tie. */
-export function bestBar(bars: readonly ChartBar[]): number | null {
+export function bestBar(bars: readonly ChartBar[], metric: ChartMetric): number | null {
   let best: number | null = null;
   bars.forEach((bar, index) => {
-    if (bar.salesCents > 0 && (best === null || bar.salesCents >= bars[best]!.salesCents)) {
+    const value = barValue(bar, metric);
+    if (value > 0 && (best === null || value >= barValue(bars[best]!, metric))) {
       best = index;
     }
   });
   return best;
 }
 
-export function averageCents(bars: readonly ChartBar[]): number {
-  return bars.reduce((sum, bar) => sum + bar.salesCents, 0) / Math.max(1, bars.length);
+export function averageOf(bars: readonly ChartBar[], metric: ChartMetric): number {
+  return bars.reduce((sum, bar) => sum + barValue(bar, metric), 0) / Math.max(1, bars.length);
 }
 
 /**
- * The lines of the scale, in cents from zero: 2 to 4 of them, at round steps of 1, 2 or 5 × 10ⁿ
- * reais, never above the highest bar.
+ * The lines of the scale, from zero, as the bars are measured: 2 to 4 of them, at round steps of 1, 2
+ * or 5 × 10ⁿ reais or tickets, never above the highest bar.
  */
-export function chartScale(highestCents: number): number[] {
-  const highest = highestCents / 100;
+export function chartScale(highestValue: number, metric: ChartMetric): number[] {
+  const unit = metric === "sales" ? 100 : 1;
+  const highest = highestValue / unit;
   let step = 1;
   for (let power = 1; Math.floor(highest / step) > 3; power *= 10) {
     step = [power, 2 * power, 5 * power].find((next) => Math.floor(highest / next) <= 3) ?? power;
   }
   const lines = [0];
   for (let value = step; value <= highest; value += step) {
-    lines.push(value * 100);
+    lines.push(value * unit);
   }
   return lines;
 }
 
 const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
-/** "R$ 0", "500", "2 mil", "1,5 mil", "3 mi": short, since the reading has the exact value. */
-export function scaleLabel(cents: number): string {
-  const value = cents / 100;
+/** "R$ 0", "0", "500", "2 mil", "1,5 mil", "3 mi": short, since the reading has the exact value. */
+export function scaleLabel(line: number, metric: ChartMetric): string {
+  const value = metric === "sales" ? line / 100 : line;
   if (value === 0) {
-    return "R$ 0";
+    return metric === "sales" ? "R$ 0" : "0";
   }
   if (value >= 1_000_000) {
     return `${decimal.format(value / 1_000_000)} mi`;
   }
   return value >= 1_000 ? `${decimal.format(value / 1_000)} mil` : decimal.format(value);
+}
+
+/** "R$ 4.320", "36 ingressos", "1 ingresso". */
+export function metricLabel(value: number, metric: ChartMetric): string {
+  if (metric === "sales") {
+    return `R$ ${formatReais(value)}`;
+  }
+  return `${decimal.format(value)} ${value >= 2 || value === 0 ? "ingressos" : "ingresso"}`;
+}
+
+/** "Média de R$ 728 por dia", "Média de 6,1 ingressos por semana". */
+export function averageLabel(
+  bars: readonly ChartBar[],
+  metric: ChartMetric,
+  unit: "day" | "week",
+): string {
+  const average = metricLabel(averageOf(bars, metric), metric);
+  return `Média de ${average} por ${unit === "week" ? "semana" : "dia"}`;
 }
 
 const shortDay = (date: string): string => formatShortDayMonth(brasiliaDay(date));
@@ -87,22 +115,28 @@ export function barWhen(bars: readonly ChartBar[], index: number, unit: "day" | 
   return bar.from === bar.to ? shortDay(bar.from) : `${shortDay(bar.from)} a ${shortDay(bar.to)}`;
 }
 
-/** "36 ingressos · melhor dia", "1 ingresso · 40% abaixo da média". */
-export function barDetail(bars: readonly ChartBar[], index: number, unit: "day" | "week"): string {
+/** Under the value: the other number and how the bar compares, "36 ingressos · melhor dia". */
+export function barDetail(
+  bars: readonly ChartBar[],
+  index: number,
+  metric: ChartMetric,
+  unit: "day" | "week",
+): string {
   const bar = bars[index]!;
-  const tickets = bar.tickets === 1 ? "1 ingresso" : `${bar.tickets} ingressos`;
-  if (index === bestBar(bars)) {
-    return `${tickets} · ${unit === "week" ? "melhor semana" : "melhor dia"}`;
+  const other =
+    metric === "sales" ? metricLabel(bar.tickets, "tickets") : metricLabel(bar.salesCents, "sales");
+  if (index === bestBar(bars, metric)) {
+    return `${other} · ${unit === "week" ? "melhor semana" : "melhor dia"}`;
   }
-  const average = averageCents(bars);
+  const average = averageOf(bars, metric);
   if (average === 0) {
-    return tickets;
+    return other;
   }
-  const difference = Math.round((bar.salesCents / average - 1) * 100);
+  const difference = Math.round((barValue(bar, metric) / average - 1) * 100);
   if (difference === 0) {
-    return `${tickets} · na média`;
+    return `${other} · na média`;
   }
-  return `${tickets} · ${Math.abs(difference)}% ${difference > 0 ? "acima" : "abaixo"} da média`;
+  return `${other} · ${Math.abs(difference)}% ${difference > 0 ? "acima" : "abaixo"} da média`;
 }
 
 /** The date under a bar, counted back from the last one so that today is always named. */

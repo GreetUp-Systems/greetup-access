@@ -1,5 +1,16 @@
-import type { ProducerEvent, ProducerProfile } from "../api/producer";
-import { dashboardNotice, dashboardView, salesTrend, setupSteps } from "./dashboard";
+import type { ProducerEvent, ProducerProfile, RecentSale, SalesSummary } from "../api/producer";
+import {
+  currentSetupStep,
+  dashboardNotice,
+  dashboardView,
+  firstSale,
+  otherEvents,
+  saleArrival,
+  saleKeys,
+  salesTrend,
+  setupSteps,
+  soldToday,
+} from "./dashboard";
 
 const producer = (overrides: Partial<ProducerProfile> = {}): ProducerProfile => ({
   id: "p1",
@@ -143,5 +154,111 @@ describe("setupSteps", () => {
       state: "error",
       detail: "Não deu para preparar",
     });
+  });
+});
+
+describe("the step the setup stops at", () => {
+  const step = (state: string) => ({ state }) as ReturnType<typeof setupSteps>[number];
+  it("is the one to take now, then the one that failed, then the one on its way", () => {
+    const [failed, waiting, current, pending] = ["error", "in_progress", "current", "pending"].map(
+      step,
+    ) as [never, never, never, never];
+    expect(currentSetupStep([failed, waiting, current])).toBe(current);
+    expect(currentSetupStep([waiting, failed, pending])).toBe(failed);
+    expect(currentSetupStep([waiting, pending])).toBe(waiting);
+    expect(currentSetupStep([step("done"), step("pending")])).toBeNull();
+  });
+});
+
+describe("the events of the Painel", () => {
+  const now = new Date("2026-10-06T12:00:00.000Z");
+  const at = (
+    id: string,
+    startsAt: string,
+    status: ProducerEvent["status"] = "published",
+  ): ProducerEvent => ({ id, startsAt, status, endsAt: null }) as ProducerEvent;
+  const soon = at("soon", "2026-10-12T00:00:00.000Z");
+  const later = at("later", "2026-11-14T00:00:00.000Z");
+  const over = at("over", "2026-09-01T00:00:00.000Z");
+  const started = {
+    ...at("started", "2026-10-06T10:00:00.000Z"),
+    endsAt: "2026-10-06T20:00:00.000Z",
+  };
+  const draft = at("draft", "2026-11-05T00:00:00.000Z", "draft");
+  const sale = { eventName: "Festival" } as RecentSale;
+
+  it("invites to the next thing to do until the first sale", () => {
+    expect(firstSale([], [], now)).toBe("first_event");
+    expect(firstSale([over], [], now)).toBe("next_event");
+    expect(firstSale([over, draft], [], now)).toBe("publish");
+    expect(firstSale([draft, soon], [], now)).toBe("share");
+    // Its sales are closed: there is no link worth sending.
+    expect(firstSale([started], [], now)).toBe("next_event");
+    expect(firstSale([over], [sale], now)).toBeNull();
+  });
+
+  it("lists up to three others, on sale before the drafts, without the one already shown", () => {
+    const ids = (events: ProducerEvent[], shown: ProducerEvent | null) => {
+      const others = otherEvents(events, shown, now);
+      return [others.title, ...others.events.map((event) => event.id)];
+    };
+    expect(ids([draft, later, over, soon], soon)).toEqual(["Outros eventos", "later", "draft"]);
+    expect(ids([soon, draft], soon)).toEqual(["Rascunhos", "draft"]);
+    expect(ids([soon, over], soon)).toHaveLength(1);
+    const many = [1, 2, 3, 4].map((day) => at(`e${day}`, `2026-12-0${day}T00:00:00.000Z`));
+    expect(ids([...many, draft], null)).toEqual(["Outros eventos", "e1", "e2", "e3"]);
+  });
+});
+
+describe("a sale that arrives", () => {
+  const sale = (confirmedAt: string, quantity = 2): RecentSale => ({
+    eventName: "Festival de Inverno",
+    ticketTypeName: "Pista",
+    quantity,
+    subtotalCents: quantity * 12_000,
+    confirmedAt,
+  });
+  const summary = (tickets: number, date = "2026-10-06", period = "30d"): SalesSummary =>
+    ({
+      period,
+      tickets,
+      salesCents: tickets * 12_000,
+      daily: [
+        { date: "2026-10-01", tickets: 1, salesCents: 0 },
+        { date, tickets: 3, salesCents: 0 },
+      ],
+    }) as unknown as SalesSummary;
+  const old = sale("2026-10-06T10:00:00.000Z");
+  const fresh = sale("2026-10-06T11:00:00.000Z");
+
+  it("is what was sold between two readings, with its lines", () => {
+    const arrival = saleArrival(
+      { summary: summary(10), recent: [old] },
+      { summary: summary(12), recent: [fresh, old] },
+    );
+    expect(arrival).toMatchObject({ tickets: 2, salesCents: 24_000 });
+    expect([...arrival!.keys]).toEqual([saleKeys([fresh])[0]]);
+  });
+
+  it("is nothing when nothing was sold, or the days are not the same", () => {
+    const before = { summary: summary(10), recent: [old] };
+    expect(saleArrival(before, before)).toBeNull();
+    // A refund takes from the total.
+    expect(saleArrival(before, { summary: summary(8), recent: [old] })).toBeNull();
+    expect(
+      saleArrival(before, { summary: summary(40, "2026-10-06", "90d"), recent: [] }),
+    ).toBeNull();
+    expect(saleArrival(before, { summary: summary(12, "2026-10-07"), recent: [] })).toBeNull();
+  });
+
+  it("names equal sales apart, the same as others arrive above them", () => {
+    const twins = saleKeys([old, old]);
+    expect(new Set(twins).size).toBe(2);
+    expect(saleKeys([fresh, old, old]).slice(1)).toEqual(twins);
+  });
+
+  it("counts what was sold today", () => {
+    expect(soldToday(summary(10))).toBe(3);
+    expect(soldToday(null)).toBe(0);
   });
 });
