@@ -415,5 +415,7 @@ test("with less motion asked, nothing repeats and no code is assembled", async (
 test("an order that is not the buyer's is not found", async ({ page }) => {
   await page.addInitScript(() => window.localStorage.setItem("access-e2e-session", "1"));
   await page.goto(`/checkout/${randomUUID()}`);
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Esta página não existe" }),
+  ).toBeVisible();
 });

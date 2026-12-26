@@ -274,3 +274,19 @@ test.describe("Conta", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 });
+
+test.describe("An address with no page (SPEC-016 S35)", () => {
+  for (const address of ["/nao-existe", "/um/caminho/qualquer", "/producer/nao-existe"]) {
+    test(`${address} answers 404 with the site's page and the way to the events`, async ({
+      page,
+    }) => {
+      const response = await page.goto(address);
+      expect(response?.status()).toBe(404);
+      await expect(page).toHaveTitle("Esta página não existe · Access");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta página não existe");
+      await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+      await page.getByRole("main").getByRole("link", { name: "Explorar eventos" }).click();
+      await expect(page).toHaveURL(/\/explore$/);
+    });
+  }
+});

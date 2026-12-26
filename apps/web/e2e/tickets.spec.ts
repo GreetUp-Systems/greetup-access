@@ -538,8 +538,12 @@ test.describe("opened ticket", () => {
   test("another person's ticket and an invalid id answer 404", async ({ page }, info) => {
     await useBuyer(page, "full", info);
     await page.goto("/me/tickets/9d000000-0000-4000-8000-0000000fffff");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Esta página não existe" }),
+    ).toBeVisible();
     await page.goto("/me/tickets/nao-e-um-id");
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Esta página não existe" }),
+    ).toBeVisible();
   });
 });
