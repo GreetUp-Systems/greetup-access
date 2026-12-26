@@ -1,0 +1,441 @@
+/*
+ * Meus ingressos (SPEC-014 9F, Figma "Ingresso com canhoto" 660:652): the ticket with its stub and the
+ * notches of the tear, the cover's colors over it, the ticket that grows out of the list, and the QR
+ * code that takes the screen at the door. The times and curves are the tokens', as in motion.css.
+ */
+
+/* The shadow goes around the shape, whose mask would cut it. */
+@utility ticket-pass-shadow {
+  filter: drop-shadow(var(--shadow-ticket));
+}
+
+:root {
+  --shadow-ticket: 0 var(--space-6) var(--space-8)
+    color-mix(in srgb, var(--palette-brand-midnight) 55%, transparent);
+}
+
+/*
+ * --stub is the size of the stub, from the end of the ticket: its height, or its width when the ticket
+ * lies down on the desktop. The two notches are at the ends of the tear.
+ */
+@utility ticket-pass {
+  --stub: var(--size-ticket-stub);
+  --tear: calc(100% - var(--stub));
+  --notch-start: 0 var(--tear);
+  --notch-end: 100% var(--tear);
+  --rim: var(--color-glass-lens);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-bg-surface);
+  mask:
+    radial-gradient(
+        circle calc(var(--space-3) - var(--stroke-default)) at var(--notch-start),
+        transparent 96%,
+        var(--palette-brand-midnight)
+      )
+      intersect,
+    radial-gradient(
+      circle calc(var(--space-3) - var(--stroke-default)) at var(--notch-end),
+      transparent 96%,
+      var(--palette-brand-midnight)
+    );
+
+  &[data-layout="open"] {
+    --stub: var(--size-ticket-stub-open);
+  }
+
+  &[data-moment="cancelled"] {
+    --rim: var(--color-border-danger);
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: var(--stroke-default) solid var(--rim);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  @variant md {
+    &[data-layout="card"] {
+      --stub: var(--size-ticket-stub-wide);
+      --notch-start: var(--tear) 0;
+      --notch-end: var(--tear) 100%;
+
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr) var(--stub);
+    }
+  }
+}
+
+@utility ticket-stub {
+  height: var(--stub);
+
+  @variant md {
+    [data-layout="card"] > & {
+      height: auto;
+    }
+  }
+}
+
+/* What is on the stub of the list's ticket: side by side on the phone, a column from md. */
+@utility ticket-stub-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 100%;
+  padding-inline: var(--space-5);
+
+  @variant md {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: var(--space-2-5);
+    padding-inline: var(--space-6);
+    text-align: center;
+  }
+}
+
+/* The dashed line, and the rim around the two notches. */
+@utility ticket-tear {
+  position: absolute;
+  inset: auto 0 var(--stub);
+  height: 0;
+  pointer-events: none;
+  background-clip: content-box;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+  }
+
+  &::before {
+    inset: calc(-1 * var(--stroke-default)) var(--space-6) auto;
+    height: var(--stroke-focus);
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--color-border-strong) 0 var(--space-1-5),
+      transparent var(--space-1-5) var(--space-3)
+    );
+    opacity: 0.6;
+  }
+
+  &::after {
+    inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) auto;
+    height: calc(2 * var(--space-3));
+    background:
+      radial-gradient(
+          circle at center,
+          transparent calc(var(--space-3) - var(--stroke-focus)),
+          var(--rim) calc(var(--space-3) - var(--stroke-default)) var(--space-3),
+          transparent var(--space-3)
+        )
+        left / calc(2 * var(--space-3)) 100% no-repeat,
+      radial-gradient(
+          circle at center,
+          transparent calc(var(--space-3) - var(--stroke-focus)),
+          var(--rim) calc(var(--space-3) - var(--stroke-default)) var(--space-3),
+          transparent var(--space-3)
+        )
+        right / calc(2 * var(--space-3)) 100% no-repeat;
+  }
+
+  @variant md {
+    [data-layout="card"] > & {
+      inset: 0 var(--stub) 0 auto;
+      width: 0;
+      height: auto;
+
+      &::before {
+        inset: var(--space-6) auto var(--space-6) calc(-1 * var(--stroke-default));
+        width: var(--stroke-focus);
+        height: auto;
+        background-image: repeating-linear-gradient(
+          var(--color-border-strong) 0 var(--space-1-5),
+          transparent var(--space-1-5) var(--space-3)
+        );
+      }
+
+      &::after {
+        inset: calc(-1 * var(--space-3)) auto calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+        width: calc(2 * var(--space-3));
+        height: auto;
+        background-position: top, bottom;
+        background-size: 100% calc(2 * var(--space-3));
+      }
+    }
+  }
+}
+
+/* The pile: on the phone each strip covers the end of the one before it; from md, three a line. */
+@utility ticket-pile {
+  --overlap: var(--space-8);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  & > :not(:first-child) {
+    margin-top: calc(-1 * var(--overlap));
+  }
+
+  & > :not(:last-child) > .ticket-strip {
+    padding-bottom: calc(var(--space-4) + var(--overlap));
+  }
+
+  @variant md {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+
+    & > :not(:first-child) {
+      margin-top: 0;
+    }
+
+    & > :not(:last-child) > .ticket-strip {
+      padding-bottom: var(--space-5);
+    }
+  }
+}
+
+@utility ticket-strip {
+  box-shadow: 0 calc(-1 * var(--space-3)) var(--space-6) calc(-1 * var(--space-3))
+    color-mix(in srgb, var(--palette-brand-midnight) 70%, transparent);
+  transition: transform var(--duration-entrada) var(--easing-entrada);
+
+  &:active {
+    transform: scale(0.985);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(calc(-1 * var(--space-2)));
+    }
+  }
+}
+
+/* A phone held sideways: the code takes the height, with its words beside it. */
+/* stylelint-disable-next-line unit-disallowed-list -- a media feature takes no token */
+@media (height < 480px) {
+  .door {
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+
+  .door [data-slot="carousel"] {
+    gap: var(--space-1-5);
+  }
+
+  .door [data-slot="carousel-item"] {
+    flex-direction: row;
+    gap: var(--space-8);
+  }
+
+  .door [data-slot="door-hint"] {
+    display: none;
+  }
+
+  .door-code {
+    width: min(50vw, 66dvh);
+  }
+}
+
+/* The narrowest phones: the count and the button fit side by side, and the names keep their room. */
+@media (width < 350px) {
+  .ticket-stub-row {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .ticket-strip > [data-slot="cover-poster"] {
+    width: var(--space-12);
+  }
+}
+
+/* The whole ticket opens it; what is on the stub stays over this. */
+@utility ticket-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+/* The cover, out of focus and dark, under the words of its ticket. */
+@utility cover-tint {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(var(--space-10)) saturate(1.4) brightness(0.42);
+    transform: scale(1.4);
+    opacity: 0.46;
+  }
+}
+
+/* The light of the page, from the cover of the event in view. */
+@utility tickets-light {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 100dvh;
+  overflow: hidden;
+  mask-image: linear-gradient(var(--color-bg-canvas) 40%, transparent);
+  pointer-events: none;
+
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(var(--space-20)) saturate(1.3) brightness(0.6);
+    transform: scale(1.3);
+    opacity: 0.6;
+  }
+
+  /* The words beside the opened ticket keep their contrast, whatever the cover. */
+  @variant md {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--color-bg-canvas) 55%, transparent) 60%,
+        transparent
+      );
+    }
+  }
+}
+
+/* A device short of memory gets the tickets without the big blurs. */
+[data-glass="solid"] :is(.cover-tint, .tickets-light) {
+  display: none;
+}
+
+/* The brand's arches at the end of the card of who is signed in (Conta), faint. */
+@utility account-arches {
+  position: absolute;
+  inset: var(--space-2) calc(-1 * var(--space-10)) auto auto;
+  z-index: -1;
+  width: var(--size-menu);
+  height: var(--size-column-m);
+  mask-image: linear-gradient(90deg, transparent 35%, var(--color-bg-canvas) 85%);
+  opacity: 0.5;
+
+  & > .open-arches {
+    mask-image: none;
+  }
+}
+
+/* An event that is over: its cover fades, and comes back to who points at it. */
+@utility cover-past {
+  & > img {
+    filter: saturate(0.4) brightness(0.72);
+    transition: filter var(--duration-entrada);
+  }
+
+  @media (hover: hover) {
+    :where(a):hover & > img {
+      filter: none;
+    }
+  }
+}
+
+@keyframes live {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-bg-accent) 60%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 var(--space-2) transparent;
+  }
+}
+
+/* It is today: the light that says so. */
+@utility live-dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background-color: var(--color-bg-accent);
+  animation: live 2000ms infinite;
+}
+
+/*
+ * The card that was touched is the ticket that opens, and back (M21): ticket-scene.ts names the two
+ * pieces only while they move.
+ */
+::view-transition-group(ticket-card),
+::view-transition-group(ticket-poster) {
+  animation-duration: var(--duration-cena);
+  animation-timing-function: var(--easing-entrada);
+}
+
+::view-transition-group(ticket-card) {
+  overflow: clip;
+  border-radius: var(--radius-xl);
+}
+
+::view-transition-group(ticket-poster) {
+  overflow: clip;
+  border-radius: var(--radius-lg);
+}
+
+::view-transition-old(ticket-poster),
+::view-transition-new(ticket-poster) {
+  height: 100%;
+  object-fit: cover;
+}
+
+::view-transition-old(ticket-card) {
+  animation-duration: var(--duration-troca);
+}
+
+/* The QR code at the door grows from what was touched to the whole screen, and goes back to it. */
+@keyframes door-open {
+  from {
+    clip-path: inset(
+      var(--from-top) var(--from-right) var(--from-bottom) var(--from-left) round var(--radius-lg)
+    );
+  }
+
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+
+@utility door {
+  &[data-state="open"] {
+    animation: door-open var(--duration-entrada) var(--easing-entrada);
+  }
+
+  &[data-state="closed"] {
+    animation: door-open var(--duration-entrada) var(--easing-entrada) reverse both;
+  }
+}
+
+@utility door-code {
+  width: min(82vw, 54dvh, var(--size-door-code));
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .door[data-state] {
+    animation: none;
+  }
+
+  .ticket-strip,
+  .cover-past > img {
+    transition: none;
+  }
+}

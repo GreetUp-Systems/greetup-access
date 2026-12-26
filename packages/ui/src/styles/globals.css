@@ -9,6 +9,7 @@
 @import "./glass.css";
 @import "./showcase.css";
 @import "./dashboard.css";
+@import "./tickets.css";
 
 /* The design system's components; the app's own files are found from its working directory. */
 @source "../";

@@ -108,6 +108,22 @@
   }
 }
 
+/* Controle segmentado: the lens slides between its two options. */
+[data-slot="segmented-control"]::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-1) auto var(--space-1) var(--space-1);
+  width: calc((100% - 3 * var(--space-1)) / 2);
+  border: var(--stroke-default) solid var(--color-glass-rim);
+  border-radius: inherit;
+  background-color: var(--color-glass-lens);
+  transition: transform var(--duration-entrada) var(--easing-entrada);
+}
+
+[data-slot="segmented-control"]:has(> :nth-child(2)[data-state="active"])::before {
+  transform: translateX(calc(100% + var(--space-1)));
+}
+
 /* Barra lateral: the same lens, down the navigation; closed to the icons, as wide as one of them. */
 [data-slot="sidebar-menu"] {
   --item: 0;
@@ -143,6 +159,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-slot="tab-bar"]::before,
+  [data-slot="segmented-control"]::before,
   [data-slot="sidebar-menu"]::before {
     transition: none;
   }

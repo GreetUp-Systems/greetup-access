@@ -8,7 +8,7 @@ import { cn } from "@access/ui/lib/utils";
 
 /**
  * Figma: Avatar (279:11). The initials of the person or the producer on bg/accent-subtle, with a
- * border/subtle ring; no photo in the MVP. Tamanho S 32 (Badge/M) and M 40 (Body/M Strong).
+ * border/subtle ring; no photo in the MVP. Tamanho S 32 (Badge/M), M 40 (Body/M Strong) and L 64 (Heading/H3).
  * shadcn/ui Avatar with AvatarFallback.
  */
 const avatarVariants = cva(
@@ -18,6 +18,7 @@ const avatarVariants = cva(
       size: {
         s: "size-avatar-s type-badge-m",
         m: "size-avatar-m type-body-m-strong",
+        l: "size-avatar-l type-heading-h3",
       },
     },
     defaultVariants: { size: "s" },

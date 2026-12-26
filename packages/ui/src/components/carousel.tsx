@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 
+import { PageDots } from "@access/ui/components/page-dots";
 import { cn } from "@access/ui/lib/utils";
 
 type CarouselApi = UseEmblaCarouselType[1];
@@ -146,35 +147,10 @@ function CarouselItem({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/**
- * Figma: Ponto de paginação (480:10), a row of them under the carousel, space/1-5 apart: the
- * current one size/dot-active wide in text/primary, the others size/dot in text/tertiary. Decorative:
- * the screen's caption says which slide is in view ("Ingresso 1 de 3").
- */
-function CarouselDots({ className, ...props }: ComponentProps<"div">) {
+/** Where the carousel is, in the Pontos de paginação. */
+function CarouselDots(props: Omit<ComponentProps<typeof PageDots>, "count" | "current">) {
   const { snapCount, selectedIndex } = useCarousel();
-  if (snapCount <= 1) {
-    return null;
-  }
-  return (
-    <div
-      aria-hidden
-      data-slot="carousel-dots"
-      className={cn("flex items-center justify-center gap-1-5", className)}
-      {...props}
-    >
-      {Array.from({ length: snapCount }, (_, index) => (
-        <span
-          key={index}
-          data-current={index === selectedIndex || undefined}
-          className={cn(
-            "h-dot rounded-full",
-            index === selectedIndex ? "w-dot-active bg-text-primary" : "w-dot bg-text-tertiary",
-          )}
-        />
-      ))}
-    </div>
-  );
+  return <PageDots count={snapCount} current={selectedIndex} {...props} />;
 }
 
 export {
