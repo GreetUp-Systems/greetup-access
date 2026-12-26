@@ -3,8 +3,8 @@ import type {
   TicketType,
   UpdateTicketTypeInput,
 } from "../api/producer-events";
-import { formatPrice } from "../format";
-import { formatReais, parseReais } from "./money";
+import { formatShortPrice } from "../format";
+import { parseReais } from "./money";
 
 // The ticket types of an event (SPEC-015 §6): what fits in the capacity, the form of a type and
 // what its Adicionar or Salvar sends. The capacity rule is checked in the draft too, although the
@@ -28,15 +28,35 @@ export function fitsInCapacity(
   return Math.max(0, capacity - seatsInTypes(others));
 }
 
-/** "150 de 300 lugares nos tipos" (Detalhes · 3 Tipos de ingresso, 590:12568). */
-export function seatsLine(
-  types: readonly Pick<TicketType, "quantity">[],
-  capacity: number,
-): string {
-  return `${seatsInTypes(types)} de ${capacity} lugares nos tipos`;
+/** "1.200". */
+export function formatCount(value: number): string {
+  return value.toLocaleString("pt-BR");
 }
 
-/** The ticket type form as typed: the price as the field shows it, the quantity in digits. */
+/** Lugares (677:287): "150 de 300 lugares" and "Cabem mais 150". */
+export function seatsTexts(
+  types: readonly Pick<TicketType, "quantity">[],
+  capacity: number,
+): { taken: string; free: string } {
+  const seats = seatsInTypes(types);
+  const left = capacity - seats;
+  return {
+    taken: `${formatCount(seats)} de ${formatCount(capacity)} lugares`,
+    free:
+      left > 0
+        ? `Cabem mais ${formatCount(left)}`
+        : left === 0
+          ? "Lotação completa"
+          : `Passam ${formatCount(-left)}`,
+  };
+}
+
+/** "120", "62,50": a price without its currency, as the stub and its field show it. */
+export function priceAmount(cents: number): string {
+  return formatShortPrice(cents).replace(/^R\$\s*/, "");
+}
+
+/** The ticket type form as typed: the price in reais, the quantity in digits. */
 export interface TicketTypeForm {
   name: string;
   description: string;
@@ -57,25 +77,26 @@ export function ticketTypeForm(type: TicketType): TicketTypeForm {
   return {
     name: type.name,
     description: type.description ?? "",
-    price: formatReais(type.priceCents),
+    price: priceAmount(type.priceCents),
     quantity: String(type.quantity),
   };
 }
 
-/** The messages of the ticket type (SPEC-015 §6; Figma 594:13040 and 594:13181). */
+/** The messages of the ticket type (SPEC-015 §6; Figma 682:16954 and 682:17959). */
 export const ticketTypeMessages = {
   name: "Escreva o nome do tipo.",
-  /** Also the empty quantity, with the text Seus dados uses for a required field. */
-  required: "Preencha este campo.",
-  minimum: (minimumCents: number) => `O mínimo é ${formatPrice(minimumCents)}.`,
-  capacity: (fits: number) => `Passa da capacidade: use até ${fits}.`,
+  required: "Informe quantos.",
+  minimum: (minimumCents: number) => `O mínimo é ${formatShortPrice(minimumCents)}.`,
+  capacity: (fits: number) => `Passa da lotação: use até ${formatCount(fits)}.`,
   committed: "Não pode ficar abaixo do que já foi vendido ou reservado.",
 } as const;
 
-/** "Mínimo de R$ 60,00." and "Até 150 pela capacidade.", under the price and the quantity. */
+/** "Mínimo de R$ 60", under the price; what the quantity offers to fill (C5). */
 export const ticketTypeHelp = {
-  price: (minimumCents: number) => `Mínimo de ${formatPrice(minimumCents)}.`,
-  quantity: (fits: number) => `Até ${fits} pela capacidade.`,
+  price: (minimumCents: number) => `Mínimo de ${formatShortPrice(minimumCents)}`,
+  fill: (fits: number) =>
+    fits === 1 ? "Usar o lugar que cabe" : `Usar os ${formatCount(fits)} que cabem`,
+  full: "Todos os lugares já têm um tipo.",
 } as const;
 
 export interface TicketTypeRules {
@@ -145,7 +166,7 @@ export function ticketTypeChanges(type: TicketType, form: TicketTypeForm): Updat
   return changes;
 }
 
-/** "120 ingressos", under a type in the phone's list (590:11998). */
+/** "120 ingressos", on a type (Tipo de ingresso, 677:273). */
 export function ticketCount(quantity: number): string {
-  return quantity === 1 ? "1 ingresso" : `${quantity} ingressos`;
+  return quantity === 1 ? "1 ingresso" : `${formatCount(quantity)} ingressos`;
 }

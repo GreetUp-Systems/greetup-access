@@ -1,5 +1,7 @@
 import type { EventDetail } from "../api/producer-events";
-import { parseSection, scheduleSummary, sectionSummary } from "./event-sections";
+import { capacityPart, namePart, parseSection, placePart, whenPart } from "./event-sections";
+
+const now = new Date("2026-10-05T12:00:00.000Z");
 
 const event: EventDetail = {
   id: "e1",
@@ -27,77 +29,66 @@ const event: EventDetail = {
   ticketMinPriceCents: 6000,
 };
 
-const summary = (
-  section: Parameters<typeof sectionSummary>[0],
-  fields: Partial<EventDetail> = {},
-) => sectionSummary(section, { ...event, ...fields });
-
-describe("sectionSummary", () => {
-  it("says what each filled section has (Evento · Rascunho, 591:12579)", () => {
-    expect(summary("nome")).toEqual({ text: "Festival de Inverno · Festivais", missing: false });
-    expect(summary("data").text).toBe("Seg, 12 out · 21:00 às 02:00");
-    expect(summary("capacidade").text).toBe("300 pessoas");
-    expect(summary("local").text).toBe("Casa Fluida · São Paulo, SP");
-    expect(summary("capa")).toEqual({ text: "Enviada", missing: false });
-    expect(summary("ingressos").text).toBe("2 tipos · 150 de 300 lugares");
-    expect(summary("descricao").text).toBe("Reembolso integral até 7 dias antes do evento.");
-  });
-
-  it("marks what the publication still needs (Publicar bloqueado, 595:13914)", () => {
-    expect(summary("capa", { coverUrl: null })).toEqual({
-      text: "Falta enviar · obrigatória para publicar",
-      missing: true,
-    });
-    expect(summary("local", { city: null })).toEqual({
-      text: "Falta escolher a cidade · obrigatória para publicar",
-      missing: true,
-    });
-    expect(summary("nome", { category: null })).toEqual({
-      text: "Falta escolher a categoria · obrigatória para publicar",
-      missing: true,
-    });
-    expect(summary("ingressos", { ticketTypes: [] })).toEqual({
-      text: "Falta adicionar um tipo · obrigatório para publicar",
-      missing: true,
-    });
-  });
-
-  it("says what is missing in an empty section the publication does not need", () => {
-    expect(summary("descricao", { refundPolicy: null, description: null })).toEqual({
-      text: "Falta escrever",
+describe("the parts of the event page (683:17623)", () => {
+  it("say the name with its category, the place and how many people", () => {
+    expect(namePart(event)).toEqual({
+      value: "Festival de Inverno",
+      detail: "Festivais",
       missing: false,
     });
-    expect(summary("descricao", { refundPolicy: null }).text).toBe("Uma noite de música ao vivo.");
-    expect(summary("local", { venueName: null }).text).toBe("São Paulo, SP");
+    expect(placePart(event)).toEqual({
+      value: "Casa Fluida",
+      detail: "Rua Augusta, 1200 · São Paulo, SP",
+      missing: false,
+    });
+    expect(capacityPart(event).value).toBe("300 pessoas");
+    expect(capacityPart({ capacity: 1 }).value).toBe("1 pessoa");
+    expect(capacityPart({ capacity: 12000 }).value).toBe("12.000 pessoas");
   });
 
-  it("counts one of a kind in the singular", () => {
-    expect(summary("capacidade", { capacity: 1 }).text).toBe("1 pessoa");
-    expect(summary("ingressos", { ticketTypes: event.ticketTypes.slice(0, 1) }).text).toBe(
-      "1 tipo · 120 de 300 lugares",
+  it("say what is missing to publish (Rascunho incompleto, 683:17371)", () => {
+    expect(placePart({ ...event, city: null })).toEqual({
+      value: "Casa Fluida",
+      detail: "Falta a cidade",
+      missing: true,
+    });
+    expect(namePart({ ...event, category: null })).toMatchObject({
+      detail: "Falta a categoria",
+      missing: true,
+    });
+  });
+
+  it("say the city in place of a venue that was not given", () => {
+    expect(placePart({ ...event, venueName: null })).toMatchObject({
+      value: "São Paulo, SP",
+      detail: "Rua Augusta, 1200",
+    });
+    expect(placePart({ ...event, venueName: null, address: null }).detail).toBe(
+      "Sem local nem endereço",
     );
   });
-});
 
-describe("scheduleSummary", () => {
-  it("shows the start alone, or with the end's time up to the next day", () => {
-    expect(scheduleSummary({ startsAt: event.startsAt, endsAt: null })).toBe("Seg, 12 out · 21:00");
-    expect(scheduleSummary({ startsAt: event.startsAt, endsAt: "2026-10-13T02:00:00.000Z" })).toBe(
-      "Seg, 12 out · 21:00 às 23:00",
+  it("say when it starts, when it ends and how far it is", () => {
+    expect(whenPart(event, now)).toEqual({
+      value: "Seg, 12 out · 21:00",
+      detail: "Até ter, 13 out, 02:00 · faltam 7 dias",
+      missing: false,
+    });
+    expect(whenPart({ ...event, endsAt: null }, now).detail).toBe("Faltam 7 dias");
+    expect(whenPart({ ...event, endsAt: null }, new Date("2026-10-12T12:00:00.000Z")).detail).toBe(
+      "É hoje",
     );
-  });
-
-  it("says the end's day when it is later", () => {
-    expect(scheduleSummary({ startsAt: event.startsAt, endsAt: "2026-10-15T02:00:00.000Z" })).toBe(
-      "Seg, 12 out · 21:00 às 14 out, 23:00",
+    expect(whenPart({ ...event, endsAt: null }, new Date("2026-10-20T12:00:00.000Z")).detail).toBe(
+      "Já passou",
     );
   });
 });
 
 describe("parseSection", () => {
-  it("takes the sections of ?editar= and nothing else", () => {
+  it("takes the parts of ?editar= and nothing else", () => {
     expect(parseSection("data")).toBe("data");
-    expect(parseSection("ingressos")).toBe("ingressos");
+    // The types are edited one by one, in the window of each.
+    expect(parseSection("ingressos")).toBeNull();
     expect(parseSection("datas")).toBeNull();
     expect(parseSection(null)).toBeNull();
   });

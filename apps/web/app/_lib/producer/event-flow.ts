@@ -1,17 +1,19 @@
-import type { SetupStepState } from "./dashboard";
-import type { EventSection } from "./event-sections";
+import type { EditableSection } from "./event-sections";
 
-// The event's routes and passos (SPEC-015 §6, E4): the draft in 3 passos at /producer/events/new,
-// the details in 4 at /producer/events/[id]/details, and the event page at /producer/events/[id]
-// with ?editar=<seção>. Each passo and each edition is a history entry, as in the Recebimento.
+// The event's routes and questions (SPEC-015 §6, C1): the draft's three at /producer/events/new, the
+// details' three at /producer/events/[id]/details, counted together, and the event page at
+// /producer/events/[id] with ?editar=<parte>. Each question and each edition is a history entry.
 
 export const eventsHref = "/producer/events";
+/** Eventos on its Rascunhos tab, where "Terminar depois" leaves the event. */
+export const draftsHref = `${eventsHref}?aba=rascunhos`;
 export const newEventHref = "/producer/events/new";
 
-/** The draft's passos: name and category, date and time, capacity. */
+/** The six questions, as the progress names them. */
+export const questions = ["Nome", "Quando", "Onde", "Capa", "Ingressos", "Sobre"] as const;
+/** The draft's questions; the details' come after them. */
 export const DRAFT_PASSOS = 3;
-/** The details' passos: location, cover, ticket types, description and refund. */
-export const DETAILS_PASSOS = 4;
+export const DETAILS_PASSOS = questions.length - DRAFT_PASSOS;
 
 const withPasso = (path: string, passo: number): string =>
   passo > 1 ? `${path}?passo=${passo}` : path;
@@ -28,13 +30,35 @@ export function detailsHref(eventId: string, passo = 1): string {
   return withPasso(`${eventHref(eventId)}/details`, passo);
 }
 
-export function editHref(eventId: string, section: EventSection): string {
+export function editHref(eventId: string, section: EditableSection): string {
   return `${eventHref(eventId)}?editar=${section}`;
+}
+
+/** The address of a question, 1 to 6; the last three need the draft. */
+export function questionHref(question: number, eventId: string | null): string {
+  return question <= DRAFT_PASSOS || eventId === null
+    ? newEventStepHref(question)
+    : detailsHref(eventId, question - DRAFT_PASSOS);
 }
 
 /** The public page of a published event, opened by "Ver página" (SPEC-016). */
 export function publicEventPath(slug: string): string {
   return `/e/${encodeURIComponent(slug)}`;
+}
+
+export type EventRoute =
+  | { screen: "create" }
+  | { screen: "details"; eventId: string }
+  | { screen: "page"; eventId: string };
+
+/** What an address of the event's area shows; the pages of the area are one (event-scene.ts). */
+export function eventRoute(pathname: string): EventRoute {
+  const [segment = "new", details] = pathname.slice(eventsHref.length + 1).split("/");
+  if (segment === "new") {
+    return { screen: "create" };
+  }
+  const eventId = decodeURIComponent(segment);
+  return details === "details" ? { screen: "details", eventId } : { screen: "page", eventId };
 }
 
 export type PassoRoute = { kind: "show"; passo: number } | { kind: "redirect"; passo: number };
@@ -50,49 +74,19 @@ export function resolvePasso(asked: number, done: number, total: number): PassoR
     : { kind: "redirect", passo: firstPending };
 }
 
-/** The two stages filled in passos; the third, Publicação, is the event page. */
-export type EventStage = "draft" | "details";
-
-/** "Etapa N de 3" and the stage's name beside it, on the phone (586:10877, 588:11433). */
-export const STAGE_COUNT = 3;
-export const stagePosition: Record<EventStage, { number: number; name: string }> = {
-  draft: { number: 1, name: "Rascunho" },
-  details: { number: 2, name: "Detalhes" },
-};
-
-export interface EventStageItem {
-  key: "draft" | "details" | "publication";
-  title: string;
-  state: SetupStepState;
-  detail: string;
-}
-
 /**
- * The Etapas list beside the passo on the desktop (586:11098, 588:11718): the stage on the screen
- * is current with its passo ("1 de 3"); the draft is "Salvo" once the details start.
+ * What the button of a question says (C6): "Criar rascunho" on the one that creates it, "Deixar para
+ * depois" while an optional one is empty, and "Concluir" on the last.
  */
-export function eventStages(stage: EventStage, detail: string): EventStageItem[] {
-  const publication: EventStageItem = {
-    key: "publication",
-    title: "Publicação",
-    state: "pending",
-    detail: "Revisar e publicar",
-  };
-  if (stage === "draft") {
-    return [
-      { key: "draft", title: "Rascunho", state: "current", detail },
-      {
-        key: "details",
-        title: "Detalhes",
-        state: "pending",
-        detail: "Local, capa, ingressos e reembolso",
-      },
-      publication,
-    ];
+export function questionAction(
+  question: number,
+  { created, empty }: { created: boolean; empty: boolean },
+): string {
+  if (question === DRAFT_PASSOS && !created) {
+    return "Criar rascunho";
   }
-  return [
-    { key: "draft", title: "Rascunho", state: "done", detail: "Salvo" },
-    { key: "details", title: "Detalhes", state: "current", detail },
-    publication,
-  ];
+  if (question > DRAFT_PASSOS && empty) {
+    return "Deixar para depois";
+  }
+  return question === questions.length ? "Concluir" : "Continuar";
 }

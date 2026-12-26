@@ -1,113 +1,92 @@
 import type { EventDetail } from "../api/producer-events";
-import { formatShortDate, formatShortDayMonth } from "../format";
 import { categoryLabels } from "../event-categories";
 import { cityLabel } from "./event-form";
 import { isoToBrasilia } from "./event-schedule";
-import { seatsInTypes } from "./ticket-types";
+import { daysLeftText, fieldDay, shortDay } from "./event-when";
+import { formatCount } from "./ticket-types";
 
-// The event page's summary by section (SPEC-015 §6, E5; Figma 591:12579 and 591:12345): each
-// section in a line with "Editar", which opens it at `?editar=<seção>`.
+// The parts of the event page (SPEC-015 §6, C7, C8): each one is edited by touching it, in a window at
+// `?editar=<parte>`. The ticket types are edited one by one, in the window of the type.
 
-export const eventSections = [
+export const editableSections = [
   "nome",
   "data",
   "capacidade",
   "local",
   "capa",
-  "ingressos",
   "descricao",
 ] as const;
-export type EventSection = (typeof eventSections)[number];
+export type EditableSection = (typeof editableSections)[number];
 
-/** `?editar=` as a section, or null for anything else. */
-export function parseSection(value: string | null): EventSection | null {
-  return eventSections.find((section) => section === value) ?? null;
+/** `?editar=` as a part, or null for anything else. */
+export function parseSection(value: string | null): EditableSection | null {
+  return editableSections.find((section) => section === value) ?? null;
 }
 
-/** The title of a section, in its line and on its edit card. */
-export const sectionTitles: Record<EventSection, string> = {
+/** The title of the window that edits a part. */
+export const sectionTitles: Record<EditableSection, string> = {
   nome: "Nome e categoria",
   data: "Data e horário",
-  capacidade: "Capacidade",
+  capacidade: "Lotação",
   local: "Local",
   capa: "Capa",
-  ingressos: "Tipos de ingresso",
   descricao: "Descrição e reembolso",
 };
 
-export interface SectionSummary {
-  text: string;
-  /** What is missing to publish: the line is a warning (Publicar bloqueado, 595:13914). */
+export interface PartTexts {
+  value: string;
+  detail: string;
+  /** The detail says what is missing to publish. */
   missing: boolean;
 }
 
-const plural = (count: number, one: string, many: string): string =>
-  `${count} ${count === 1 ? one : many}`;
+const lowerFirst = (text: string): string =>
+  text.charAt(0).toLocaleLowerCase("pt-BR") + text.slice(1);
 
-/** "Falta enviar · obrigatória para publicar": the empty sections the publication needs. */
-const requiredForPublishing = (missing: string, gender: "a" | "o"): SectionSummary => ({
-  text: `${missing} · obrigatóri${gender} para publicar`,
-  missing: true,
+const part = (value: string, detail: string, missing = false): PartTexts => ({
+  value,
+  detail,
+  missing,
 });
 
-/**
- * "Seg, 12 out · 21:00 às 02:00": the start and the end's time; an end after the next day also
- * says its day.
- */
-export function scheduleSummary(event: Pick<EventDetail, "startsAt" | "endsAt">): string {
+/** "Seg, 12 out · 21:00" and "Até ter, 13 out, 02:00 · faltam 7 dias". */
+export function whenPart(event: Pick<EventDetail, "startsAt" | "endsAt">, now: Date): PartTexts {
   const start = isoToBrasilia(event.startsAt);
-  const day = `${formatShortDate(event.startsAt)} · ${start.time}`;
-  if (event.endsAt === null) {
-    return day;
-  }
-  const end = isoToBrasilia(event.endsAt);
-  const nextDay = isoToBrasilia(
-    new Date(Date.parse(event.startsAt) + 24 * 60 * 60 * 1000).toISOString(),
-  ).date;
-  const near = end.date === start.date || end.date === nextDay;
-  return near
-    ? `${day} às ${end.time}`
-    : `${day} às ${formatShortDayMonth(event.endsAt)}, ${end.time}`;
+  const startDay = fieldDay(start.date);
+  const end = event.endsAt === null ? null : isoToBrasilia(event.endsAt);
+  const endDay = end === null ? null : fieldDay(end.date);
+  const left = daysLeftText(startDay, now);
+  const details = [
+    end === null || endDay === null ? null : `Até ${lowerFirst(shortDay(endDay))}, ${end.time}`,
+    left === null ? "Já passou" : left,
+  ].filter((text) => text !== null);
+  return part(
+    `${startDay === null ? start.date : shortDay(startDay)} · ${start.time}`,
+    details.map((text, index) => (index === 0 ? text : lowerFirst(text))).join(" · "),
+  );
 }
 
-/** "2 tipos · 150 de 300 lugares". */
-export function ticketTypesSummary(event: Pick<EventDetail, "ticketTypes" | "capacity">): string {
-  return `${plural(event.ticketTypes.length, "tipo", "tipos")} · ${seatsInTypes(event.ticketTypes)} de ${event.capacity} lugares`;
+export function namePart(event: Pick<EventDetail, "name" | "category">): PartTexts {
+  return event.category === null
+    ? part(event.name, "Falta a categoria", true)
+    : part(event.name, categoryLabels[event.category]);
 }
 
-/**
- * The line under a section's title. An empty section says what is missing, and one the
- * publication needs adds "obrigatória para publicar" (SPEC-015 §6).
- */
-export function sectionSummary(section: EventSection, event: EventDetail): SectionSummary {
-  switch (section) {
-    case "nome":
-      return event.category === null
-        ? requiredForPublishing("Falta escolher a categoria", "a")
-        : { text: `${event.name} · ${categoryLabels[event.category]}`, missing: false };
-    case "data":
-      return { text: scheduleSummary(event), missing: false };
-    case "capacidade":
-      return { text: plural(event.capacity, "pessoa", "pessoas"), missing: false };
-    case "local":
-      if (event.city === null) {
-        return requiredForPublishing("Falta escolher a cidade", "a");
-      }
-      return {
-        text: [event.venueName, cityLabel(event.city)].filter((part) => part !== null).join(" · "),
-        missing: false,
-      };
-    case "capa":
-      return event.coverUrl === null
-        ? requiredForPublishing("Falta enviar", "a")
-        : { text: "Enviada", missing: false };
-    case "ingressos":
-      return event.ticketTypes.length === 0
-        ? requiredForPublishing("Falta adicionar um tipo", "o")
-        : { text: ticketTypesSummary(event), missing: false };
-    case "descricao": {
-      const text = event.refundPolicy ?? event.description;
-      return text === null ? { text: "Falta escrever", missing: false } : { text, missing: false };
-    }
+/** The place, with the address and the city under it. */
+export function placePart(event: Pick<EventDetail, "venueName" | "city" | "address">): PartTexts {
+  if (event.city === null) {
+    return part(event.venueName ?? "Local", "Falta a cidade", true);
   }
+  const city = cityLabel(event.city);
+  if (event.venueName === null) {
+    return part(city, event.address ?? "Sem local nem endereço");
+  }
+  return part(event.venueName, [event.address, city].filter((text) => text !== null).join(" · "));
+}
+
+export function capacityPart(event: Pick<EventDetail, "capacity">): PartTexts {
+  return part(
+    `${formatCount(event.capacity)} ${event.capacity === 1 ? "pessoa" : "pessoas"}`,
+    "Lotação",
+  );
 }

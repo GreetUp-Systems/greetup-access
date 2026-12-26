@@ -1,10 +1,10 @@
-// The date and time of an event as the producer types them (SPEC-015 §6): DD/MM/AAAA and HH:MM in
+// The date and time of an event as the form keeps them (SPEC-015 §6): DD/MM/AAAA and HH:MM in
 // Brasília, sent to the API in ISO 8601 with the America/Sao_Paulo offset. The API works in UTC;
 // showing Brasília is the web's job (SPEC-004 §8).
 
 export const BRASILIA_TIME_ZONE = "America/Sao_Paulo";
 
-/** Data e horário as typed: the start is required, the end optional with both of its fields. */
+/** Data e horário as chosen: the start is required, the end optional with both of its fields. */
 export interface ScheduleFields {
   startDate: string;
   startTime: string;
@@ -21,10 +21,11 @@ export const emptySchedule: ScheduleFields = {
   endTime: "",
 };
 
-/** The messages of Data e horário (SPEC-015 §6; Figma 595:14202 and 595:14275). */
+/** The messages of Quando (SPEC-015 §6; Figma 681:15955 and 681:14593). */
 export const scheduleMessages = {
-  date: "Data inválida. Use DD/MM/AAAA.",
-  time: "Horário inválido. Use HH:MM.",
+  day: "Escolha o dia.",
+  startTime: "Escolha a hora em que começa.",
+  endTime: "Escolha a hora em que termina.",
   past: "Já passou. Use uma data futura.",
   endBeforeStart: "O término precisa ser depois do início.",
 } as const;
@@ -167,9 +168,9 @@ export function scheduleToIso(
 }
 
 /**
- * What is wrong with Data e horário, field by field, in the order of the screen: each date and
- * time in its format; the start in the future; an end, when started, with both fields and after the
- * start (SPEC-015 §6). The past and the order are said under the date.
+ * What is wrong with Quando, field by field, in the order of the screen: a day and a time to start, in
+ * the future; an end, when there is one, with its time and after the start (SPEC-015 §6). The past and
+ * the order are said of the day.
  */
 export function scheduleProblems(
   fields: ScheduleFields,
@@ -178,10 +179,10 @@ export function scheduleProblems(
   const problems: Partial<Record<ScheduleField, string>> = {};
   const startsAt = brasiliaToIso(fields.startDate, fields.startTime);
   if (parseCalendarDate(fields.startDate) === null) {
-    problems.startDate = scheduleMessages.date;
+    problems.startDate = scheduleMessages.day;
   }
   if (parseClockTime(fields.startTime) === null) {
-    problems.startTime = scheduleMessages.time;
+    problems.startTime = scheduleMessages.startTime;
   }
   if (startsAt !== null && Date.parse(startsAt) <= now.getTime()) {
     problems.startDate = scheduleMessages.past;
@@ -191,10 +192,10 @@ export function scheduleProblems(
     return problems;
   }
   if (parseCalendarDate(fields.endDate) === null) {
-    problems.endDate = scheduleMessages.date;
+    problems.endDate = scheduleMessages.day;
   }
   if (parseClockTime(fields.endTime) === null) {
-    problems.endTime = scheduleMessages.time;
+    problems.endTime = scheduleMessages.endTime;
   }
   const endsAt = brasiliaToIso(fields.endDate, fields.endTime);
   if (startsAt !== null && endsAt !== null && Date.parse(endsAt) <= Date.parse(startsAt)) {

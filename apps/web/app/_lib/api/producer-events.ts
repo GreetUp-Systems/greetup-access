@@ -20,13 +20,16 @@ export interface EventDetail extends EventSummary {
   ticketMinPriceCents: number;
 }
 
-/** The draft's three passos (SPEC-015 E4); the rest is added later. */
+/** The draft's three questions (SPEC-015 C1); the rest is added later. */
 export interface CreateEventInput {
   name: string;
   category: EventCategory;
   startsAt: string;
   endsAt?: string;
   capacity: number;
+  venueName?: string;
+  cityCode?: number;
+  address?: string;
 }
 
 /**

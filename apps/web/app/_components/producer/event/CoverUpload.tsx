@@ -7,9 +7,9 @@ import { coverAccept, coverProblemText } from "../../../_lib/producer/event-cove
 import { useEventFlow } from "./EventFlowProvider";
 
 /**
- * Detalhes · 2 Capa (590:12190, 590:11793; Erro no arquivo 590:12385, 590:11903): the image goes to
- * R2 and becomes the cover as soon as it is chosen, without waiting for "Continuar"; "Trocar capa"
- * repeats it. The interface never removes a cover (SPEC-015 E7).
+ * Novo · 4 Capa (682:15780, 682:17335; Erro no arquivo 682:16254, 682:17593) and the window that edits
+ * it: the image goes to R2 and becomes the cover as soon as it is chosen; "Trocar capa" repeats it. The
+ * interface never removes a cover (SPEC-015 E7).
  */
 export function CoverUpload({ event }: { event: EventDetail }) {
   const flow = useEventFlow();
@@ -21,20 +21,21 @@ export function CoverUpload({ event }: { event: EventDetail }) {
     state = "error";
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <CoverField
         state={state}
         previewUrl={event.coverUrl}
+        incomingUrl={upload.status === "uploading" ? upload.incomingUrl : null}
         progress={upload.status === "uploading" ? upload.progress : 0}
-        errorDetail={
-          upload.status === "error" ? coverProblemText(upload.problem).detail : undefined
-        }
+        errorDetail={upload.status === "error" ? coverProblemText(upload.problem) : undefined}
         accept={coverAccept}
         onFileSelect={(file) => flow.chooseCover(event.id, file)}
       />
-      <p className="type-body-s text-text-tertiary">
-        Obrigatória para publicar. Se ainda não tiver, envie depois.
-      </p>
+      {upload.status === "idle" && upload.cut ? (
+        <p className="type-body-m text-text-secondary">
+          Sua imagem não é 16:9, então as bordas ficam de fora. O centro é o que aparece.
+        </p>
+      ) : null}
     </div>
   );
 }

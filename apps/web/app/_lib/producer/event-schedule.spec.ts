@@ -87,7 +87,7 @@ describe("scheduleProblems", () => {
     expect(scheduleToIso(valid)).toEqual({ startsAt: "2026-10-12T21:00:00-03:00", endsAt: null });
   });
 
-  it("says under the date that a start already passed (595:14202)", () => {
+  it("says under the date that a start already passed (681:14593)", () => {
     expect(scheduleProblems({ ...valid, startDate: "12/10/2025" }, now)).toEqual({
       startDate: scheduleMessages.past,
     });
@@ -97,10 +97,10 @@ describe("scheduleProblems", () => {
     ).toEqual({ startDate: scheduleMessages.past });
   });
 
-  it("asks for the start's date and time in their formats", () => {
+  it("asks for the start's day and time", () => {
     expect(scheduleProblems({ ...valid, startDate: "", startTime: "25:00" }, now)).toEqual({
-      startDate: scheduleMessages.date,
-      startTime: scheduleMessages.time,
+      startDate: scheduleMessages.day,
+      startTime: scheduleMessages.startTime,
     });
   });
 
@@ -113,10 +113,10 @@ describe("scheduleProblems", () => {
     });
 
     expect(scheduleProblems({ ...valid, endDate: "13/10/2026" }, now)).toEqual({
-      endTime: scheduleMessages.time,
+      endTime: scheduleMessages.endTime,
     });
     expect(scheduleProblems({ ...valid, endTime: "02:00" }, now)).toEqual({
-      endDate: scheduleMessages.date,
+      endDate: scheduleMessages.day,
     });
     expect(scheduleToIso({ ...valid, endTime: "02:00" })).toBeNull();
   });
