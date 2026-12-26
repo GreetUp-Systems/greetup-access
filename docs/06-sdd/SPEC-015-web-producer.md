@@ -3,7 +3,7 @@
 > **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026; a v2.2 (15F), em 24/12/2026; a v3.0 (15G),
 > em 26/12/2026
 >
-> **Versão:** 3.2 (15H: a tela principal do Recebimento, F1 a F6); 3.1 (a barra lateral plana, L10); 3.0 (15G: criar evento em seis perguntas, com o evento se formando na tela, a página do evento
+> **Versão:** 3.3 (15H: os formulários do Recebimento, uma pergunta por tela, F7 a F15); 3.2 (15H: a tela principal do Recebimento, F1 a F6); 3.1 (a barra lateral plana, L10); 3.0 (15G: criar evento em seis perguntas, com o evento se formando na tela, a página do evento
 > que se edita tocando nela e a publicação, C1 a C13); 2.3 (Criar perfil mostra a conta em uso e recusa e-mail no nome, N9); 2.2 (15F: o Painel ao vivo, L1 a L9); 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
 > 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
 > página do evento com o resumo por seção e a publicação, E4–E7; a capa no cartaz do celular); 1.8
@@ -160,14 +160,23 @@ evento e na lista de Eventos, a E4 e a E5; a E6 e a E7 continuam valendo.
 O Recebimento no desenho aprovado, em duas entregas: a tela principal (F1 a F6, protótipo de 26/12/2026) e,
 depois, os formulários (termos, seus dados, documentos e o pedido de informações), uma pergunta por tela.
 
-| #   | Decisão                                                                                                                                                                                                                                                                                       |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F1  | **Um arco de cinco partes, uma por etapa,** com "N de 5 etapas prontas". A parte pronta acende; a etapa atual pulsa; a que está a caminho tem uma luz que corre; o pedido da BlindPay é `bg/warning`, e a recusa ou a falha, `bg/danger`. Com as cinco, o arco se completa e aparece o visto. |
-| F2  | **`/producer/receiving` é sempre o resumo,** também no desktop: o que falta e um botão só. O formulário abre em `/terms`, `/data`, `/documents` ou `/rfi`, com "Voltar" desde o primeiro passo. Emenda a R9.                                                                                  |
-| F3  | **Enquanto a BlindPay analisa,** aparece o rascunho mais próximo do produtor, com "Abrir rascunho"; sem rascunho, "Criar evento".                                                                                                                                                             |
-| F4  | **Pronto,** a lista de etapas sai e entra "Como o dinheiro chega": quem compra paga por Pix, a BlindPay processa, cai na conta de recebimento.                                                                                                                                                |
-| F5  | **O limite de pessoa física** (US$ 10 mil por mês, R15) fica à vista no Pronto.                                                                                                                                                                                                               |
-| F6  | **Sem mudança na API** nem nas regras da verificação. "Em análise" deixa de ser amarelo: a cor fica para o que pede uma resposta.                                                                                                                                                             |
+| #   | Decisão                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1  | **Um arco de cinco partes, uma por etapa,** com "N de 5 etapas prontas". A parte pronta acende; a etapa atual pulsa; a que está a caminho tem uma luz que corre; o pedido da BlindPay é `bg/warning`, e a recusa ou a falha, `bg/danger`. Com as cinco, o arco se completa e aparece o visto.                                                                             |
+| F2  | **`/producer/receiving` é sempre o resumo,** também no desktop: o que falta e um botão só. O formulário abre em `/terms`, `/data`, `/documents` ou `/rfi`, com "Voltar" desde o primeiro passo. Emenda a R9.                                                                                                                                                              |
+| F3  | **Enquanto a BlindPay analisa,** aparece o rascunho mais próximo do produtor, com "Abrir rascunho"; sem rascunho, "Criar evento".                                                                                                                                                                                                                                         |
+| F4  | **Pronto,** a lista de etapas sai e entra "Como o dinheiro chega": quem compra paga por Pix, a BlindPay processa, cai na conta de recebimento.                                                                                                                                                                                                                            |
+| F5  | **O limite de pessoa física** (US$ 10 mil por mês, R15) fica à vista no Pronto.                                                                                                                                                                                                                                                                                           |
+| F6  | **Sem mudança na API** nem nas regras da verificação. "Em análise" deixa de ser amarelo: a cor fica para o que pede uma resposta.                                                                                                                                                                                                                                         |
+| F7  | **Uma pergunta por tela, em tela aberta** (protótipo dos formulários, 26/12/2026): voltar, o nome da etapa, o progresso em partes que levam de volta às perguntas já respondidas, a pergunta em destaque e um botão. No desktop, "Sair" volta ao resumo sem perder o preenchido; no celular, o botão fica fixo embaixo. Substitui o cartão com a lista de etapas ao lado. |
+| F8  | **Seus dados em 8 perguntas:** quem é você; celular; onde mora; o que faz; quanto ganha por ano; quanto espera receber por mês; de onde vem o dinheiro; como formou o patrimônio. Emenda a R10 e a R12 nos passos; as opções e os valores enviados são os mesmos.                                                                                                         |
+| F9  | **As opções ficam à vista e se escolhem com um toque,** sem lista nativa. A exceção é o Estado, que só aparece quando o CEP não é encontrado: com o CEP achado, cidade e estado viram uma linha de texto. Nada vem marcado (R12).                                                                                                                                         |
+| F10 | **"Continuar" está sempre ativo** e diz o que falta: "Preencha este campo.", "Escolha uma opção.", "Digite os 8 números do CEP.", "Escolha um arquivo." e "Espere o envio terminar.". O foco vai para o primeiro campo a corrigir.                                                                                                                                        |
+| F11 | **A ficha "Seu cadastro"** se preenche ao lado das perguntas quando há espaço: a selfie no arco, nome, CPF mascarado, nascimento, celular, cidade, ocupação e as miniaturas dos arquivos. Repete o que o produtor digitou e fica só na memória da página, como o resto (o Access não guarda).                                                                             |
+| F12 | **O envio de arquivo tem a forma do documento:** a moldura do RG ou da CNH, o arco da selfie, a do comprovante. A imagem sobe conforme é enviada, com "Enviando N%"; depois, o visto e "Trocar". Um PDF aparece com o nome do arquivo, porque o navegador não o desenha. As imagens ficam na memória da página até o envio.                                               |
+| F13 | **Confira e envie** resume em quatro linhas (quem é, onde mora, documento, comprovante), cada uma com "Corrigir". Depois de corrigir, "Continuar" volta à conferência; trocar o tipo de documento pede as fotos de novo, como antes (R13).                                                                                                                                |
+| F14 | **Ao enviar,** a tela inteira mostra o arco com a verificação correndo, "Enviado para verificação" e "Ver o andamento", que abre o resumo. A resposta ao pedido da BlindPay tem a mesma cena, com "Resposta enviada".                                                                                                                                                     |
+| F15 | **O pedido da BlindPay** usa a mesma moldura: a mensagem como ela escreveu, os campos dela e o prazo. Lista de até 12 opções fica à vista; acima disso, lista nativa. Sem mudança na API, nas validações e nos limites de arquivo.                                                                                                                                        |
 
 | Parte | Conteúdo                                                                                                                                                                                          |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -400,28 +409,28 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   Pronto o perfil, entra no sistema, no Recebimento. Quem já tem perfil e abre `/producer/start`
   (pelo "Vender ingressos" do site ou pela URL) vai para `/producer`.
 - **Rotas (R9, v1.7):** as mesmas no desktop e no celular. `/producer/receiving` mostra a etapa
-  atual ou o resultado, com o arco, a ação e a lista das etapas ao lado (no celular, abaixo) (F1, F2); `/terms`, `/data`, `/documents` e `/rfi` mostram a etapa (no
-  desktop, com a lista; no celular, página interna). Os passos de cada etapa usam `?passo=N` com
+  atual ou o resultado, com o arco, a ação e a lista das etapas ao lado (no celular, abaixo) (F1, F2); `/terms`, `/data`, `/documents` e `/rfi` mostram a
+  etapa em tela aberta, sem a lista (F7; no celular, página interna, sem as abas). Os passos de cada etapa usam `?passo=N` com
   entrada no histórico, para o voltar do navegador e do celular voltar um passo sem perder o que foi
   preenchido (R10). Uma etapa ou passo ainda não liberado, ou depois do envio, volta para o primeiro
   pendente; recarregar sem os dados na memória volta para o começo de `/data`.
 - **Etapas:** Conta de recebimento, Termos da BlindPay, Seus dados, Documentos e Verificação, em
-  linha do tempo (Etapa). Desktop: a lista à esquerda e a etapa à direita; celular: nas páginas
-  internas, "Etapa N de 5" com o progresso em N/5; na raiz, a lista abaixo da etapa ou do resultado.
+  linha do tempo (Etapa), só no resumo: ao lado no desktop, abaixo no celular. Dentro de uma etapa, o
+  progresso é o das perguntas dela, com "N de M" no celular (F7).
 - **Conta de recebimento:** "Preparando…" até `stellar.status` ficar ativo. Um erro passageiro, depois
   do limite da retomada (R6), vira o toast "Conta de recebimento" com "Tentar de novo", sem bloquear a
   verificação (D-23); `failed` vira a Conta com erro (R3).
 - **Termos:** `POST /api/producers/onboarding/tos` com `redirectUrl` = a origem do web +
   `/producer/receiving/data` (v1.7; a API devolve `{ url }` da BlindPay); volta com `tos_id` na URL,
   que fica no `sessionStorage` até a submissão e sai da URL. Voltar sem `tos_id` é Termos · Sem aceite.
-- **Seus dados**, em 5 passos (R10, R12): (1) nome, sobrenome, CPF (`taxId`) e nascimento; (2) telefone;
+- **Seus dados**, em 8 perguntas (R10, R12, F8): (1) nome, sobrenome, CPF (`taxId`) e nascimento; (2) celular;
   (3) endereço no Brasil: o CEP primeiro, e o ViaCEP (`viacep.com.br/ws/<cep>/json/`, do navegador)
   preenche rua, cidade e estado; o produtor completa número e complemento. CEP não encontrado ou
   consulta que falha mostra o aviso e os campos vazios para preencher à mão. Rua e número formam o
   `addressLine1`; o bairro do ViaCEP não é enviado, porque a BlindPay não o pede; `country: "BR"`;
-  (4) ocupação e renda por ano; (5) quanto espera receber por mês, de onde vem o dinheiro e como
-  formou o patrimônio, com as opções da tabela "Listas da 15E" e, sem resposta, "Preencha este
-  campo.".
+  (4) ocupação; (5) renda por ano; (6) quanto espera receber por mês, com o aviso do limite (R15);
+  (7) de onde vem o dinheiro; (8) como formou o patrimônio, com as opções da tabela "Listas da 15E"
+  à vista e, sem resposta, "Escolha uma opção." (F9, F10).
   Validação ao sair do campo: CPF pelos dígitos ("CPF inválido. Confira os números."); nascimento,
   uma data real, no passado e a partir de 1900 ("Data inválida. Use DD/MM/AAAA."), sem regra de
   idade no Access: a elegibilidade é da verificação da BlindPay; telefone com DDD ("Telefone
@@ -435,9 +444,9 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   navegador quando passam de 3 MB (R5); a selfie só aceita foto (R8). No celular, "Escolher" abre a
   câmera ou a galeria. "Enviar para verificação", na conferência, chama `POST .../customer`
   (`type: "individual"`, `kycType: "standard"`).
-- **Conferência no celular (15E):** com quatro arquivos e um aviso de envio que não foi, a frase de
-  confirmação cede o lugar, para a tela caber sem rolar (R10); o produtor já a confirmou no envio que
-  falhou. No desktop ela continua.
+- **Conferência no celular (15E):** com um aviso de envio que não foi, a frase de confirmação cede o
+  lugar, para a tela caber sem rolar (R10); o produtor já a confirmou no envio que falhou. No desktop
+  ela continua.
 - **Listas da 15E** (o texto da tela e o valor enviado):
 
 | Campo                                                        | Opções                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -464,7 +473,7 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
 - **Campos do RFI**, uma seção por tela (R10), com "Pergunta N de M"; a última envia a resposta
   inteira de uma vez. A raiz mostra o prazo e "Responder", que abre
   `/producer/receiving/rfi`. Cada seção mostra `title` e `description` sem alteração; campo com `items` vira
-  lista; campo de arquivo (chave terminada em `_file` ou `_files`, ou `multiple: true`) vira Envio de
+  opções à vista (até 12; acima, lista, F15); campo de arquivo (chave terminada em `_file` ou `_files`, ou `multiple: true`) vira Envio de
   arquivo; os demais, Campo de texto. `required` e `regex` validam antes do envio; o prazo vem de
   `expiresAt`. O `status` do RFI decide a tela: `pending`, Pendência; `submitted`, Respondida;
   `expired`, Prazo encerrado; sem RFI (`null` ou `cancelled`), Em análise, ou o resultado
@@ -721,7 +730,8 @@ tokens novos (P8) entram no snapshot `packages/ui/tokens/figma-tokens.json` na 1
   pelas abas; menu e folha da conta com "Sair" e com a ida ao site; sem perfil → criar
   perfil → conta de recebimento (assinatura simulada e erro); com perfil, `/producer/start` → Painel;
   termos com `tos_id` e sem aceite; dados passo a passo com o CEP preenchendo o endereço (e o CEP
-  não encontrado) e o voltar sem perder o preenchido; documentos um por tela (com erro de arquivo);
+  não encontrado) e o voltar sem perder o preenchido, pelo navegador e pelo progresso; documentos um
+  por tela (com erro de arquivo); corrigir a partir da conferência e voltar a ela; a cena do envio;
   nenhum formulário rola em 360 × 780 e 1440 × 900; envio em processamento,
   recusado e com falha; em análise, pendência com resposta e prazo encerrado, recusado com nova
   tentativa preenchida e sem motivo, conta a caminho, liberando (e a falha), pronto e conta com erro;
@@ -733,6 +743,9 @@ tokens novos (P8) entram no snapshot `packages/ui/tokens/figma-tokens.json` na 1
 - **Ponta a ponta da 15F:** trocar o número e o período; a venda que chega pela releitura (total, barra
   de hoje, arco e lista) e a que falha sem tirar nada da tela; nada é relido com a aba escondida; cada
   estado antes da primeira venda; com menos movimento pedido, os números só mudam.
+- **Unitários da 15H:** as perguntas feitas em sequência e a rota de cada uma; o que falta em cada
+  resposta; para onde "Continuar" leva durante uma correção; o CPF mascarado e as linhas da ficha; o
+  progresso do envio de arquivo.
 - **Unitários da 15G:** o dia do término a partir da hora; os dias do calendário que se escolhem; a duração
   e quanto falta; o passo do ajuste da lotação; o rótulo do botão de cada pergunta; o que a prévia mostra;
   os itens da publicação, o título e o primeiro que se resolve; a proporção da capa.
