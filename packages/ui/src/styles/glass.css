@@ -108,20 +108,34 @@
   }
 }
 
-/* Controle segmentado: the lens slides between its two options. */
-[data-slot="segmented-control"]::before {
-  content: "";
-  position: absolute;
-  inset: var(--space-1) auto var(--space-1) var(--space-1);
-  width: calc((100% - 3 * var(--space-1)) / 2);
-  border: var(--stroke-default) solid var(--color-glass-rim);
-  border-radius: inherit;
-  background-color: var(--color-glass-lens);
-  transition: transform var(--duration-entrada) var(--easing-entrada);
-}
+/* Controle segmentado: the lens slides between its options, two or three. */
+[data-slot="segmented-control"] {
+  --options: 2;
+  --option: 0;
 
-[data-slot="segmented-control"]:has(> :nth-child(2)[data-state="active"])::before {
-  transform: translateX(calc(100% + var(--space-1)));
+  &::before {
+    content: "";
+    position: absolute;
+    inset: var(--space-1) auto var(--space-1) var(--space-1);
+    width: calc((100% - (var(--options) + 1) * var(--space-1)) / var(--options));
+    border: var(--stroke-default) solid var(--color-glass-rim);
+    border-radius: inherit;
+    background-color: var(--color-glass-lens);
+    transform: translateX(calc(var(--option) * (100% + var(--space-1))));
+    transition: transform var(--duration-entrada) var(--easing-entrada);
+  }
+
+  &:has(> :nth-child(3)) {
+    --options: 3;
+  }
+
+  &:has(> :nth-child(2)[data-state="active"]) {
+    --option: 1;
+  }
+
+  &:has(> :nth-child(3)[data-state="active"]) {
+    --option: 2;
+  }
 }
 
 /* Barra lateral: the same lens, down the navigation; closed to the icons, as wide as one of them. */

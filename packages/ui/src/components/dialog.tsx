@@ -85,6 +85,27 @@ function DialogGlassWindow({
   );
 }
 
+/**
+ * Figma: Evento · Publicando and No ar (683:18611, 683:18637). A window that is the whole screen, for a
+ * scene that is over before anything else is done.
+ */
+function DialogScene({ className, ...props }: ComponentProps<typeof DialogPrimitive.Content>) {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        data-slot="dialog-scene"
+        className={cn(
+          "fixed inset-0 z-50 flex overflow-x-hidden overflow-y-auto overscroll-contain bg-bg-canvas text-text-primary outline-none",
+          "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+          className,
+        )}
+        {...props}
+      />
+    </DialogPrimitive.Portal>
+  );
+}
+
 /** Figma: Cabeçalho, the title and its text, space/2 apart. */
 function DialogHeader({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -123,6 +144,7 @@ export {
   DialogGlassWindow,
   DialogHeader,
   DialogOverlay,
+  DialogScene,
   DialogTitle,
   DialogTrigger,
 };

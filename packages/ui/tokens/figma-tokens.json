@@ -1118,6 +1118,24 @@
           "type": "FLOAT",
           "web": "var(--size-city-panel)",
           "values": { "Value": 360 }
+        },
+        {
+          "name": "size/question",
+          "type": "FLOAT",
+          "web": "var(--size-question)",
+          "values": { "Value": 640 }
+        },
+        {
+          "name": "size/day",
+          "type": "FLOAT",
+          "web": "var(--size-day)",
+          "values": { "Value": 40 }
+        },
+        {
+          "name": "size/cover-stage",
+          "type": "FLOAT",
+          "web": "var(--size-cover-stage)",
+          "values": { "Value": 740 }
         }
       ]
     },
