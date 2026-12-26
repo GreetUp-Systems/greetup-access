@@ -178,15 +178,11 @@ test.describe("Criar perfil", () => {
     await expect(visible(page, "Termos da BlindPay")).toBeVisible();
     // The receiving account, started by Criar perfil and signed with the test's wallet.
     await expect(visible(page, "Pronta")).toBeVisible();
-    if (isPhone(page)) {
-      await expect(visible(page, "Etapa 2 de 5")).toBeVisible();
-      await expect(page.getByRole("link", { name: "Continuar" })).toHaveAttribute(
-        "href",
-        "/producer/receiving/terms",
-      );
-    } else {
-      await expect(button(page, /Ler e aceitar os termos/)).toBeVisible();
-    }
+    await expect(visible(page, "Falta aceitar os termos")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Continuar" })).toHaveAttribute(
+      "href",
+      "/producer/receiving/terms",
+    );
   });
 
   test("offers to try again when the profile could not be created", async ({ page }) => {
@@ -252,10 +248,16 @@ test.describe("Termos", () => {
     await answerBlindPayTerms(page);
     await signIn(page, own("setup"));
     await page.goto("/producer/receiving");
-    if (isPhone(page)) {
-      await page.getByRole("link", { name: "Continuar" }).click();
-      await expect(page).toHaveURL(/\/producer\/receiving\/terms$/);
-    }
+    // The root is the summary on both sizes; the terms open from it, and go back to it (F2).
+    await expect(page.getByRole("progressbar", { name: "Etapas" })).toHaveAttribute(
+      "aria-valuetext",
+      "1 de 5 etapas prontas",
+    );
+    await page.getByRole("link", { name: "Continuar" }).click();
+    await expect(page).toHaveURL(/\/producer\/receiving\/terms$/);
+    await button(page, "Voltar").click();
+    await expect(page).toHaveURL(/\/producer\/receiving$/);
+    await page.getByRole("link", { name: "Continuar" }).click();
     await expectNoScroll(page);
     await button(page, /Ler e aceitar os termos/).click();
     await page.getByRole("link", { name: "Aceitar os termos" }).click();
@@ -421,18 +423,11 @@ test.describe("Seus dados", () => {
     await expectNoScroll(page);
 
     // Filled is not done: the new attempt goes through Seus dados again, from the root too.
-    if (isPhone(page)) {
-      await button(page, "Voltar").click();
-      await expect(visible(page, "Etapa 3 de 5")).toBeVisible();
-      await expect(visible(page, "Enviar de novo")).toBeVisible();
-    } else {
-      await page
-        .getByRole("navigation", { name: "Navegação" })
-        .getByRole("link", { name: "Recebimento" })
-        .click();
-      await expect(page).toHaveURL(/\/producer\/receiving$/);
-      await expect(visible(page, "Seus dados · 1 de 5")).toBeVisible();
-    }
+    await button(page, "Voltar").click();
+    await expect(page).toHaveURL(/\/producer\/receiving$/);
+    await expect(visible(page, "Agora, seus dados")).toBeVisible();
+    await expect(visible(page, /Seus dados da última vez voltam preenchidos/)).toBeVisible();
+    await expect(visible(page, "Enviar de novo")).toBeVisible();
   });
 
   test("a new attempt whose data could not be read starts empty, and says so", async ({ page }) => {

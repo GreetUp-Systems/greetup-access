@@ -34,7 +34,6 @@ import { tosIdFrom } from "../../../_lib/producer/terms";
 import { useProducer } from "../ProducerContext";
 import { StepCard, StepPage } from "./ReceivingFrame";
 import { useReceiving } from "./ReceivingProvider";
-import { ReceivingAccountNotice } from "./ReceivingResult";
 import { SelectField } from "./SelectField";
 import { TextField } from "./TextField";
 import { useStepRoute } from "./useStepRoute";
@@ -42,7 +41,7 @@ import { useStepRoute } from "./useStepRoute";
 type PersonalErrors = Partial<Record<keyof PersonalFields, FieldProblem>>;
 
 /** Seus dados · 1 Quem é você (550:13465): name, surname, CPF and birth date, as in the document. */
-function WhoPasso({ onContinue }: { onContinue: () => void }) {
+function WhoPasso({ onContinue, onBack }: { onContinue: () => void; onBack: () => void }) {
   const flow = useReceiving();
   const { personal } = flow.form;
   const [errors, setErrors] = useState<PersonalErrors>({});
@@ -111,6 +110,7 @@ function WhoPasso({ onContinue }: { onContinue: () => void }) {
       descriptionOnPhone={notice === null}
       notice={notice}
       onSubmit={submit}
+      onBack={onBack}
       action={
         <Button type="submit" variant="inverse" size="l" className="w-full md:w-auto">
           Continuar
@@ -548,14 +548,14 @@ function MoneyPasso({ onContinue, onBack }: { onContinue: () => void; onBack: ()
  * passo with what was typed. BlindPay's terms come back here with `tos_id`, kept for the
  * submission and taken out of the address; without it, back to the terms (Sem aceite).
  */
-export function DataScreen({ atRoot = false }: { atRoot?: boolean }) {
+export function DataScreen() {
   const { producer, account } = useProducer();
   const flow = useReceiving();
   const router = useRouter();
   const params = useSearchParams();
-  const incoming = atRoot ? null : tosIdFrom(params.get("tos_id"));
+  const incoming = tosIdFrom(params.get("tos_id"));
   const takesTerms = incoming !== null && flow.stage.open;
-  const route = useStepRoute("data", atRoot, takesTerms ? true : undefined);
+  const route = useStepRoute("data", takesTerms ? true : undefined);
   const { acceptTerms, setTermsNotAccepted } = flow;
 
   // A `tos_id` that came after the verification was sent leads to the root with the route.
@@ -595,10 +595,9 @@ export function DataScreen({ atRoot = false }: { atRoot?: boolean }) {
         retry: flow.stage.retry,
         accountStopped: account.stopped,
       })}
-      notice={atRoot ? <ReceivingAccountNotice /> : null}
       onBack={back}
     >
-      {passo === 1 ? <WhoPasso onContinue={next} /> : null}
+      {passo === 1 ? <WhoPasso onContinue={next} onBack={back} /> : null}
       {passo === 2 ? <PhonePasso onContinue={next} onBack={back} /> : null}
       {passo === 3 ? <AddressPasso onContinue={next} onBack={back} /> : null}
       {passo === 4 ? <WorkPasso onContinue={next} onBack={back} /> : null}

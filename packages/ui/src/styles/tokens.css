@@ -113,6 +113,7 @@
   --size-arch-s: 96px;
   --size-arch-m: 142px;
   --size-arch-l: 200px;
+  --size-arch-xl: 232px;
   --size-footer-brand: 320px;
   --size-account-content: 880px;
   --size-feature-art: 560px;
@@ -295,6 +296,7 @@
   --spacing-arch-s: var(--size-arch-s);
   --spacing-arch-m: var(--size-arch-m);
   --spacing-arch-l: var(--size-arch-l);
+  --spacing-arch-xl: var(--size-arch-xl);
   --spacing-footer-brand: var(--size-footer-brand);
   --spacing-account-content: var(--size-account-content);
   --spacing-feature-art: var(--size-feature-art);

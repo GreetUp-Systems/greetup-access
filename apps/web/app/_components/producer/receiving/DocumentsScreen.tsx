@@ -27,7 +27,6 @@ import { proofOfAddressOptions } from "../../../_lib/producer/receiving-options"
 import { useProducer } from "../ProducerContext";
 import { StepCard, StepPage } from "./ReceivingFrame";
 import { useReceiving } from "./ReceivingProvider";
-import { ReceivingAccountNotice } from "./ReceivingResult";
 import { SelectField } from "./SelectField";
 import { TextField } from "./TextField";
 import { useStepRoute } from "./useStepRoute";
@@ -85,7 +84,15 @@ function FileRowField({ slot, type }: { slot: DocumentSlot; type: IdDocumentType
  * documents, as a list of options on the screen (R8, Item de lista with Selecionado), and the number
  * printed on the one chosen (R13).
  */
-function ChoosePasso({ total, onContinue }: { total: number; onContinue: () => void }) {
+function ChoosePasso({
+  total,
+  onContinue,
+  onBack,
+}: {
+  total: number;
+  onContinue: () => void;
+  onBack: () => void;
+}) {
   const flow = useReceiving();
   return (
     <StepCard
@@ -96,6 +103,7 @@ function ChoosePasso({ total, onContinue }: { total: number; onContinue: () => v
         flow.documentType === null || !flow.progress.documentNumbered,
         onContinue,
       )}
+      onBack={onBack}
     >
       <div role="radiogroup" aria-label="Documento" className="flex flex-col">
         {documentOptions.map((option, index) => {
@@ -323,10 +331,10 @@ function SubmissionNotice() {
  * `/producer/receiving/documents?passo=N`: choose the document, its front, its back (RG and CNH),
  * the selfie, the proof of address, and check and send. Each file goes to BlindPay as soon as it is chosen.
  */
-export function DocumentsScreen({ atRoot = false }: { atRoot?: boolean }) {
+export function DocumentsScreen() {
   const { producer, account } = useProducer();
   const flow = useReceiving();
-  const route = useStepRoute("documents", atRoot);
+  const route = useStepRoute("documents");
 
   if (route.passo === null) {
     return null;
@@ -343,7 +351,7 @@ export function DocumentsScreen({ atRoot = false }: { atRoot?: boolean }) {
 
   let card: ReactNode;
   if (kind === "choose" || type === null) {
-    card = <ChoosePasso total={total} onContinue={next} />;
+    card = <ChoosePasso total={total} onContinue={next} onBack={back} />;
   } else if (kind === "review") {
     card = <ReviewPasso type={type} passo={passo} total={total} onBack={back} />;
   } else if (kind === "proof") {
@@ -370,12 +378,7 @@ export function DocumentsScreen({ atRoot = false }: { atRoot?: boolean }) {
         retry: flow.stage.retry,
         accountStopped: account.stopped,
       })}
-      notice={
-        <>
-          {atRoot ? <ReceivingAccountNotice /> : null}
-          {kind === "review" ? <SubmissionNotice /> : null}
-        </>
-      }
+      notice={kind === "review" ? <SubmissionNotice /> : null}
       onBack={back}
     >
       {card}

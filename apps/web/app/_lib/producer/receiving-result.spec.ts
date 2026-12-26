@@ -155,8 +155,8 @@ describe("resultSteps", () => {
     ]);
     const last = (p: ProducerProfile, r: ReceivingResult, deadline: string | null = null) =>
       steps(p, r, deadline)[4];
-    expect(last(kyc("compliance_request"), "rfi", "3 nov")).toBe("current:Responder até 3 nov");
-    expect(last(kyc("compliance_request"), "rfi")).toBe("current:A BlindPay pediu informações");
+    expect(last(kyc("compliance_request"), "rfi", "3 nov")).toBe("attention:Responder até 3 nov");
+    expect(last(kyc("compliance_request"), "rfi")).toBe("attention:A BlindPay pediu informações");
     expect(last(kyc("compliance_request"), "rfi_answered")).toBe("in_progress:Resposta enviada");
     expect(last(kyc("compliance_request"), "rfi_expired")).toBe("in_progress:Prazo encerrado");
     expect(last(kyc("rejected"), "rejected")).toBe("error:Recusada");

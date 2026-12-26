@@ -9,7 +9,6 @@ import {
   EyeOff,
   Info,
   type LucideIcon,
-  Search,
   Send,
   TriangleAlert,
 } from "lucide-react";
@@ -61,7 +60,7 @@ const states = {
   published: { label: "Publicado", icon: Eye, tone: "success" },
   ended: { label: "Encerrado", icon: CalendarCheck, tone: "neutral" },
   // Producer verification
-  in_review: { label: "Em análise", icon: Search, tone: "warning" },
+  in_review: { label: "Em análise", icon: Clock, tone: "neutral" },
   approved: { label: "Aprovado", icon: CircleCheck, tone: "success" },
   pending: { label: "Pendência", icon: Info, tone: "warning" },
   rejected: { label: "Recusado", icon: CircleX, tone: "danger" },

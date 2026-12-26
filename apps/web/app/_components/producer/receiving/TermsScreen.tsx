@@ -12,7 +12,6 @@ import { useSession } from "../../../_lib/session";
 import { useProducer } from "../ProducerContext";
 import { StepCard, StepPage } from "./ReceivingFrame";
 import { useReceiving } from "./ReceivingProvider";
-import { ReceivingAccountNotice } from "./ReceivingResult";
 import { useStepRoute } from "./useStepRoute";
 
 const description =
@@ -25,17 +24,19 @@ const retryDescription =
  * (520:9102, 519:9623) and Nova tentativa (499:4710, 501:5493). BlindPay's terms open on its site
  * and come back to Seus dados with the acceptance (SPEC-015 §6).
  */
-export function TermsScreen({ atRoot = false }: { atRoot?: boolean }) {
+export function TermsScreen() {
   const { producer, account } = useProducer();
   const { getToken } = useSession();
   const flow = useReceiving();
-  const route = useStepRoute("terms", atRoot);
+  const route = useStepRoute("terms");
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
 
   if (route.passo === null) {
     return null;
   }
+
+  const back = (): void => flow.back(route.href, receivingRoot);
 
   const open = async (): Promise<void> => {
     flow.setTermsNotAccepted(false);
@@ -90,13 +91,8 @@ export function TermsScreen({ atRoot = false }: { atRoot?: boolean }) {
         retry: flow.stage.retry,
         accountStopped: account.stopped,
       })}
-      notice={
-        <>
-          {atRoot ? <ReceivingAccountNotice /> : null}
-          {notice}
-        </>
-      }
-      onBack={() => flow.back(route.href, receivingRoot)}
+      notice={notice}
+      onBack={back}
     >
       <StepCard
         title="Termos da BlindPay"
@@ -113,6 +109,7 @@ export function TermsScreen({ atRoot = false }: { atRoot?: boolean }) {
             Ler e aceitar os termos
           </Button>
         }
+        onBack={back}
         note="Os termos abrem no site da BlindPay. Depois do aceite, você volta para cá."
       />
     </StepPage>

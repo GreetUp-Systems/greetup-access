@@ -157,7 +157,7 @@ export function saleArrival(before: SalesReading, after: SalesReading): SaleArri
   };
 }
 
-export type SetupStepState = "done" | "current" | "in_progress" | "pending" | "error";
+export type SetupStepState = "done" | "current" | "in_progress" | "pending" | "attention" | "error";
 
 export interface SetupStep {
   key: "account" | "terms" | "data" | "documents" | "verification";

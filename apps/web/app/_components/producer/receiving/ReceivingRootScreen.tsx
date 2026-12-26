@@ -9,101 +9,111 @@ import {
   receivingSteps,
   stepHref,
 } from "../../../_lib/producer/receiving-flow";
+import type { ReceivingResult } from "../../../_lib/producer/receiving-result";
 import { PageHeader } from "../PageHeader";
 import { useProducer } from "../ProducerContext";
-import { DataScreen } from "./DataScreen";
-import { DocumentsScreen } from "./DocumentsScreen";
-import { StepProgress, StepsCard } from "./ReceivingFrame";
+import { ReceivingHeader, StepsCard } from "./ReceivingFrame";
+import { heroActionClassName, ReceivingHero } from "./ReceivingHero";
+import { Meanwhile, MoneyWay } from "./ReceivingNext";
 import { useReceiving } from "./ReceivingProvider";
-import { ReceivingAccountNotice, ReceivingResult, useReceivingResult } from "./ReceivingResult";
-import { RfiScreen } from "./RfiScreen";
-import { TermsScreen } from "./TermsScreen";
+import {
+  ReceivingAccountNotice,
+  ResultHero,
+  useReceivingResult,
+  useResultSteps,
+} from "./ReceivingResult";
 
-/** The current step's card at the phone's root (501:5529, 520:5646, 520:5797, 520:5949). */
+/** What the current step asks (Recebimento · Configuração, 501:5529, 520:5646, 520:5797, 520:5949). */
 const summaries: Record<ReceivingStep, { title: string; description: string; retry?: string }> = {
   terms: {
-    title: "Termos da BlindPay",
-    description: "Aceite os termos da BlindPay para receber o dinheiro das vendas.",
+    title: "Falta aceitar os termos",
+    description: "Aceite os termos da BlindPay, a empresa que processa o Pix das suas vendas.",
   },
   data: {
-    title: "Seus dados",
+    title: "Agora, seus dados",
     description: "Informe seus dados como estão no documento.",
     retry: "Seus dados da última vez voltam preenchidos. Confira e corrija o que precisar.",
   },
   documents: {
-    title: "Documentos",
+    title: "Faltam os documentos",
     description: "Envie seu documento, uma selfie e o comprovante de endereço.",
   },
 };
 
+const tones: Partial<Record<ReceivingResult, "warning" | "danger" | "success">> = {
+  rfi: "warning",
+  rejected: "danger",
+  ready: "success",
+};
+
+/** BlindPay is reading what was sent: there is time for the event. */
+const waits: ReadonlySet<ReceivingResult> = new Set(["in_review", "rfi_answered", "rfi_expired"]);
+
 /**
- * `/producer/receiving` (SPEC-015 §6, R9). While configuring: on the phone the tab's root, with the
- * current step's card, "Continuar" and the Etapas list (Recebimento · Configuração, 501:5529); on
- * the desktop the Etapas list and the current step itself, at its first passo. Otherwise the result
- * of the verification; with a request for information open, the desktop shows its first question.
+ * `/producer/receiving` (SPEC-015 §6, 15H, F2): the summary of the Recebimento, on the phone and on the
+ * desktop. The arch and what comes now, with the Etapas beside it (below, on the phone); under them, the
+ * draft to go on with while BlindPay reads, or how the money arrives once the producer can sell.
  */
 export function ReceivingRootScreen() {
   const { producer, account } = useProducer();
   const flow = useReceiving();
   const result = useReceivingResult();
-
-  if (!flow.stage.configuring) {
-    return (
-      <>
-        <ReceivingResult />
-        {result === "rfi" ? (
-          <div className="hidden md:contents">
-            <RfiScreen atRoot />
-          </div>
-        ) : null}
-      </>
-    );
-  }
-
+  const resultItems = useResultSteps(result);
+  const { configuring, retry } = flow.stage;
   const current = currentStep(flow.progress);
   const summary = summaries[current];
   const href = stepHref(current);
+  const steps = configuring
+    ? receivingSteps(producer, flow.progress, {
+        shown: current,
+        detail: "Agora",
+        retry,
+        accountStopped: account.stopped,
+      })
+    : resultItems;
+  const ready = !configuring && result === "ready";
 
   return (
-    <>
-      <div className="flex flex-col gap-5 md:hidden">
+    <div className="flex flex-col gap-5 md:gap-6">
+      <div
+        aria-hidden
+        data-tone={configuring ? undefined : tones[result]}
+        className="receiving-light"
+      />
+      <div className="md:hidden">
         <PageHeader title="Recebimento" description="Para onde vai o dinheiro das vendas" />
-        <ReceivingAccountNotice />
-        <StepProgress step={current} />
-        <section
-          aria-labelledby="receiving-current-step"
-          className="flex flex-col gap-5 rounded-xl border border-border-subtle bg-bg-surface p-5"
-        >
-          <div className="flex flex-col gap-2">
-            <h2 id="receiving-current-step" className="type-heading-h3 text-text-primary">
-              {summary.title}
-            </h2>
-            <p className="type-body-m text-text-secondary">
-              {flow.stage.retry && summary.retry !== undefined
-                ? summary.retry
-                : summary.description}
-            </p>
+      </div>
+      <ReceivingHeader />
+      <ReceivingAccountNotice />
+      <div className="room">
+        <div className="flex flex-col gap-4 md:gap-6 beside:flex-row beside:items-start">
+          <div className="flex min-w-0 flex-col gap-4 md:gap-6 beside:flex-1">
+            {configuring ? (
+              <ReceivingHero
+                steps={steps}
+                title={summary.title}
+                description={
+                  retry && summary.retry !== undefined ? summary.retry : summary.description
+                }
+                action={
+                  <Button asChild variant="inverse" size="l" className={heroActionClassName}>
+                    <Link href={href} onClick={() => flow.reachForward(href)}>
+                      Continuar
+                    </Link>
+                  </Button>
+                }
+              />
+            ) : (
+              <ResultHero result={result} steps={steps} />
+            )}
+            {!configuring && waits.has(result) ? <Meanwhile /> : null}
+            {ready ? <MoneyWay /> : null}
           </div>
-          <Button asChild variant="inverse" size="l" className="w-full">
-            <Link href={href} onClick={() => flow.reachForward(href)}>
-              Continuar
-            </Link>
-          </Button>
-        </section>
-        <StepsCard
-          items={receivingSteps(producer, flow.progress, {
-            shown: current,
-            detail: "Agora",
-            retry: flow.stage.retry,
-            accountStopped: account.stopped,
-          })}
-        />
+          {ready ? null : (
+            <StepsCard items={steps} className="beside:w-dashboard-aside beside:shrink-0" />
+          )}
+        </div>
       </div>
-      <div className="hidden md:contents">
-        {current === "terms" ? <TermsScreen atRoot /> : null}
-        {current === "data" ? <DataScreen atRoot /> : null}
-        {current === "documents" ? <DocumentsScreen atRoot /> : null}
-      </div>
-    </>
+    </div>
   );
 }

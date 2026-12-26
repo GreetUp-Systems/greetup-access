@@ -33,7 +33,6 @@ import { useReceiving } from "./ReceivingProvider";
 import {
   BlindPayMessage,
   BlindPayMessageSkeleton,
-  ReceivingAccountNotice,
   useReceivingResult,
   useResultSteps,
 } from "./ReceivingResult";
@@ -310,10 +309,9 @@ function SubmissionNotice({ passo }: { passo: number }) {
 /**
  * BlindPay's request for information, one section per screen (SPEC-015 §6, R10), at
  * `/producer/receiving/rfi?passo=N`: each "Continuar" checks the section and is a new history
- * entry; the last one sends the whole answer at once. On the desktop's root the first question
- * shows at the root's address. Without a request to answer, the root shows what there is.
+ * entry; the last one sends the whole answer at once. Without a request to answer, the root shows what there is.
  */
-export function RfiScreen({ atRoot = false }: { atRoot?: boolean }) {
+export function RfiScreen() {
   const flow = useReceiving();
   const rfi = useRfi();
   const router = useRouter();
@@ -327,17 +325,15 @@ export function RfiScreen({ atRoot = false }: { atRoot?: boolean }) {
     result === "rfi" && read.status === "loaded" && read.rfi?.status === "pending"
       ? read.rfi
       : null;
-  const asked = atRoot ? 1 : parsePasso(params.get("passo"));
+  const asked = parsePasso(params.get("passo"));
   const total = pending === null ? 1 : rfiQuestionCount(pending);
   const done = pending === null ? 0 : Math.min(rfiSectionsDone(pending, rfi.draft), rfi.confirmed);
   const route = resolveRfiRoute(total, done, asked);
   let redirect: string | null = null;
-  if (!atRoot) {
-    if (result !== "rfi") {
-      redirect = receivingRoot;
-    } else if (pending !== null && route.kind === "redirect") {
-      redirect = route.href;
-    }
+  if (result !== "rfi") {
+    redirect = receivingRoot;
+  } else if (pending !== null && route.kind === "redirect") {
+    redirect = route.href;
   }
 
   useEffect(() => {
@@ -351,7 +347,7 @@ export function RfiScreen({ atRoot = false }: { atRoot?: boolean }) {
   }
 
   const passo = route.kind === "show" ? route.passo : 1;
-  const href = atRoot ? receivingRoot : rfiHref(asked);
+  const href = rfiHref(asked);
   const back = (): void => flow.back(href, passo > 1 ? rfiHref(passo - 1) : receivingRoot);
 
   let question: Question;
@@ -390,20 +386,10 @@ export function RfiScreen({ atRoot = false }: { atRoot?: boolean }) {
     <StepPage
       step="verification"
       items={steps}
-      notice={
-        <>
-          {atRoot ? <ReceivingAccountNotice /> : null}
-          <SubmissionNotice passo={passo} />
-        </>
-      }
+      notice={<SubmissionNotice passo={passo} />}
       onBack={back}
     >
-      <QuestionCard
-        question={question}
-        idPrefix={idPrefix}
-        onContinue={next}
-        onBack={question.kind === "section" && passo > 1 ? back : undefined}
-      />
+      <QuestionCard question={question} idPrefix={idPrefix} onContinue={next} onBack={back} />
     </StepPage>
   );
 }
