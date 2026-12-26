@@ -390,9 +390,11 @@
   object-fit: cover;
 }
 
-::view-transition-group(registration-card) {
-  animation-duration: var(--duration-cena);
-  animation-timing-function: var(--easing-entrada);
+/* It stays where it is: a longer time would only hold the clicks, which wait for the end of it all. */
+::view-transition-group(registration-card),
+::view-transition-old(registration-card),
+::view-transition-new(registration-card) {
+  animation-duration: var(--duration-troca);
 }
 
 ::view-transition-group(event-question) {

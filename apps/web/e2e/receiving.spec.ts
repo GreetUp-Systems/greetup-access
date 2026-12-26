@@ -510,6 +510,9 @@ test.describe("Seus dados", () => {
 });
 
 test.describe("Documentos", () => {
+  // Many questions on the way here: Seus dados goes through them with the movement, these without it.
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
   test("one screen per item, with the files' errors, up to the review", async ({ page }) => {
     await answerViaCep(page);
     await signIn(page, own("setup"));
@@ -689,6 +692,9 @@ test.describe("Documentos", () => {
 });
 
 test.describe("Enviar para verificação", () => {
+  // Many questions on the way here: Seus dados goes through them with the movement, these without it.
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
   test("an earlier submission still in progress (409)", async ({ page }) => {
     await answerViaCep(page);
     await signIn(page, own("setup-busy"));
