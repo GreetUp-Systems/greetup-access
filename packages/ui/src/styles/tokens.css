@@ -104,6 +104,9 @@
   --size-chart: 300px;
   --size-chart-compact: 256px;
   --size-dashboard-aside: 360px;
+  --size-arch-s: 96px;
+  --size-arch-m: 142px;
+  --size-arch-l: 200px;
   --size-footer-brand: 320px;
   --size-account-content: 880px;
   --size-feature-art: 560px;
@@ -207,6 +210,9 @@
   --color-glass-accent: var(--palette-brand-lilas);
   --color-glass-solid: #24131f;
   --color-chart-bar: var(--palette-plum-550);
+  --color-chart-arch-start: var(--palette-brand-lilas);
+  --color-chart-arch-middle: var(--palette-brand-magenta);
+  --color-chart-arch-end: var(--palette-brand-ameixa);
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -271,6 +277,9 @@
   --spacing-chart: var(--size-chart);
   --spacing-chart-compact: var(--size-chart-compact);
   --spacing-dashboard-aside: var(--size-dashboard-aside);
+  --spacing-arch-s: var(--size-arch-s);
+  --spacing-arch-m: var(--size-arch-m);
+  --spacing-arch-l: var(--size-arch-l);
   --spacing-footer-brand: var(--size-footer-brand);
   --spacing-account-content: var(--size-account-content);
   --spacing-feature-art: var(--size-feature-art);
@@ -358,6 +367,9 @@
   --color-glass-accent: var(--palette-brand-lilas);
   --color-glass-solid: #24131f;
   --color-chart-bar: var(--palette-plum-550);
+  --color-chart-arch-start: var(--palette-brand-lilas);
+  --color-chart-arch-middle: var(--palette-brand-magenta);
+  --color-chart-arch-end: var(--palette-brand-ameixa);
 }
 
 [data-theme="light"] {
@@ -423,6 +435,9 @@
   --color-glass-accent: var(--palette-brand-ameixa);
   --color-glass-solid: #ffffff;
   --color-chart-bar: var(--palette-sand-400);
+  --color-chart-arch-start: var(--palette-magenta-300);
+  --color-chart-arch-middle: var(--palette-magenta-600);
+  --color-chart-arch-end: var(--palette-magenta-800);
 }
 
 @media (prefers-color-scheme: light) {
@@ -489,6 +504,9 @@
     --color-glass-accent: var(--palette-brand-ameixa);
     --color-glass-solid: #ffffff;
     --color-chart-bar: var(--palette-sand-400);
+    --color-chart-arch-start: var(--palette-magenta-300);
+    --color-chart-arch-middle: var(--palette-magenta-600);
+    --color-chart-arch-end: var(--palette-magenta-800);
   }
 }
 

@@ -1,0 +1,124 @@
+/*
+ * The Painel in motion (SPEC-015 15F, Figma "Stat Card"): the arch that fills, the light of the next
+ * event's cover and a sale arriving. The times and curves are the tokens', as in motion.css.
+ */
+
+@keyframes arch-fill {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+
+/* A row of the Painel: what matters most, and a card of size/dashboard-aside beside it, which goes
+   below when the window has no room for both. */
+@utility dashboard-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+
+  & > * {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  @variant md {
+    gap: var(--space-6);
+
+    & > :first-child {
+      flex: 999 1 var(--size-focus-column);
+    }
+
+    & > :last-child {
+      flex: 1 1 var(--size-dashboard-aside);
+    }
+  }
+}
+
+/* The filled part of the brand's arch: it draws itself in, and goes on when more is sold. */
+@utility arch-fill {
+  transition: stroke-dasharray var(--duration-cena) var(--easing-entrada);
+  animation: arch-fill var(--duration-cena) var(--easing-entrada) backwards;
+}
+
+/* The arches open behind an invitation, and give way to its words. */
+@utility open-arches {
+  mask-image: radial-gradient(ellipse 48% 36% at 50% 58%, transparent 72%, var(--color-bg-canvas));
+
+  & path {
+    stroke-dasharray: 1;
+    animation: arch-draw calc(2 * var(--duration-cena)) var(--easing-entrada) backwards;
+  }
+}
+
+/* The cover of the event, out of focus behind the top of its card. */
+@utility cover-light {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 70%;
+  overflow: hidden;
+  opacity: 0.5;
+
+  /* Gone before the smallest words, which keep 4.5 over a white cover (Dark) and a black one. */
+  mask-image: linear-gradient(var(--color-bg-canvas) 30%, transparent 85%);
+  pointer-events: none;
+
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(var(--space-12)) saturate(1.5);
+    transform: scale(1.3);
+  }
+}
+
+/* A device short of memory gets the card without the big blur. */
+[data-glass="solid"] .cover-light {
+  display: none;
+}
+
+@keyframes sale-row {
+  from {
+    background-color: var(--color-bg-success-subtle);
+  }
+}
+
+@keyframes sale-plus {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--space-3)) scale(0.9);
+  }
+
+  14%,
+  74% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-3)));
+  }
+}
+
+/* A sale that has just arrived, in the list and beside the total. */
+@utility sale-row {
+  animation: sale-row 2400ms var(--easing-entrada);
+}
+
+@utility sale-plus {
+  animation: sale-plus 2600ms var(--easing-entrada) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-fill,
+  .open-arches path,
+  .sale-row,
+  .sale-plus {
+    animation: none;
+  }
+
+  .arch-fill {
+    transition: none;
+  }
+}

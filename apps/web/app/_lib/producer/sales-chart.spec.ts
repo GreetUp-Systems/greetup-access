@@ -1,5 +1,6 @@
 import {
-  averageCents,
+  averageLabel,
+  averageOf,
   barDate,
   barDetail,
   barWhen,
@@ -7,6 +8,7 @@ import {
   type ChartBar,
   chartBars,
   chartScale,
+  metricLabel,
   scaleLabel,
 } from "./sales-chart";
 
@@ -49,12 +51,12 @@ describe("chartBars", () => {
 
 describe("chartScale", () => {
   it("uses two to four round lines, none above the highest bar", () => {
-    expect(chartScale(432_000)).toEqual([0, 200_000, 400_000]);
-    expect(chartScale(888_000)).toEqual([0, 500_000]);
-    expect(chartScale(12_000)).toEqual([0, 5_000, 10_000]);
-    expect(chartScale(300)).toEqual([0, 100, 200, 300]);
+    expect(chartScale(432_000, "sales")).toEqual([0, 200_000, 400_000]);
+    expect(chartScale(888_000, "sales")).toEqual([0, 500_000]);
+    expect(chartScale(12_000, "sales")).toEqual([0, 5_000, 10_000]);
+    expect(chartScale(300, "sales")).toEqual([0, 100, 200, 300]);
     for (let reais = 1; reais < 3_000_000; reais = Math.ceil(reais * 1.37)) {
-      const lines = chartScale(reais * 100);
+      const lines = chartScale(reais * 100, "sales");
       expect(lines.length).toBeGreaterThanOrEqual(2);
       expect(lines.length).toBeLessThanOrEqual(4);
       expect(lines.at(-1)).toBeLessThanOrEqual(reais * 100);
@@ -62,12 +64,19 @@ describe("chartScale", () => {
   });
 
   it("writes them short", () => {
-    expect([0, 50_000, 200_000, 150_000, 300_000_000].map(scaleLabel)).toEqual([
-      "R$ 0",
-      "500",
-      "2 mil",
+    expect(
+      [0, 50_000, 200_000, 150_000, 300_000_000].map((line) => scaleLabel(line, "sales")),
+    ).toEqual(["R$ 0", "500", "2 mil", "1,5 mil", "3 mi"]);
+  });
+
+  it("counts tickets one by one, without the currency", () => {
+    expect(chartScale(36, "tickets")).toEqual([0, 10, 20, 30]);
+    expect(chartScale(3, "tickets")).toEqual([0, 1, 2, 3]);
+    expect(chartScale(1, "tickets")).toEqual([0, 1]);
+    expect([0, 20, 1_500].map((line) => scaleLabel(line, "tickets"))).toEqual([
+      "0",
+      "20",
       "1,5 mil",
-      "3 mi",
     ]);
   });
 });
@@ -76,9 +85,9 @@ describe("the reading of a bar", () => {
   const bars = chartBars(daily([2, 4, 1, 3, 0]), "7d");
 
   it("picks the best one, the latest on a tie, and none without sales", () => {
-    expect(bestBar(bars)).toBe(1);
-    expect(bestBar(chartBars(daily([3, 1, 3]), "7d"))).toBe(2);
-    expect(bestBar(chartBars(daily([0, 0]), "7d"))).toBeNull();
+    expect(bestBar(bars, "sales")).toBe(1);
+    expect(bestBar(chartBars(daily([3, 1, 3]), "7d"), "sales")).toBe(2);
+    expect(bestBar(chartBars(daily([0, 0]), "7d"), "sales")).toBeNull();
   });
 
   it("says when it was, and that the last one is still open", () => {
@@ -90,8 +99,8 @@ describe("the reading of a bar", () => {
   });
 
   it("compares it with the average, days without sales included", () => {
-    expect(averageCents(bars)).toBe(24_000);
-    expect(bars.map((_, index) => barDetail(bars, index, "day"))).toEqual([
+    expect(averageOf(bars, "sales")).toBe(24_000);
+    expect(bars.map((_, index) => barDetail(bars, index, "sales", "day"))).toEqual([
       "2 ingressos · na média",
       "4 ingressos · melhor dia",
       "1 ingresso · 50% abaixo da média",
@@ -99,7 +108,31 @@ describe("the reading of a bar", () => {
       "0 ingressos · 100% abaixo da média",
     ]);
     const empty = chartBars(daily([0, 0]), "7d");
-    expect(barDetail(empty, 0, "day")).toBe("0 ingressos");
+    expect(barDetail(empty, 0, "sales", "day")).toBe("0 ingressos");
+  });
+
+  it("reads the tickets with what they brought", () => {
+    expect(metricLabel(1, "tickets")).toBe("1 ingresso");
+    expect(metricLabel(0.4, "tickets")).toBe("0,4 ingresso");
+    expect(metricLabel(36, "tickets")).toBe("36 ingressos");
+    expect(metricLabel(432_000, "sales")).toBe("R$ 4.320");
+    expect(barDetail(bars, 1, "tickets", "day")).toBe("R$ 480 · melhor dia");
+    expect(barDetail(bars, 2, "tickets", "week")).toBe("R$ 120 · 50% abaixo da média");
+    expect(averageLabel(bars, "tickets", "day")).toBe("Média de 2 ingressos por dia");
+    expect(averageLabel(bars, "sales", "week")).toBe("Média de R$ 240 por semana");
+  });
+
+  it("picks the best day of the number that is drawn", () => {
+    // Many cheap tickets one day, a few dear ones on another.
+    const mixed = chartBars(
+      [
+        { date: "2026-10-05", tickets: 10, salesCents: 20_000 },
+        { date: "2026-10-06", tickets: 2, salesCents: 50_000 },
+      ],
+      "7d",
+    );
+    expect(bestBar(mixed, "tickets")).toBe(0);
+    expect(bestBar(mixed, "sales")).toBe(1);
   });
 });
 

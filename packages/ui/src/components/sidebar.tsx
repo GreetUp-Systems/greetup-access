@@ -113,7 +113,7 @@ function Sidebar({ className, children, ...props }: ComponentProps<"aside">) {
       <aside
         data-slot="sidebar-container"
         className={cn(
-          "fixed inset-y-3 left-3 z-10 flex w-sidebar flex-col gap-6 rounded-xl border border-border-subtle bg-bg-surface px-4 pt-5 pb-4 text-text-primary transition-all duration-200 ease-linear group-data-[collapsible=icon]:w-sidebar-collapsed group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-3",
+          "glass fixed inset-y-3 left-3 z-10 flex w-sidebar flex-col gap-6 rounded-xl px-4 pt-5 pb-4 text-text-primary transition-all duration-200 ease-linear group-data-[collapsible=icon]:w-sidebar-collapsed group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-3",
           className,
         )}
         {...props}
@@ -134,7 +134,7 @@ function SidebarTrigger({ className, onClick, ...props }: ComponentProps<"button
       aria-label={open ? "Recolher barra lateral" : "Abrir barra lateral"}
       aria-expanded={open}
       className={cn(
-        "absolute top-5 -right-3 mt-2 flex size-icon-lg items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-icon-secondary shadow-elevation-1 outline-none hover:text-icon-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-border-accent [&_svg]:size-icon-sm",
+        "absolute top-5 -right-3 z-10 mt-2 flex size-icon-lg items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-icon-secondary shadow-elevation-1 outline-none hover:text-icon-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-border-accent [&_svg]:size-icon-sm",
         className,
       )}
       onClick={(event) => {
@@ -199,7 +199,7 @@ function SidebarMenu({ className, ...props }: ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       className={cn(
-        "flex w-full flex-col gap-1 group-data-[collapsible=icon]:items-center",
+        "relative flex w-full flex-col gap-1 group-data-[collapsible=icon]:items-center",
         className,
       )}
       {...props}
@@ -208,7 +208,9 @@ function SidebarMenu({ className, ...props }: ComponentProps<"ul">) {
 }
 
 function SidebarMenuItem({ className, ...props }: ComponentProps<"li">) {
-  return <li data-slot="sidebar-menu-item" className={cn("w-full", className)} {...props} />;
+  return (
+    <li data-slot="sidebar-menu-item" className={cn("relative w-full", className)} {...props} />
+  );
 }
 
 type SidebarMenuButtonProps = ComponentProps<"button"> & {
@@ -221,8 +223,8 @@ type SidebarMenuButtonProps = ComponentProps<"button"> & {
 
 /**
  * Figma: Item de navegação. Icon, label and an optional count (SidebarMenuBadge); collapsed, the
- * icon alone with a tooltip, the label kept for screen readers. Hover gets bg/subtle; the selected
- * one is a subtle card with a border, Elevation/1 and the icon in icon/accent.
+ * icon alone with a tooltip, the label kept for screen readers. Hover gets bg/subtle; the glass lens
+ * slides to the selected one (glass.css), whose icon takes icon/accent.
  */
 function SidebarMenuButton({
   asChild = false,
@@ -240,7 +242,7 @@ function SidebarMenuButton({
       aria-current={isActive ? "page" : undefined}
       className={cn(
         "group/menu-button flex h-control-md w-full items-center gap-3 rounded-md px-3 text-left type-body-m-strong text-text-secondary outline-none hover:bg-bg-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-border-accent [&>span:first-of-type]:flex-1 [&>span:first-of-type]:truncate [&>svg]:size-icon-md [&>svg]:shrink-0 [&>svg]:text-icon-secondary hover:[&>svg]:text-icon-primary",
-        "data-[active=true]:border data-[active=true]:border-border-subtle data-[active=true]:bg-bg-subtle data-[active=true]:text-text-primary data-[active=true]:shadow-elevation-1 data-[active=true]:[&>svg]:text-icon-accent",
+        "data-[active=true]:bg-transparent data-[active=true]:text-text-primary data-[active=true]:[&>svg]:text-icon-accent",
         "group-data-[collapsible=icon]:size-control-md group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>span:first-of-type]:sr-only group-data-[collapsible=icon]:[&>span:not(:first-of-type)]:hidden",
         className,
       )}

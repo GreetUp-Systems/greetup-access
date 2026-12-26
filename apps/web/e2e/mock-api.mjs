@@ -853,6 +853,20 @@ function producerEvent(fields) {
   };
 }
 
+/** The scenario's events, with what a test has sold in its own session. */
+function withLiveSales(events, session) {
+  const sold = liveSalesOf(session).sold.length;
+  return events.map((event) =>
+    event.id === "festival-de-inverno" && sold > 0
+      ? {
+          ...event,
+          soldTickets: event.soldTickets + 2 * sold,
+          salesCents: event.salesCents + 24_000 * sold,
+        }
+      : event,
+  );
+}
+
 // À venda 2, Rascunhos 1 and Encerrados 4, as the tabs of Desktop · Eventos (307:2983).
 function producerEvents() {
   return [
@@ -861,10 +875,11 @@ function producerEvents() {
       name: "Festival de Inverno",
       venueName: "Casa Fluida",
       city: cities.saoPaulo,
+      coverUrl: coverUrl("inverno"),
       startsAt: ahead("2026-10-13T00:00:00.000Z"),
       capacity: 300,
       soldTickets: 120,
-      salesCents: 2_640_000,
+      salesCents: 1_774_800,
     }),
     producerEvent({
       id: "feira-criativa",
@@ -872,6 +887,7 @@ function producerEvents() {
       category: "food",
       venueName: "Parque da Cidade",
       city: cities.curitiba,
+      coverUrl: coverUrl("feira"),
       startsAt: ahead("2026-11-14T13:00:00.000Z"),
       capacity: 150,
       soldTickets: 62,
@@ -883,6 +899,7 @@ function producerEvents() {
       category: "shows",
       status: "draft",
       publishedAt: null,
+      coverUrl: coverUrl("jazz"),
       venueName: "Blue Note",
       city: cities.rio,
       startsAt: ahead("2026-11-05T23:00:00.000Z"),
@@ -990,7 +1007,7 @@ const recentSales = () => [
     eventName: "Festival de Inverno",
     ticketTypeName: "Pista",
     quantity: 2,
-    subtotalCents: 26_400,
+    subtotalCents: 24_000,
     confirmedAt: minutesAgo(5),
   },
   {
@@ -1007,7 +1024,27 @@ const recentSales = () => [
     subtotalCents: 19_800,
     confirmedAt: minutesAgo(60),
   },
+  {
+    eventName: "Festival de Inverno",
+    ticketTypeName: "Pista",
+    quantity: 1,
+    subtotalCents: 12_000,
+    confirmedAt: minutesAgo(120),
+  },
 ];
+
+// What a test moves in the sales of its own session, "<scenario>~<test>", through /__test/sales:
+// each `sell` is 2 × Pista of the Festival de Inverno, now; `fail` breaks the readings until `work`.
+const liveSales = new Map();
+function liveSalesOf(session) {
+  let live = liveSales.get(session);
+  if (live === undefined) {
+    // A test's own session keeps the times of its first reading: the same sales, line by line.
+    live = { sold: [], failing: false, reads: 0, before: null };
+    liveSales.set(session, live);
+  }
+  return live;
+}
 // BlindPay's request for information of the Figma screens (Pendência · Pergunta 1 to 3 de 3):
 // a list and a file, a text, and a text with a format.
 const rfiSections = [
@@ -1284,6 +1321,26 @@ const producerScenarios = {
     sales: true,
   },
   "first-event": { me: () => [200, readyProducer], events: () => [200, []] },
+  // Before the first sale (SPEC-015 L7): only a draft; on sale; only events that are over.
+  "drafts-only": { me: () => [200, readyProducer], events: () => [200, drafts()] },
+  unsold: {
+    me: () => [200, readyProducer],
+    events: () => [
+      200,
+      producerEvents()
+        .filter((event) => ["festival-de-inverno", "noite-de-jazz"].includes(event.id))
+        .map((event) => ({ ...event, soldTickets: 0, salesCents: 0 })),
+    ],
+  },
+  "ended-unsold": {
+    me: () => [200, readyProducer],
+    events: () => [
+      200,
+      producerEvents()
+        .filter((event) => event.id === "sunset-session")
+        .map((event) => ({ ...event, soldTickets: 0, salesCents: 0 })),
+    ],
+  },
   "approved-rfi": {
     me: () =>
       producerWith({
@@ -2321,6 +2378,24 @@ createServer(async (request, response) => {
     return;
   }
 
+  const liveControl = /^\/__test\/sales\/([^/?]+)(?:\/(sell|fail|work))?$/.exec(url);
+  if (liveControl !== null) {
+    const live = liveSalesOf(decodeURIComponent(liveControl[1]));
+    if (liveControl[2] === "sell") {
+      live.sold.unshift({
+        eventName: "Festival de Inverno",
+        ticketTypeName: "Pista",
+        quantity: 2,
+        subtotalCents: 24_000,
+        confirmedAt: new Date().toISOString(),
+      });
+    } else if (liveControl[2] !== undefined) {
+      live.failing = liveControl[2] === "fail";
+    }
+    send(response, 200, { reads: live.reads });
+    return;
+  }
+
   const [path, query = ""] = url.split("?");
   if (path === "/api/producers/me/sales" || path === "/api/producers/me/sales/recent") {
     const scenario = producerScenario(request.headers.authorization);
@@ -2329,16 +2404,31 @@ createServer(async (request, response) => {
       return;
     }
     const params = new URLSearchParams(query);
+    const live = liveSalesOf(scenario.session);
+    if (live.failing) {
+      send(response, 503, { code: "unavailable", message: "" });
+      return;
+    }
     if (path === "/api/producers/me/sales/recent") {
       const limit = Number(params.get("limit") ?? 5);
-      send(response, 200, scenario.sales === true ? recentSales().slice(0, limit) : []);
+      live.reads += 1;
+      const own = scenario.session.includes("~");
+      const before = scenario.sales !== true ? [] : (own && live.before) || recentSales();
+      live.before = before;
+      send(response, 200, [...live.sold, ...before].slice(0, limit));
     } else {
       const period = params.get("period") ?? "";
       if (!["7d", "30d", "90d"].includes(period)) {
         send(response, 400, { code: "invalid_sales_query", message: "" });
         return;
       }
-      send(response, 200, salesSummary(period, scenario.sales === true ? {} : null));
+      const summary = salesSummary(period, scenario.sales === true ? {} : null);
+      const arrived = { tickets: 2 * live.sold.length, salesCents: 24_000 * live.sold.length };
+      for (const totals of [summary, summary.daily.at(-1)]) {
+        totals.tickets += arrived.tickets;
+        totals.salesCents += arrived.salesCents;
+      }
+      send(response, 200, summary);
     }
     return;
   }
@@ -2379,7 +2469,9 @@ createServer(async (request, response) => {
       status,
       url === "/api/producers/me" && status === 200 && sent !== undefined
         ? { ...body, compliance: { status: sent, hasOpenRfi: false } }
-        : body,
+        : url === "/api/events" && status === 200
+          ? withLiveSales(body, scenario.session)
+          : body,
     );
     return;
   }

@@ -634,6 +634,24 @@
           "type": "COLOR",
           "web": "var(--color-chart-bar)",
           "values": { "Dark": { "alias": "plum/550" }, "Light": { "alias": "sand/400" } }
+        },
+        {
+          "name": "chart/arch-start",
+          "type": "COLOR",
+          "web": "var(--color-chart-arch-start)",
+          "values": { "Dark": { "alias": "brand/lilas" }, "Light": { "alias": "magenta/300" } }
+        },
+        {
+          "name": "chart/arch-middle",
+          "type": "COLOR",
+          "web": "var(--color-chart-arch-middle)",
+          "values": { "Dark": { "alias": "brand/magenta" }, "Light": { "alias": "magenta/600" } }
+        },
+        {
+          "name": "chart/arch-end",
+          "type": "COLOR",
+          "web": "var(--color-chart-arch-end)",
+          "values": { "Dark": { "alias": "brand/ameixa" }, "Light": { "alias": "magenta/800" } }
         }
       ]
     },
@@ -979,6 +997,24 @@
           "type": "FLOAT",
           "web": "var(--size-dashboard-aside)",
           "values": { "Value": 360 }
+        },
+        {
+          "name": "size/arch-s",
+          "type": "FLOAT",
+          "web": "var(--size-arch-s)",
+          "values": { "Value": 96 }
+        },
+        {
+          "name": "size/arch-m",
+          "type": "FLOAT",
+          "web": "var(--size-arch-m)",
+          "values": { "Value": 142 }
+        },
+        {
+          "name": "size/arch-l",
+          "type": "FLOAT",
+          "web": "var(--size-arch-l)",
+          "values": { "Value": 200 }
         },
         {
           "name": "size/footer-brand",

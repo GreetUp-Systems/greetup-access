@@ -3,8 +3,7 @@
 import { Button } from "@access/ui/components/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@access/ui/components/input-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@access/ui/components/tabs";
-import { cn } from "@access/ui/lib/utils";
-import { Calendar, ChevronRight, Plus, Search } from "lucide-react";
+import { Calendar, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -47,37 +46,12 @@ export function CreateEventButton({ size }: { size: "s" | "m" }) {
   );
 }
 
-function SeeAllLink() {
-  return (
-    <Button asChild variant="ghost" size="s" className="shrink-0">
-      <Link href="/producer/events">
-        Ver todos
-        <ChevronRight aria-hidden />
-      </Link>
-    </Button>
-  );
-}
-
-interface EventsCardProps {
-  events: readonly ProducerEvent[];
-  /** On the Painel: "Ver todos" leads to Eventos, and the phone gets the "Seus eventos" title. */
-  summary?: boolean;
-  /** The tab it opens on; the Painel's setup opens on the drafts (SPEC-015 §6). */
-  defaultTab?: EventTab;
-  className?: string;
-}
-
 /**
- * Figma: the events card of Eventos (307:2983, 307:3341) and of the Painel (284:1571, 291:2431):
- * À venda, Rascunhos and Encerrados, with the search by name on the desktop (SPEC-015 §6).
+ * Figma: the events card of Eventos (307:2983, 307:3341): À venda, Rascunhos and Encerrados, with the
+ * search by name on the desktop (SPEC-015 §6).
  */
-export function EventsCard({
-  events,
-  summary = false,
-  defaultTab = "on_sale",
-  className,
-}: EventsCardProps) {
-  const [tab, setTab] = useState<EventTab>(defaultTab);
+export function EventsCard({ events }: { events: readonly ProducerEvent[] }) {
+  const [tab, setTab] = useState<EventTab>("on_sale");
   const [query, setQuery] = useState("");
   const groups = useMemo(() => groupEvents(events, new Date()), [events]);
 
@@ -85,17 +59,8 @@ export function EventsCard({
     <Tabs
       value={tab}
       onValueChange={(value) => setTab(value as EventTab)}
-      className={cn(
-        "gap-4 rounded-xl border border-border-subtle bg-bg-surface p-5 md:p-6",
-        className,
-      )}
+      className="gap-4 rounded-xl border border-border-subtle bg-bg-surface p-5 md:p-6"
     >
-      {summary ? (
-        <div className="flex items-center justify-between gap-2 md:hidden">
-          <h2 className="type-heading-h4 text-text-primary">Seus eventos</h2>
-          <SeeAllLink />
-        </div>
-      ) : null}
       <div className="flex items-end gap-6">
         <TabsList className="w-full gap-5 border-b border-border-subtle **:data-[slot=tabs-count]:hidden md:w-auto md:flex-1 md:gap-6 md:border-b-0 md:**:data-[slot=tabs-count]:flex">
           {eventTabs.map(({ tab: value, label }) => (
@@ -116,11 +81,6 @@ export function EventsCard({
             onChange={(event) => setQuery(event.target.value)}
           />
         </InputGroup>
-        {summary ? (
-          <div className="hidden md:block">
-            <SeeAllLink />
-          </div>
-        ) : null}
       </div>
       {eventTabs.map(({ tab: value, label }) => {
         const inTab = groups[value];
