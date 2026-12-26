@@ -2,7 +2,7 @@
 
 > **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33), 16B e 16C em 24/12/2026 (PRs #55 e #57)
 >
-> **Versão:** 1.4 (a Conta vira uma lista curta, S34); 1.3 (16C: o desenho aprovado do Início e do Explorar, S26 a S33); 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
+> **Versão:** 1.5 (endereço que não existe, S35); 1.4 (a Conta vira uma lista curta, S34); 1.3 (16C: o desenho aprovado do Início e do Explorar, S26 a S33); 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
 >
 > **Atualizada em:** 26/12/2026
 >
@@ -97,6 +97,7 @@ SPEC-018 e da SPEC-014 9E.
 | S32 | **Faixa para produtores** antes da 16D: "Começar a vender" leva a `/producer/start`; "Como funciona" entra com a página (S5).                                                                                                                                                                                                                                                                                       |
 | S33 | **Busca:** a pílula diz "Buscar evento, lugar ou cidade" (não há artistas no evento) e abre um painel de vidro, com eventos e cidades enquanto a pessoa digita. Está no cabeçalho do desktop em todo o site e no topo do Início e do Explorar no celular.                                                                                                                                                           |
 | S34 | A Conta é uma lista curta, igual no celular e no desktop (`size/account-list`): quem entrou, com "Você entra com um código enviado para este e-mail."; Meus ingressos, com quantos há pela frente; Vender ingressos ou Painel do produtor; e Sair. Aprovada no protótipo de 26/12/2026; substitui as seções da 16A.                                                                                                 |
+| S35 | **Endereço que não existe:** a página de erro é do site, em português, com o cabeçalho, os arcos da marca, "Esta página não existe", "O endereço pode ter mudado ou estar errado." e "Explorar eventos". Vale para qualquer endereço sem página, também um evento que não está mais no ar, e responde `404`. Antes, era a página padrão do Next, preta e em inglês.                                                 |
 
 ## 4. Entregas
 

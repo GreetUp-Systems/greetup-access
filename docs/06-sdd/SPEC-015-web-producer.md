@@ -1,8 +1,10 @@
 # SPEC-015 — App web · Sistema do produtor
 
-> **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026; a v2.2 (15F), em 24/12/2026
+> **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026; a v2.2 (15F), em 24/12/2026; a v3.0 (15G),
+> em 26/12/2026
 >
-> **Versão:** 2.3 (Criar perfil mostra a conta em uso e recusa e-mail no nome, N9); 2.2 (15F: o Painel ao vivo, L1 a L9); 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
+> **Versão:** 3.0 (15G: criar evento em seis perguntas, com o evento se formando na tela, a página do evento
+> que se edita tocando nela e a publicação, C1 a C13); 2.3 (Criar perfil mostra a conta em uso e recusa e-mail no nome, N9); 2.2 (15F: o Painel ao vivo, L1 a L9); 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
 > 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
 > página do evento com o resumo por seção e a publicação, E4–E7; a capa no cartaz do celular); 1.8
 > (formulários do Recebimento em passos curtos, sem rolar, e o CEP preenchendo o
@@ -12,7 +14,7 @@
 > capa no cartaz da página do evento, vinda da SPEC-016 S21; 1.4: estados do sistema, Eventos e
 > Perfil aprovados no Figma)
 >
-> **Atualizada em:** 24/12/2026
+> **Atualizada em:** 26/12/2026
 >
 > **Depende de:** SPEC-003 (onboarding do produtor), SPEC-004 (eventos), SPEC-005 (compras),
 > SPEC-014 (base do web, identificação, assinatura no navegador), SPEC-016 16A (moldura do site, antes
@@ -120,6 +122,27 @@ número) e o menu de período; a tabela de eventos fica só em Eventos.
 | L8  | **Sem mudança na API.** "N ingressos vendidos hoje" é o último dia de `daily`; a capa de uma venda recente é a do evento de mesmo nome, e sem ele, a arte da marca.                                                                                   |
 | L9  | **A barra lateral é de vidro**, como a Barra de abas, e o destaque escorrega até o item escolhido (SPEC-018 B1 e B6).                                                                                                                                 |
 
+### Decisões da 15G (26/12/2026)
+
+Criar e cuidar de um evento no desenho aprovado no protótipo de 26/12/2026. Substitui, nas telas do
+evento e na lista de Eventos, a E4 e a E5; a E6 e a E7 continuam valendo.
+
+| #   | Decisão                                                                                                                                                                                                                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | **Seis perguntas, uma contagem só:** nome, quando, onde, capa, ingressos e sobre. Local e lotação viram uma pergunta; "Etapa 2 de 3" com "3 de 4" dentro acaba. O rascunho nasce na terceira.                                                         |
+| C2  | **O evento se forma na tela:** um cartaz começa em ossos e ganha nome, categoria, data, lugar, capa e preço conforme a pessoa responde. No desktop, ao lado da pergunta; no celular, numa fita acima dela.                                            |
+| C3  | **Data no calendário,** com os horários de meia em meia hora numa faixa para tocar; a hora também se digita. Uma lente mostra se o toque preenche o início ou o término, que é opcional. Término antes da hora do início cai no dia seguinte sozinho. |
+| C4  | **A capa é enviada no próprio cartaz,** que cresce até virar o campo de envio. A imagem sobe com o progresso; depois de enviada, a tela mostra onde ela aparece (no site, na página do evento e no ingresso).                                         |
+| C5  | **Tipo de ingresso é um ingresso com canhoto.** Uma barra mostra quanto da lotação os tipos já ocupam. Na janela, o ingresso é visto enquanto se escreve, e "Usar os N que cabem" preenche a quantidade.                                              |
+| C6  | **O botão diz o que vai acontecer:** "Criar rascunho" na terceira pergunta, "Deixar para depois" numa pergunta opcional ainda vazia, "Concluir" na última. "Terminar depois" leva a Rascunhos.                                                        |
+| C7  | **A página do evento é o evento,** não uma lista de seções: a capa, o nome, quando, onde, a lotação, os ingressos e os textos. Cada parte se edita tocando nela, com o lápis à vista.                                                                 |
+| C8  | **A edição abre por cima,** em janela no desktop e em folha no celular, no mesmo endereço de antes (`?editar=`). A parte que mudou se acende por um instante.                                                                                         |
+| C9  | **O arco conta o que está pronto,** de seis itens, e a lista mostra só o que falta, com a ação que resolve. No celular, uma barra traz o arco e o próximo passo.                                                                                      |
+| C10 | **Publicar pede confirmação também no desktop,** porque não dá para desfazer.                                                                                                                                                                         |
+| C11 | **Publicar é uma cena:** o arco corre enquanto a API responde, fecha-se em volta do cartaz, a luz da capa toma a tela e aparece "Seu evento está no ar", com o link.                                                                                  |
+| C12 | **Eventos em linhas com cartaz,** no lugar da tabela, como no Painel. As ações (Editar, Ver página, Copiar link) continuam no "⋯".                                                                                                                    |
+| C13 | **Sem mudança na API.** O `POST /api/events` já aceita local, cidade e endereço.                                                                                                                                                                      |
+
 ### Decisões da 15D (01/11/2026)
 
 | #   | Decisão                                                                                                                                                                                                                                                                                                                                                |
@@ -138,6 +161,7 @@ número) e o menu de período; a tabela de eventos fica só em Eventos.
 | 15C   | Criar perfil (focado) e Recebimento: conta de recebimento, termos, dados, documentos e resultados da verificação                                                                                  |
 | 15D   | Evento: criar em passos (rascunho e detalhes), página do evento com edição por seção, tipos de ingresso, publicar e publicado; a capa no cartaz da página do evento (SPEC-016 S21)                |
 | 15E   | Cadastro de brasileiro: ocupação, renda, movimentação, origem do dinheiro e do patrimônio, número do documento e comprovante de endereço, na API e nas telas (R11 a R15)                          |
+| 15G   | Criar evento em seis perguntas com a prévia, a página do evento que se edita tocando nela, a cena da publicação e a lista com cartazes (C1 a C13)                                                 |
 | 15F   | Painel ao vivo: um gráfico para dois números, o próximo evento com o arco, as vendas chegando, a configuração com o arco e os estados antes da primeira venda (L1 a L9)                           |
 
 Cada parte é um PR próprio, com a conferência visual 360/1440 registrada; a 15D vai em dois, o evento
@@ -240,43 +264,54 @@ real (§11). O resto da SPEC-016 vem depois da validação.
 | Aprovada · Conta a caminho                              | `/producer/receiving`                   | `501:5385`  | `498:4248`  |
 | Recebimento · Pronto                                    | `/producer/receiving`                   | `302:5084`  | `301:4372`  |
 | Recebimento · Conta com erro                            | `/producer/receiving`                   | `302:5193`  | `301:4545`  |
-| Evento · Novo · 1 Nome e categoria                      | `/producer/events/new`                  | `586:10877` | `586:11098` |
-| Evento · Novo · 2 Data e horário                        | `/producer/events/new?passo=2`          | `587:11157` | `587:11387` |
-| Novo · 2 Data e horário · Início no passado             | `/producer/events/new?passo=2`          | `595:14202` | `595:14275` |
-| Evento · Novo · 3 Capacidade                            | `/producer/events/new?passo=3`          | `587:11300` | `587:11593` |
-| Evento · Detalhes · 1 Local                             | `/producer/events/[id]/details`         | `588:11433` | `588:11718` |
-| Detalhes · 1 Local · Buscando a cidade                  | `/producer/events/[id]/details`         | `588:11602` | `588:11959` |
-| Evento · Detalhes · 2 Capa                              | `/producer/events/[id]/details?passo=2` | `590:11793` | `590:12190` |
-| Detalhes · 2 Capa · Erro no arquivo                     | `/producer/events/[id]/details?passo=2` | `590:11903` | `590:12385` |
-| Evento · Detalhes · 3 Tipos de ingresso                 | `/producer/events/[id]/details?passo=3` | `590:11998` | `590:12568` |
-| Evento · Detalhes · 4 Descrição e reembolso             | `/producer/events/[id]/details?passo=4` | `590:12104` | `590:12782` |
-| Evento · Tipo de ingresso                               | sobreposição                            | `594:12889` | `594:13318` |
-| Tipo de ingresso · Preço abaixo do mínimo               | sobreposição                            | `594:13040` | `594:13557` |
-| Tipo de ingresso · Quantidade acima da capacidade       | sobreposição                            | `594:13181` | `594:13796` |
-| Evento · Rascunho (resumo e publicação)                 | `/producer/events/[id]`                 | `591:12345` | `591:12579` |
-| Evento · Editar uma seção (Data e horário)              | `/producer/events/[id]?editar=data`     | `593:12739` | `593:12840` |
-| Evento · Publicar (confirmação)                         | sobreposição                            | `595:13523` | —           |
-| Evento · Publicar bloqueado                             | `/producer/events/[id]`                 | `595:13689` | `595:13914` |
-| Evento · Publicado                                      | `/producer/events/[id]`                 | `592:12539` | `592:12678` |
+| Evento · Novo · 1 Nome                                  | `/producer/events/new`                  | `681:15339` | `681:13662` |
+| Novo · 1 Nome · Erros                                   | `/producer/events/new`                  | `681:15505` | `681:13937` |
+| Evento · Novo · 2 Quando                                | `/producer/events/new?passo=2`          | `681:15677` | `681:14192` |
+| Novo · 2 Quando · Início no passado                     | `/producer/events/new?passo=2`          | `681:15955` | `681:14593` |
+| Evento · Novo · 3 Onde                                  | `/producer/events/new?passo=3`          | `681:16164` | `681:14921` |
+| Novo · 3 Onde · Buscando a cidade                       | `/producer/events/new?passo=3`          | `681:16284` | `681:15126` |
+| Evento · Novo · 4 Capa                                  | `/producer/events/[id]/details`         | `682:17335` | `682:15780` |
+| Novo · 4 Capa · Enviando                                | `/producer/events/[id]/details`         | `682:17415` | `682:15940` |
+| Novo · 4 Capa · Enviada                                 | `/producer/events/[id]/details`         | `682:17488` | `682:16081` |
+| Novo · 4 Capa · Erro no arquivo                         | `/producer/events/[id]/details`         | `682:17593` | `682:16254` |
+| Evento · Novo · 5 Ingressos · Vazio                     | `/producer/events/[id]/details?passo=2` | `682:17673` | `682:16402` |
+| Evento · Novo · 5 Ingressos                             | `/producer/events/[id]/details?passo=2` | `682:17734` | `682:16547` |
+| Evento · Tipo de ingresso                               | sobreposição                            | `682:17827` | `682:16722` |
+| Tipo de ingresso · Erros                                | sobreposição                            | `682:17959` | `682:16954` |
+| Evento · Novo · 6 Sobre                                 | `/producer/events/[id]/details?passo=3` | `682:18101` | `682:17184` |
+| Evento · Rascunho incompleto                            | `/producer/events/[id]`                 | `683:18916` | `683:17371` |
+| Evento · Rascunho                                       | `/producer/events/[id]`                 | `683:19071` | `683:17623` |
+| Evento · Verificação em análise                         | `/producer/events/[id]`                 | `683:19210` | `683:17811` |
+| Evento · Editar uma parte (Data e horário)              | `/producer/events/[id]?editar=data`     | `683:19349` | `683:18008` |
+| Evento · Publicar (confirmação)                         | sobreposição                            | `683:19669` | `683:18397` |
+| Evento · Publicando                                     | sobreposição                            | `683:19828` | `683:18611` |
+| Evento · No ar                                          | sobreposição                            | `683:19867` | `683:18637` |
+| Evento · Publicado                                      | `/producer/events/[id]`                 | `683:19939` | `683:18704` |
 | Página do evento com a capa (Compra e Site público)     | `/e/[slug]`                             | `600:3351`  | `387:4114`  |
 
 ### 5.3 Componentes
 
-| Figma (página)                                               | Código (shadcn/ui, adaptado)                                  |
-| ------------------------------------------------------------ | ------------------------------------------------------------- |
-| Barra lateral (Barra lateral)                                | `Sidebar`, `SidebarHeader`, `SidebarContent`, `SidebarFooter` |
-| Item de navegação                                            | `SidebarMenuButton` (+ `SidebarMenuBadge`, tooltip recolhido) |
-| Conta na barra lateral, Menu da conta (Painel), Item de menu | `NavUser`: `DropdownMenu`, `DropdownMenuItem`                 |
-| Alça                                                         | `SidebarTrigger`                                              |
-| Avatar, Tendência (Avatar e indicadores)                     | `Avatar`, `Badge`                                             |
-| Aba de seção, Progresso                                      | `Tabs` (linha), `Progress`                                    |
-| Arco de progresso, Arcos da primeira venda (Stat Card)       | `ArchProgress`, `OpenArches`                                  |
-| Número do gráfico, Período (Stat Card)                       | `MetricChoice` (Toggle Group), `ChoiceRow` S                  |
-| Próximo evento, Etapa da configuração (Stat Card)            | `NextEventCard`, `DraftCard`, `SetupCard`                     |
-| Etapa (Etapas)                                               | composição com `Button`                                       |
-| Área de texto (Campo de texto)                               | `Textarea`                                                    |
-| Envio de arquivo e Envio de capa (Envio de arquivo)          | `<input type="file">` com `Button`; a capa com prévia         |
-| Cabeçalho da folha, Barra de ações (Folha)                   | `Drawer` (vaul) e barra fixa de vidro                         |
+| Figma (página)                                                | Código (shadcn/ui, adaptado)                                  |
+| ------------------------------------------------------------- | ------------------------------------------------------------- |
+| Barra lateral (Barra lateral)                                 | `Sidebar`, `SidebarHeader`, `SidebarContent`, `SidebarFooter` |
+| Item de navegação                                             | `SidebarMenuButton` (+ `SidebarMenuBadge`, tooltip recolhido) |
+| Conta na barra lateral, Menu da conta (Painel), Item de menu  | `NavUser`: `DropdownMenu`, `DropdownMenuItem`                 |
+| Alça                                                          | `SidebarTrigger`                                              |
+| Avatar, Tendência (Avatar e indicadores)                      | `Avatar`, `Badge`                                             |
+| Aba de seção, Progresso                                       | `Tabs` (linha), `Progress`                                    |
+| Arco de progresso, Arcos da primeira venda (Stat Card)        | `ArchProgress`, `OpenArches`                                  |
+| Número do gráfico, Período (Stat Card)                        | `MetricChoice` (Toggle Group), `ChoiceRow` S                  |
+| Próximo evento, Etapa da configuração (Stat Card)             | `NextEventCard`, `DraftCard`, `SetupCard`                     |
+| Etapa (Etapas)                                                | composição com `Button`                                       |
+| Área de texto (Campo de texto)                                | `Textarea`                                                    |
+| Envio de arquivo e Envio de capa (Envio de arquivo)           | `<input type="file">` com `Button`; a capa com prévia         |
+| Cabeçalho da folha, Barra de ações (Folha)                    | `Drawer` (vaul) e barra fixa de vidro                         |
+| Progresso da criação, Prévia do evento (Criar evento)         | `StepSegments`, `EventPreview`                                |
+| Nome do evento, Opção de categoria, Lotação (Criar evento)    | `TitleField`, `CategoryOption`, `NumberStepper`               |
+| Começa e termina, Calendário, Faixa de horários               | `SchedulePicker`: `Calendar` (react-day-picker) e `TimeStrip` |
+| Envio da capa, Onde a capa aparece (Criar evento)             | `CoverField`, `CoverPlaces`                                   |
+| Tipo de ingresso, Lugares (Criar evento)                      | `TicketTypePass`, `SeatsBar`                                  |
+| Parte do evento, Publicação, Barra do evento, Evento na lista | `EventPart`, `PublicationCard`, `EventBar`, `EventRow`        |
 
 Ícones Lucide novos: `upload`, `file-text`, `pencil`, `external-link`, `trash-2`, `layout-grid`,
 `wallet`, `panel-left`, `chevrons-up-down`, `arrow-up`, `arrow-down`, `link` e os das categorias
@@ -325,9 +360,10 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   evento".
 
 - **Eventos:** abas À venda, Rascunhos e Encerrados (encerrado: `endsAt`, ou `startsAt`, no
-  passado), busca por nome no navegador, colunas evento, data, status, vendidos (com barra) e receita.
-  O publicado que já aconteceu mostra o Status Encerrado; o cancelado, Cancelado. A linha inteira abre
-  o evento (no hover, o nome sublinha); o "⋯" tem Editar e, no publicado, Ver página e Copiar link
+  passado), busca por nome no navegador. Cada evento é uma linha com o cartaz (C12): nome, data e
+  lugar, vendidos com a barra e a receita; o rascunho mostra o Status no lugar das vendas. O publicado
+  que já aconteceu mostra o Status Encerrado; o cancelado, Cancelado. A linha inteira abre o evento, e o
+  cartaz tocado cresce até a capa da página; o "⋯" tem Editar e, no publicado, Ver página e Copiar link
   ("Link copiado"). Cada aba vazia e a busca sem resultado têm o seu texto; sem nenhum evento, "Crie
   seu primeiro evento".
 - **Perfil do produtor:** nome público (só leitura) e o resumo do Recebimento por estado
@@ -453,60 +489,68 @@ rfi_submission_failed`, Falha ao enviar.
 
 ### Evento
 
-- **Rotas e passos (E4):** `/producer/events/new` cria o rascunho em 3 passos (`?passo=2` e
-  `?passo=3`): nome e categoria; data e horário; capacidade. `/producer/events/[id]/details`
-  completa os detalhes em 4 (`?passo=2` a `?passo=4`): local; capa; tipos de ingresso; descrição e
-  reembolso. `/producer/events/[id]` é a página do evento, e `?editar=<seção>` abre a edição de uma
-  seção (`nome`, `data`, `capacidade`, `local`, `capa`, `ingressos` ou `descricao`). Cada passo e
-  cada edição é uma entrada no histórico, como no Recebimento: o voltar do navegador e do celular
-  volta um passo sem perder o que foi preenchido. No celular, página interna com voltar e "Etapa N
-  de 3" com o progresso; no desktop, a lista Etapas (Rascunho, Detalhes e Publicação) ao lado. Na
-  criação, um passo ainda não liberado volta ao primeiro pendente; nos detalhes, o rascunho já existe
-  e todo passo é opcional, então qualquer passo abre direto, também ao recarregar.
-- **Criar o rascunho:** os 3 passos ficam na memória da página. "Criar rascunho" chama
-  `POST /api/events`, com início e término em data e hora de Brasília enviados em ISO 8601 com o
-  offset de `America/Sao_Paulo`, e abre o primeiro passo dos detalhes com o toast "Rascunho criado.
-  O resto pode ficar para depois.". Criação e detalhes são um fluxo só na memória: voltar dos
-  detalhes à criação mostra o que foi salvo, e o último passo da criação passa a dizer "Continuar" e
-  grava as mudanças (`PATCH`), sem criar outro rascunho. Recarregar na criação volta ao primeiro
-  passo, vazio, como no Recebimento; nos detalhes, os valores vêm de `GET /api/events/:id`.
-- **Detalhes:** cada passo grava no "Continuar" (`PATCH /api/events/:id`, só o que mudou) e pode
-  ficar vazio. Local: local, cidade e endereço ("Rua e número."). Capa. Tipos de ingresso: a lista,
-  "Adicionar tipo de ingresso" e "N de M lugares nos tipos". Descrição (até 5.000 caracteres) e
-  política de reembolso (até 2.000). O último "Continuar" abre a página do evento.
+- **Rotas e perguntas (C1):** `/producer/events/new` faz as três primeiras (`?passo=2` e `?passo=3`) e
+  cria o rascunho; `/producer/events/[id]/details` faz as três últimas (`?passo=2` e `?passo=3`), todas
+  opcionais. A tela conta as seis juntas ("4 de 6"). `/producer/events/[id]` é a página do evento, e
+  `?editar=<parte>` abre a edição (`nome`, `data`, `capacidade`, `local`, `capa` ou `descricao`). Cada
+  pergunta e cada edição é uma entrada no histórico: o voltar do navegador e do celular volta uma
+  pergunta sem perder o que foi preenchido, ou fecha a edição. Uma pergunta ainda não liberada volta à
+  primeira pendente; depois do rascunho, qualquer uma abre direto, também ao recarregar. Endereço antigo
+  com passo que não existe mais abre a última pergunta.
+- **Cabeçalho da criação:** voltar, "Novo evento", o progresso em seis partes (as já feitas levam de volta
+  a elas) e "Sair"; com o rascunho salvo, "Salvando" e "Rascunho salvo", e "Terminar depois", que leva a
+  Eventos na aba Rascunhos. No celular, voltar, o progresso e "N de 6"; o aviso do rascunho é um toast,
+  uma vez: "Rascunho salvo. O resto pode ficar para depois.".
+- **A prévia (C2):** nome, categoria, data, lugar, capa e o menor preço, com um osso no que falta. O que
+  nasce aparece no lugar do osso em `duration/entrada`; o nome acompanha a digitação, sem animar. É
+  decorativa para o leitor de tela: o que ela mostra está nos campos.
+- **1 Nome:** "Como se chama o evento?", o nome em Heading/H2 sobre uma linha e "O que é?", com as nove
+  categorias. Enter continua.
+- **2 Quando (C3):** "Quando vai ser?". "Começa" e "Termina" (opcional) dividem o calendário e a faixa de
+  horários. Dia passado não se escolhe; no término, nem os antes do início. Escolhida só a hora do
+  término, o dia é o do início, ou o seguinte quando a hora é igual ou anterior à do início; um dia de término tocado
+  vale como foi tocado. O "x" tira o término. Embaixo, "Horário de Brasília", quanto falta e a duração de
+  menos de um dia. O calendário abre no mês do início.
+- **3 Onde:** "Onde vai ser?", com local, cidade, endereço e "Quantas pessoas cabem", a única obrigatória,
+  digitada ou ajustada com menos e mais (de 10 em 10; de 50 em 50 a partir de 100; de 100 em 100 a partir
+  de 1.000). "Criar rascunho" chama `POST /api/events` com tudo o que as três perguntas têm, com início e
+  término em data e hora de Brasília enviados em ISO 8601 com o offset de `America/Sao_Paulo`. Criação e
+  detalhes são um fluxo só na memória: voltar à criação mostra o que foi salvo, e a terceira pergunta passa
+  a dizer "Continuar" e grava as mudanças (`PATCH`), sem criar outro rascunho. Recarregar na criação volta
+  à primeira pergunta, vazia.
 - **Cidade:** campo de busca com sugestões de `GET /api/cities?query=` (a partir de 2 letras, sem
   acento, 10 resultados, "Nome, UF"); guarda o código do IBGE e se troca, mas não se apaga (§8).
-- **Capa:** escolhida a imagem, o navegador confere tipo e tamanho (JPG, PNG ou WebP até 5 MB), pede
-  a URL (`POST .../cover/upload-url`), envia direto ao R2 com progresso e confirma
-  (`PUT .../cover`) na hora, sem esperar o "Continuar"; "Trocar" repete o fluxo. Erro de tipo,
-  tamanho ou envio vira Erro no arquivo, com "Escolher outro arquivo". A interface não remove a capa
-  (E7).
-- **Tipos de ingresso:** "Adicionar tipo de ingresso" e o tipo (no celular, a linha; no desktop, o
-  "⋯" com Editar) abrem a janela do tipo, em folha no celular: nome, descrição opcional, preço em
-  reais e quantidade, gravados com `POST` ou `PATCH .../ticket-types`. O preço mostra o mínimo
-  (`ticketMinPriceCents`) e a frase da taxa (P5); a quantidade mostra o que cabe ("Até N pela
-  capacidade.": a capacidade menos os outros tipos), também no rascunho.
-- **Página do evento (E5):** o status no cabeçalho e o resumo por seção, cada uma com "Editar": nome
-  e categoria; data e horário; capacidade; local; capa (miniatura e "Enviada"); tipos de ingresso
-  ("N tipos · N de M lugares"); descrição e reembolso. Seção vazia diz o que falta, e a exigida para
-  publicar acrescenta "obrigatória para publicar" (capa: "Falta enviar · obrigatória para
-  publicar").
-- **Editar uma seção:** os campos do passo correspondente, sob "Editar". No celular, página interna
-  com voltar e "Salvar"; no desktop, no lugar do resumo, com "Cancelar" e "Salvar", e a publicação
-  ao lado. "Salvar" grava (`PATCH`) e volta ao resumo; "Cancelar" e o voltar descartam. Capa e Tipos
-  de ingresso gravam na hora (o envio e a janela do tipo), e o botão é "Concluir". No publicado, as
-  regras da SPEC-004 §5 valem: início sempre no futuro, capacidade não abaixo da soma dos tipos e
-  quantidade não abaixo do vendido.
-- **Publicação:** os requisitos são verificação aprovada, capa do evento, categoria e cidade, pelo
-  menos um tipo de ingresso, data no futuro e tipos dentro da capacidade ("N de M lugares").
-  Cumpridos, o cabeçalho diz "Pronto para publicar" e "Todos os requisitos estão cumpridos."; senão,
-  "Faltam N itens para publicar" (ou "Falta 1 item") com os itens, e o botão fica desabilitado com o
-  motivo ("Falta a verificação ser aprovada e a capa do evento."). O item que se resolve no próprio
-  evento leva à seção (capa: "Enviar capa" → `?editar=capa`). Desktop: o cartão "Publicação" ao
-  lado do resumo, com "Publicar evento"; celular: "Publicar evento" na barra de baixo abre a folha
-  de confirmação com os requisitos. Os dois avisam "Publicado, o evento não volta a ser rascunho e
-  os tipos de ingresso não podem mais ser apagados.". "Publicar evento" chama
-  `POST /api/events/:id/publish`.
+- **4 Capa (C4):** "Qual é a cara dele?". Escolhida ou solta a imagem, o navegador confere tipo e tamanho
+  (JPG, PNG ou WebP até 5 MB), pede a URL (`POST .../cover/upload-url`), envia direto ao R2 com progresso e
+  confirma (`PUT .../cover`) na hora. "Trocar capa" repete o fluxo. Erro de tipo, tamanho ou envio aparece
+  no próprio campo, com "Escolher outra imagem"; a interface não remove a capa (E7). Uma imagem fora de
+  16:9 avisa que as bordas ficam de fora. Durante o envio não se passa à pergunta seguinte.
+- **5 Ingressos (C5):** "Quais ingressos você vende?", a barra "N de M lugares" com "Cabem mais N" e os
+  tipos. Tocar num tipo, ou em "Criar o primeiro ingresso" e "Outro tipo de ingresso", abre a janela (folha
+  no celular): a prévia do ingresso, nome, preço, quantidade e descrição opcional, gravados com `POST` ou
+  `PATCH .../ticket-types`. O preço mostra o mínimo (`ticketMinPriceCents`); a quantidade oferece o que
+  cabe (a lotação menos os outros tipos), também no rascunho. O tipo novo cai na lista e a barra cresce.
+- **6 Sobre:** "O que o público precisa saber?", a descrição (até 5.000 caracteres) e a política de
+  reembolso (até 2.000). "Concluir" abre a página do evento.
+- **Detalhes:** "Continuar" grava só o que mudou (`PATCH /api/events/:id`).
+- **Página do evento (C7):** a capa com o Status e "Trocar capa" (ou "Enviar capa"), o nome com a
+  categoria, quando, onde, a lotação, os ingressos com a barra e os textos. O que falta para publicar é dito
+  em `text/warning` na própria parte ("Falta a cidade"). O evento cancelado não se edita.
+- **Editar uma parte (C8):** os campos da pergunta, em janela ou folha, com "Cancelar" e "Salvar".
+  "Salvar" grava (`PATCH`) e fecha; "Cancelar", fechar e voltar descartam. A capa grava na hora, e o botão é
+  "Concluir". No publicado, as regras da SPEC-004 §5 valem: início sempre no futuro, lotação não abaixo da
+  soma dos tipos e quantidade não abaixo do vendido.
+- **Publicação (C9, C10):** seis itens: a verificação, a capa, a categoria e a cidade, um tipo de ingresso,
+  a data no futuro e os tipos dentro da lotação. O arco diz "N de 6"; abaixo, "Pronto para publicar", "Falta
+  1 item", "Faltam N itens" ou, quando só falta esperar, "Quase lá", e a lista do que falta, com a ação que
+  resolve. "Publicar evento" fica desabilitado enquanto faltar algo. No celular, a barra de baixo diz o
+  primeiro item que se resolve ali e leva a ele; sem nenhum, "Publicar". "Publicar evento" abre "Publicar o
+  evento?": "Ele entra no site e as vendas abrem na hora. Depois de publicado, o evento não volta a ser
+  rascunho e os tipos de ingresso não podem mais ser apagados."
+- **A cena (C11):** confirmar chama `POST /api/events/:id/publish`. A tela inteira mostra o cartaz e o arco
+  correndo ("Publicando"), por no mínimo 400 ms. Publicado, o arco se fecha e aparecem "Seu evento está no
+  ar", o link com "Copiar", "Ver página" e "Ir para o evento". Se a publicação falha, a cena se desfaz e a
+  página diz o que houve. Com menos movimento pedido, a cena só troca o texto.
 - **Requisito da verificação (E6),** pelo produtor (`GET /api/producers/me`), na ordem da tabela:
 
 | Estado                                                        | Linha                             | Detalhe                                           | Ação                                 |
@@ -519,23 +563,21 @@ rfi_submission_failed`, Falha ao enviar.
 | verificação aprovada, conta a caminho ou carteira registrando | Liberando o recebimento           | Publicar fica liberado em instantes.              | —                                    |
 | sem envio (`compliance.status` nulo)                          | Verificação pendente              | Termine a configuração do recebimento.            | "Configurar" → `/producer/receiving` |
 
-- **Motivo do botão desabilitado:** a verificação entra como "a verificação ser aprovada"; Liberando,
-  como "o recebimento ser liberado"; Conta com erro, como "a conta de recebimento ficar pronta". Os
-  outros itens: "a capa do evento", "a categoria e a cidade" (ou só a que falta), "um tipo de
-  ingresso", "uma data no futuro" e "os tipos caberem na capacidade".
-- **Publicado:** status "Publicado" e a mesma página, editável; "Ver página" (no desktop, no
-  cabeçalho; no celular, na barra de baixo, com "Copiar link"); cartões "À venda" (link
-  `<origem do app>/e/<slug>` e "Copiar link", com "Link copiado") e "Vendas" (vendidos de capacidade
-  e receita, com `soldTickets` e `salesCents` de `GET /api/events`).
+- **Os outros itens, quando faltam:** "Capa do evento" ("Enviar"), "Categoria e cidade", "Categoria do
+  evento" ou "Cidade do evento" ("Escolher"), "Um tipo de ingresso" ("Criar"), "Uma data no futuro"
+  ("Trocar") e "Os tipos passam da lotação" ("Rever").
+- **Publicado:** status "Publicado" e a mesma página, editável. O arco passa a contar o que foi vendido,
+  com a receita (`soldTickets` e `salesCents` de `GET /api/events`), o link `<origem do app>/e/<slug>` com
+  "Copiar" ("Copiado") e "Ver página"; no celular, os dois ficam na barra de baixo.
 - **Validação, ao sair do campo e no "Continuar":** nome ("Escreva o nome do evento.") e categoria
-  ("Escolha uma categoria.") obrigatórios; data DD/MM/AAAA e horário HH:MM com máscara ("Data
-  inválida. Use DD/MM/AAAA." e "Horário inválido. Use HH:MM."); início obrigatório e no futuro ("Já
-  passou. Use uma data futura."); término opcional, com data e horário juntos e depois do início ("O
-  término precisa ser depois do início."); capacidade inteira a partir de 1 ("Informe quantas
-  pessoas o evento comporta."), e no publicado não abaixo da soma dos tipos ("Os tipos já somam N
+  ("Escolha uma categoria.") obrigatórios; dia e hora de início obrigatórios ("Escolha o
+  dia." e "Escolha a hora em que começa."), horário digitado com máscara, e no futuro ("Já passou. Use
+  uma data futura."); término opcional, com dia e hora ("Escolha a hora em que termina.") e depois do
+  início ("O término precisa ser depois do início."); lotação inteira a partir de 1 ("Informe quantas
+  pessoas o evento comporta."), e nunca abaixo da soma dos tipos ("Os tipos já somam N
   lugares. Use N ou mais."); tipo com nome ("Escreva o nome do tipo."), preço a partir do mínimo ("O
-  mínimo é R$ 60,00.", com o valor da API) e quantidade de 1 até o que cabe ("Passa da capacidade:
-  use até N.").
+  mínimo é R$ 60.", com o valor da API) e quantidade de 1 até o que cabe ("Passa da lotação: use até
+  N.").
 - **Erros da API → tela:** `422 ticket_price_below_minimum` (com `minimumCents`),
   `422 ticket_quantity_exceeds_capacity`, `422 event_starts_in_past`, `422 event_ends_before_start`,
   `409 ticket_quantity_below_committed` ("Não pode ficar abaixo do que já foi vendido ou
@@ -570,7 +612,7 @@ rfi_submission_failed`, Falha ao enviar.
 | Cidade      | Sempre um município da base do IBGE; o endereço não decide a cidade                                  | D-30, E3           |
 | Publicação  | Exige produtor `ready`, capa, categoria, cidade, um tipo, data no futuro e tipos na capacidade       | SPEC-004, E1–E3    |
 | Preço       | Mínimo `TICKET_MIN_PRICE_CENTS`; a taxa de serviço é paga por quem compra                            | D-26, SPEC-005     |
-| Publicado   | Não volta a rascunho; tipos não podem ser apagados                                                   | SPEC-004           |
+| Publicado   | Não volta a rascunho; tipos não podem ser apagados; por isso publicar pede confirmação               | SPEC-004, C10      |
 
 ## 8. Ajustes de backend (15A)
 
@@ -675,6 +717,14 @@ tokens novos (P8) entram no snapshot `packages/ui/tokens/figma-tokens.json` na 1
 - **Ponta a ponta da 15F:** trocar o número e o período; a venda que chega pela releitura (total, barra
   de hoje, arco e lista) e a que falha sem tirar nada da tela; nada é relido com a aba escondida; cada
   estado antes da primeira venda; com menos movimento pedido, os números só mudam.
+- **Unitários da 15G:** o dia do término a partir da hora; os dias do calendário que se escolhem; a duração
+  e quanto falta; o passo do ajuste da lotação; o rótulo do botão de cada pergunta; o que a prévia mostra;
+  os itens da publicação, o título e o primeiro que se resolve; a proporção da capa.
+- **Ponta a ponta da 15G:** as seis perguntas, com os erros de cada uma; o que se digita logo que a pergunta
+  aparece não se perde; voltar sem criar outro rascunho; "Deixar para depois" e "Terminar depois"; o
+  calendário pelo teclado; a capa escolhida, solta, recusada e trocada; os tipos e a barra; editar cada
+  parte, com salvar, cancelar e o voltar do navegador; publicar bloqueado, confirmado e com falha; a cena
+  com e sem menos movimento; a lista; nenhuma pergunta rola em 360 × 780 e 1440 × 900.
 - **Conferência visual:** cada tela do §5 em 360 e 1440 (e o Painel no modo claro), registrada no PR.
 
 ## 11. Validação real
@@ -702,6 +752,8 @@ a ponta da SPEC-005.
 
 ## 13. Definição de pronto
 
+- [ ] 15G: criar evento em seis perguntas, a página do evento e a publicação, com testes e conferência
+      visual em 360/1440, claro e escuro.
 - [x] 15F: Painel ao vivo, com testes e conferência visual em 360/1440, claro e escuro (26/12/2026).
 - [ ] 15E: dados exigidos de brasileiros, com testes, conferência visual em 360/1440 e um cadastro
       aprovado pela BlindPay Development no staging.
