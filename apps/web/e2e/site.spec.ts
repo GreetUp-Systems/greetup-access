@@ -162,21 +162,16 @@ test.describe("Conta", () => {
     await page.goto("/me");
 
     await expect(visible(page, "comprador@example.com")).toBeVisible();
-    if (isPhone(page)) {
-      await expect(page.getByRole("link", { name: /Vender ingressos/ })).toHaveAttribute(
-        "href",
-        "/producer/start",
-      );
-      await expect(visible(page, "Monte um evento e venda por Pix")).toBeVisible();
-    } else {
-      await expect(page.getByRole("link", { name: "Começar a vender" })).toHaveAttribute(
-        "href",
-        "/producer/start",
-      );
-      await expect(
-        visible(page, "Monte o evento e venda por Pix. Quem compra recebe o ingresso com QR Code."),
-      ).toBeVisible();
-    }
+    const account = page.getByRole("main");
+    await expect(account.getByRole("link", { name: /Vender ingressos/ })).toHaveAttribute(
+      "href",
+      "/producer/start",
+    );
+    await expect(visible(page, "Monte um evento e venda por Pix")).toBeVisible();
+    await expect(account.getByRole("link", { name: "Meus ingressos" })).toHaveAttribute(
+      "href",
+      "/me/tickets",
+    );
     await expect(
       page.getByRole("button", { name: "Sair" }).filter({ visible: true }),
     ).toBeVisible();
@@ -189,11 +184,29 @@ test.describe("Conta", () => {
 
     await expect(visible(page, "Casa Fluida")).toBeVisible();
     await expect(visible(page, "voce@email.com")).toBeVisible();
-    const toDashboard = isPhone(page)
-      ? page.getByRole("link", { name: /Painel do produtor/ })
-      : page.getByRole("link", { name: "Ir para o painel" });
-    await expect(toDashboard).toHaveAttribute("href", "/producer");
-    await expect(page.getByRole("link", { name: "Começar a vender" })).toHaveCount(0);
+    const account = page.getByRole("main");
+    await expect(account.getByRole("link", { name: /Painel do produtor/ })).toHaveAttribute(
+      "href",
+      "/producer",
+    );
+    await expect(account.getByRole("link", { name: /Vender ingressos/ })).toHaveCount(0);
+  });
+
+  test("Meus ingressos says how many tickets are ahead, and nothing when the read fails", async ({
+    page,
+  }, info) => {
+    await useSession(page, `buyer:full~${info.testId}`);
+    await page.goto("/me");
+    const tickets = page.getByRole("main").getByRole("link", { name: /Meus ingressos/ });
+    // Festival de Inverno (2), Noite de Jazz, Feira Criativa and Encontro de Makers (S34).
+    await expect(tickets).toHaveAccessibleName(/5 ingressos/);
+    await tickets.click();
+    await expect(page).toHaveURL("/me/tickets");
+
+    await page.route("**/api/me/tickets", (route) => route.abort());
+    await page.goto("/me");
+    await expect(page.getByRole("main").getByRole("link", { name: /Vender/ })).toBeVisible();
+    await expect(tickets).toHaveAccessibleName("Meus ingressos");
   });
 
   test("the phone has the tabs and no footer; the desktop has the footer", async ({ page }) => {

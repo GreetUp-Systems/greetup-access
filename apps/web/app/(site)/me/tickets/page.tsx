@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 
-import { TicketsScreen } from "../../../_components/tickets/TicketsScreen";
-import { ticketsTab } from "../../../_lib/site/tickets";
+import { TicketsArea } from "../../../_components/tickets/TicketsArea";
 
 export const metadata: Metadata = { title: "Meus ingressos · Access" };
+// The area reads the tab from the address, also on the server.
+export const dynamic = "force-dynamic";
 
-/** `/me/tickets` and `/me/tickets?aba=anteriores`: Meus ingressos (SPEC-014 9D, M2). */
-export default async function MyTicketsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ aba?: string | string[] }>;
-}) {
-  const { aba } = await searchParams;
-  return <TicketsScreen tab={ticketsTab(aba)} />;
+/** `/me/tickets` and `/me/tickets?aba=anteriores`: Meus ingressos (SPEC-014 9D, 9F, M2). */
+export default function MyTicketsPage() {
+  return <TicketsArea />;
 }

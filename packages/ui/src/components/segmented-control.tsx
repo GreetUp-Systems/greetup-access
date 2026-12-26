@@ -18,16 +18,18 @@ function SegmentedControl({ className, ...props }: ComponentProps<typeof TabsPri
   return (
     <TabsPrimitive.List
       data-slot="segmented-control"
-      className={cn("flex h-control-md w-full gap-1 rounded-full bg-bg-subtle p-1", className)}
+      className={cn(
+        "relative flex h-control-md w-full gap-1 rounded-full bg-bg-subtle p-1",
+        className,
+      )}
       {...props}
     />
   );
 }
 
 /**
- * Figma: Opção. The options share the width; the selected one gets the glass lens (glass/lens with
- * a glass/rim border, Figma's inside stroke, which also takes Figma's 2 extra in the split) and
- * Body/M Strong in text/primary, the other Body/M in text/secondary. The component has no hover,
+ * Figma: Opção. The two options share the width; the glass lens (glass/lens with a glass/rim border)
+ * is one piece that slides to the selected one (glass.css), which gets Body/M Strong in text/primary, the other Body/M in text/secondary. The component has no hover,
  * pressed or focus: hover follows Aba de seção (the label turns text/primary) and pressed and focus
  * follow Barra de abas (the lens alone; an inner accent ring, drawn as an outline so it covers the
  * rim instead of competing with it).
@@ -40,10 +42,10 @@ function SegmentedControlItem({
     <TabsPrimitive.Trigger
       data-slot="segmented-control-item"
       className={cn(
-        "flex min-w-0 flex-1 items-center justify-center rounded-full type-body-m whitespace-nowrap text-text-secondary outline-none",
+        "relative flex min-w-0 flex-1 items-center justify-center rounded-full type-body-m whitespace-nowrap text-text-secondary outline-none",
         "hover:text-text-primary active:bg-glass-lens",
         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-border-accent",
-        "data-[state=active]:border data-[state=active]:border-glass-rim data-[state=active]:bg-glass-lens data-[state=active]:type-body-m-strong data-[state=active]:text-text-primary",
+        "data-[state=active]:type-body-m-strong data-[state=active]:text-text-primary",
         "disabled:pointer-events-none disabled:opacity-50",
         className,
       )}

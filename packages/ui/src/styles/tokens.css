@@ -104,6 +104,12 @@
   --size-chart: 300px;
   --size-chart-compact: 256px;
   --size-dashboard-aside: 360px;
+  --size-ticket-stub: 92px;
+  --size-ticket-stub-open: 328px;
+  --size-ticket-stub-wide: 248px;
+  --size-door-code: 440px;
+  --size-avatar-l: 64px;
+  --size-account-list: 600px;
   --size-arch-s: 96px;
   --size-arch-m: 142px;
   --size-arch-l: 200px;
@@ -277,6 +283,12 @@
   --spacing-chart: var(--size-chart);
   --spacing-chart-compact: var(--size-chart-compact);
   --spacing-dashboard-aside: var(--size-dashboard-aside);
+  --spacing-ticket-stub: var(--size-ticket-stub);
+  --spacing-ticket-stub-open: var(--size-ticket-stub-open);
+  --spacing-ticket-stub-wide: var(--size-ticket-stub-wide);
+  --spacing-door-code: var(--size-door-code);
+  --spacing-avatar-l: var(--size-avatar-l);
+  --spacing-account-list: var(--size-account-list);
   --spacing-arch-s: var(--size-arch-s);
   --spacing-arch-m: var(--size-arch-m);
   --spacing-arch-l: var(--size-arch-l);

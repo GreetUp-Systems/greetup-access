@@ -999,6 +999,42 @@
           "values": { "Value": 360 }
         },
         {
+          "name": "size/ticket-stub",
+          "type": "FLOAT",
+          "web": "var(--size-ticket-stub)",
+          "values": { "Value": 92 }
+        },
+        {
+          "name": "size/ticket-stub-open",
+          "type": "FLOAT",
+          "web": "var(--size-ticket-stub-open)",
+          "values": { "Value": 328 }
+        },
+        {
+          "name": "size/ticket-stub-wide",
+          "type": "FLOAT",
+          "web": "var(--size-ticket-stub-wide)",
+          "values": { "Value": 248 }
+        },
+        {
+          "name": "size/door-code",
+          "type": "FLOAT",
+          "web": "var(--size-door-code)",
+          "values": { "Value": 440 }
+        },
+        {
+          "name": "size/avatar-l",
+          "type": "FLOAT",
+          "web": "var(--size-avatar-l)",
+          "values": { "Value": 64 }
+        },
+        {
+          "name": "size/account-list",
+          "type": "FLOAT",
+          "web": "var(--size-account-list)",
+          "values": { "Value": 600 }
+        },
+        {
           "name": "size/arch-s",
           "type": "FLOAT",
           "web": "var(--size-arch-s)",

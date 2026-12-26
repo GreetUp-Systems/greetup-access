@@ -37,7 +37,8 @@ export function BuyerShell({ children }: { children: ReactNode }) {
 
   return (
     <BuyerAreaContext.Provider value={site}>
-      <div className="flex min-h-dvh flex-col bg-bg-canvas">
+      {/* `isolate`: the light of Meus ingressos stays behind the page, over its ground. */}
+      <div className="relative isolate flex min-h-dvh flex-col bg-bg-canvas">
         <SiteHeader account={site.account} onSignIn={() => undefined} onSignOut={site.signOut} />
         {/* The 16 margin stays outside the size/page-content column, as on the event page. */}
         <div className={cn("flex-1 px-4 pt-2 md:pt-10 md:pb-20", tabBar ? "pb-24" : "pb-8")}>

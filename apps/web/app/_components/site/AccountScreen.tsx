@@ -1,237 +1,205 @@
 "use client";
 
 import { Avatar, AvatarFallback } from "@access/ui/components/avatar";
-import { Button } from "@access/ui/components/button";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@access/ui/components/item";
+import { OpenArches } from "@access/ui/components/open-arches";
 import { Skeleton } from "@access/ui/components/skeleton";
-import { ArrowRight, ArrowUpRight, ChevronRight, LayoutGrid, LogOut, Wallet } from "lucide-react";
+import { cn } from "@access/ui/lib/utils";
+import { ChevronRight, LayoutGrid, LogOut, type LucideIcon, Ticket, Wallet } from "lucide-react";
 import Link from "next/link";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { listTickets } from "../../_lib/api/tickets";
+import { useSession } from "../../_lib/session";
 import { accountInitials, siteLinks } from "../../_lib/site/account";
-import { SettingsSection } from "../SettingsSection";
+import { upcomingCount } from "../../_lib/site/tickets";
 import { TextSkeleton } from "../TextSkeleton";
 import { useBuyerArea } from "./BuyerShell";
 
-type Profile = "loading" | "buyer" | { producerName: string };
+/** How many tickets are ahead, read once; null until then, and for good if the read fails (S34). */
+function useUpcomingTickets(signedIn: boolean): number | null {
+  const { getToken } = useSession();
+  const [count, setCount] = useState<number | null>(null);
+  // Privy's token function changes identity on every render: read it by ref (as in useSiteAccount).
+  const tokenRef = useRef(getToken);
+  tokenRef.current = getToken;
 
-interface AccountProps {
-  /** Null while the session is still unknown. */
-  email: string | null;
-  profile: Profile;
-  onSignOut: () => void;
+  useEffect(() => {
+    if (!signedIn) {
+      return;
+    }
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const { tickets } = await listTickets(await tokenRef.current(), controller.signal);
+        setCount(upcomingCount(tickets, new Date()));
+      } catch {
+        // The row says nothing: the tickets themselves explain a failure.
+      }
+    })();
+    return () => controller.abort();
+  }, [signedIn]);
+
+  return count;
 }
 
 /**
- * Figma: Conta (SPEC-016 §6): Desktop · Conta 300:4244 and Desktop · Conta · Produtor 370:13566;
- * Mobile · Conta 300:4512 and Mobile · Conta · Produtor 391:4135. The access e-mail, the producer
- * profile with the way to the dashboard or the way to start selling, and "Sair". Until the session
- * and the producer read answer, what depends on them is an esqueleto.
+ * Figma: Conta (SPEC-016 S34): Desktop 300:4244 and, for who also produces, 370:13566; Mobile 300:4512
+ * and 391:4135. A short list, the same on every screen: who is signed in, their tickets, the way to
+ * sell or to the dashboard, and "Sair". Until the session and the producer read answer, what depends
+ * on them is an esqueleto.
  */
 export function AccountScreen() {
   const { account, signOut } = useBuyerArea();
+  const member = account.kind === "member" ? account : null;
+  const count = useUpcomingTickets(member !== null);
   if (account.kind === "visitor") {
     return null;
   }
-  const props: AccountProps =
-    account.kind === "member"
-      ? { email: account.email, profile: account.profile, onSignOut: signOut }
-      : { email: null, profile: "loading", onSignOut: signOut };
+  const profile = member?.profile ?? "loading";
+
+  return (
+    <div className="mx-auto flex w-full max-w-account-list flex-col gap-4">
+      <h1 className="type-heading-h1 text-text-primary md:mb-2">Conta</h1>
+
+      <div className="relative isolate flex items-center gap-4 overflow-hidden rounded-xl border border-border-subtle bg-bg-surface px-5 py-6">
+        <span aria-hidden className="account-arches">
+          <OpenArches />
+        </span>
+        {member === null || profile === "loading" ? (
+          <Skeleton className="size-avatar-l shrink-0 rounded-full" />
+        ) : (
+          <Avatar size="l" aria-hidden>
+            <AvatarFallback>{accountInitials(member.email, profile)}</AvatarFallback>
+          </Avatar>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-0-5">
+          {member === null ? (
+            <TextSkeleton text="voce@email.com" type="type-body-l-strong" />
+          ) : (
+            <span className="type-body-l-strong wrap-anywhere text-text-primary">
+              <Email>{member.email}</Email>
+            </span>
+          )}
+          <span className="type-body-m text-text-secondary">
+            Você entra com um código enviado para este e-mail.
+          </span>
+        </div>
+      </div>
+
+      <Rows>
+        <AccountRow icon={Ticket} title={siteLinks.tickets.label} href={siteLinks.tickets.href}>
+          {count === null || count === 0 ? null : (
+            <span className="type-body-m text-text-secondary">
+              {count}
+              <span className="sr-only"> {count === 1 ? "ingresso" : "ingressos"}</span>
+            </span>
+          )}
+        </AccountRow>
+        {profile === "loading" ? (
+          <li aria-hidden className="flex items-center gap-3 px-4 py-2-5">
+            <Skeleton className="size-control-sm rounded-md" />
+            <span className="flex flex-col gap-1">
+              <TextSkeleton text="Vender ingressos" type="type-body-l-strong" height="h-5" />
+              <TextSkeleton
+                text="Monte um evento e venda por Pix"
+                type="type-body-s"
+                height="h-4"
+              />
+            </span>
+          </li>
+        ) : profile === "buyer" ? (
+          <AccountRow
+            icon={Wallet}
+            title={siteLinks.sell.label}
+            detail="Monte um evento e venda por Pix"
+            href={siteLinks.sell.href}
+          />
+        ) : (
+          <AccountRow
+            icon={LayoutGrid}
+            title={siteLinks.dashboard.label}
+            detail={profile.producerName}
+            href={siteLinks.dashboard.href}
+          />
+        )}
+      </Rows>
+
+      <Rows>
+        <li>
+          <button type="button" onClick={signOut} className={cn(rowClasses, "text-text-danger")}>
+            <RowIcon icon={LogOut} className="bg-bg-danger-subtle text-icon-danger" />
+            <span className="type-body-l-strong">Sair</span>
+          </button>
+        </li>
+      </Rows>
+    </div>
+  );
+}
+
+/** A long e-mail breaks before the "@", and inside a part only when that part does not fit. */
+function Email({ children }: { children: string }) {
+  const at = children.lastIndexOf("@");
   return (
     <>
-      <MobileAccount {...props} />
-      <DesktopAccount {...props} />
+      {children.slice(0, at)}
+      <wbr />
+      {children.slice(at)}
     </>
   );
 }
 
-function AccountAvatar({ email, profile }: { email: string | null; profile: Profile }) {
-  if (email === null || profile === "loading") {
-    return <Skeleton className="size-avatar-m shrink-0 rounded-full" />;
-  }
+const rowClasses =
+  "flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-2-5 text-left transition-colors outline-none hover:bg-bg-subtle focus-visible:inset-ring-2 focus-visible:inset-ring-border-accent";
+
+function Rows({ children }: { children: ReactNode }) {
   return (
-    <Avatar size="m" aria-hidden>
-      <AvatarFallback>{accountInitials(email, profile)}</AvatarFallback>
-    </Avatar>
+    <ul className="flex flex-col divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-subtle bg-bg-surface *:first:*:rounded-t-xl *:last:*:rounded-b-xl">
+      {children}
+    </ul>
   );
 }
 
-function DesktopAccount({ email, profile, onSignOut }: AccountProps) {
+function RowIcon({ icon: Icon, className }: { icon: LucideIcon; className: string }) {
   return (
-    <div className="hidden max-w-account-content flex-col gap-8 md:flex">
-      <header className="flex flex-col gap-1">
-        <h1 className="type-heading-h1 text-text-primary">Conta</h1>
-        <p className="type-body-m text-text-tertiary">Sua conta de acesso ao Access.</p>
-      </header>
-      <div className="flex flex-col gap-8">
-        <SettingsSection
-          title="Conta"
-          description="Você entra com um código enviado para este e-mail. Não há senha."
-        >
-          <div className="flex items-center gap-4">
-            <AccountAvatar email={email} profile={profile} />
-            {email === null ? (
-              <TextSkeleton text="voce@email.com" type="type-body-l-strong" />
-            ) : (
-              <span className="min-w-0 truncate type-body-l-strong text-text-primary">{email}</span>
-            )}
-          </div>
-        </SettingsSection>
-
-        {profile === "loading" ? (
-          <section aria-hidden className="flex gap-12">
-            <div className="flex w-section-aside shrink-0 flex-col gap-1">
-              <TextSkeleton text="Vender ingressos" type="type-heading-h4" />
-              <TextSkeleton text="Use a mesma conta para vender" type="type-body-s" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-5 rounded-xl border border-border-subtle bg-bg-surface p-6">
-              <TextSkeleton text="Monte o evento e venda por Pix." type="type-body-m" />
-              <Skeleton className="flex h-control-md w-fit items-center gap-2 rounded-full px-4 type-ui-button-m">
-                <span className="invisible">Começar a vender</span>
-                <span className="block size-icon-sm" />
-              </Skeleton>
-            </div>
-          </section>
-        ) : profile === "buyer" ? (
-          <SettingsSection
-            title="Vender ingressos"
-            description="Use a mesma conta para vender os ingressos dos seus eventos."
-          >
-            <p className="type-body-m text-text-secondary">
-              Monte o evento e venda por Pix. Quem compra recebe o ingresso com QR Code.
-            </p>
-            <Button variant="inverse" asChild className="self-start">
-              <Link href={siteLinks.sell.href}>
-                Começar a vender
-                <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-          </SettingsSection>
-        ) : (
-          <SettingsSection
-            title="Perfil de produtor"
-            description="Você vende ingressos com esta conta."
-          >
-            <p className="truncate type-body-m text-text-secondary">{profile.producerName}</p>
-            <Button variant="inverse" asChild className="self-start">
-              <Link href={siteLinks.dashboard.href}>
-                Ir para o painel
-                <ArrowUpRight aria-hidden />
-              </Link>
-            </Button>
-          </SettingsSection>
-        )}
-
-        <SettingsSection
-          title="Sessão"
-          description="Sai deste navegador. Para entrar de novo, você recebe outro código no e-mail."
-        >
-          <Button
-            variant="destructive"
-            iconLeft={<LogOut aria-hidden />}
-            onClick={onSignOut}
-            className="self-start"
-          >
-            Sair
-          </Button>
-        </SettingsSection>
-      </div>
-    </div>
-  );
-}
-
-function MobileAccount({ email, profile, onSignOut }: AccountProps) {
-  const known = email !== null && profile !== "loading";
-  return (
-    <div className="flex flex-col gap-6 md:hidden">
-      <h1 className="type-heading-h1 text-text-primary">Conta</h1>
-
-      <div className="flex items-center gap-4 rounded-xl border border-border-subtle bg-bg-surface p-5">
-        <AccountAvatar email={email} profile={profile} />
-        <div className="flex min-w-0 flex-1 flex-col gap-0-5">
-          {!known ? (
-            <>
-              <TextSkeleton text="voce@email.com" type="type-body-l-strong" />
-              <TextSkeleton text="Entra com código enviado" type="type-body-s" />
-            </>
-          ) : profile === "buyer" ? (
-            <>
-              <span className="truncate type-body-l-strong text-text-primary">{email}</span>
-              <span className="truncate type-body-s text-text-tertiary">
-                Entra com código enviado por e-mail
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="truncate type-body-l-strong text-text-primary">
-                {profile.producerName}
-              </span>
-              <span className="truncate type-body-s text-text-tertiary">{email}</span>
-            </>
-          )}
-        </div>
-      </div>
-
-      {profile === "loading" ? (
-        <div aria-hidden className="flex flex-col gap-2">
-          <TextSkeleton text="Vender" type="type-label-s" />
-          <div className="flex flex-col rounded-lg border border-border-subtle bg-bg-surface">
-            <Item size="compact">
-              <ItemMedia>
-                <Skeleton className="size-icon-md rounded-sm" />
-              </ItemMedia>
-              <ItemContent className="gap-1">
-                <TextSkeleton text="Vender ingressos" type="type-body-m-strong" height="h-4" />
-                <TextSkeleton
-                  text="Monte um evento e venda por Pix"
-                  type="type-body-s"
-                  height="h-3"
-                />
-              </ItemContent>
-            </Item>
-          </div>
-        </div>
-      ) : (
-        <section className="flex flex-col gap-2">
-          <h2 className="type-label-s text-text-tertiary">
-            {profile === "buyer" ? "Vender" : "Produtor"}
-          </h2>
-          <div className="flex flex-col rounded-lg border border-border-subtle bg-bg-surface">
-            <Item size="compact" asChild>
-              <Link href={profile === "buyer" ? siteLinks.sell.href : siteLinks.dashboard.href}>
-                <ItemMedia>{profile === "buyer" ? <Wallet /> : <LayoutGrid />}</ItemMedia>
-                <ItemContent>
-                  <ItemTitle>
-                    {profile === "buyer" ? siteLinks.sell.label : siteLinks.dashboard.label}
-                  </ItemTitle>
-                  <ItemDescription>
-                    {profile === "buyer" ? "Monte um evento e venda por Pix" : profile.producerName}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <ChevronRight aria-hidden />
-                </ItemActions>
-              </Link>
-            </Item>
-          </div>
-        </section>
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-control-sm shrink-0 items-center justify-center rounded-md",
+        className,
       )}
+    >
+      <Icon className="size-icon-md" />
+    </span>
+  );
+}
 
-      <Button
-        variant="destructive"
-        size="l"
-        iconLeft={<LogOut aria-hidden />}
-        onClick={onSignOut}
-        className="w-full"
-      >
-        Sair
-      </Button>
-    </div>
+/** Figma: a row of the Grupo: the icon in its tile, the title and its detail, what it holds. */
+function AccountRow({
+  icon,
+  title,
+  detail,
+  href,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  detail?: string;
+  href: string;
+  children?: ReactNode;
+}) {
+  return (
+    <li>
+      <Link href={href} className={rowClasses}>
+        <RowIcon icon={icon} className="bg-bg-subtle text-icon-accent" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0-5">
+          <span className="truncate type-body-l-strong text-text-primary">{title}</span>
+          {detail === undefined ? null : (
+            <span className="truncate type-body-s text-text-secondary">{detail}</span>
+          )}
+        </span>
+        {children}
+        <ChevronRight aria-hidden className="size-icon-md shrink-0 text-icon-secondary" />
+      </Link>
+    </li>
   );
 }

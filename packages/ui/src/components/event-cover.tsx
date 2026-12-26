@@ -100,4 +100,16 @@ function CoverLight({ src }: { src: string | null }) {
   );
 }
 
-export { CoverLight, CoverPoster, EventCover, EventThumbnail };
+/**
+ * Figma: Luz da capa of the Ingresso com canhoto and of the Fita de ingresso: the whole piece takes
+ * the colors of its cover, dark enough for the words over it (tickets.css).
+ */
+function CoverTint({ src }: { src: string | null }) {
+  return (
+    <span aria-hidden data-slot="cover-tint" className="cover-tint">
+      <img src={src ?? card.src} alt="" draggable={false} />
+    </span>
+  );
+}
+
+export { CoverLight, CoverPoster, CoverTint, EventCover, EventThumbnail };

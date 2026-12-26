@@ -722,6 +722,11 @@ function buyerTickets(scenario, reads) {
   buyerEvents.forEach(([key, name, days, venueName, address, city, cover, status, types], e) => {
     const startsAt = new Date(today + days * day);
     startsAt.setUTCMinutes(0, 0, 0);
+    // The first event on its day: "soon" starts in 3 h 20 min, "today" started half an hour ago.
+    const onTheDay = e === 0 && (scenario === "soon" || scenario === "today");
+    if (onTheDay) {
+      startsAt.setTime(today + (scenario === "soon" ? 200 : -30) * 60_000);
+    }
     if (scenario === "past" && days >= 0 && status !== "cancelled") {
       return;
     }
@@ -731,15 +736,19 @@ function buyerTickets(scenario, reads) {
       name,
       status,
       startsAt: startsAt.toISOString(),
-      endsAt: null,
+      endsAt: onTheDay ? new Date(today + 10 * 3_600_000).toISOString() : null,
       venueName,
       address,
       coverUrl: cover ? coverUrl(key) : null,
       city: buyerCities[city],
     };
     types.forEach((typeName, index) => {
-      // "issuing": the first event's second ticket is still being issued until its third read.
-      const issuing = scenario === "issuing" && e === 0 && index === 1 && reads < 3;
+      // "issuing": the first event's second ticket is still being issued until its third read;
+      // "issuing-all": both of them.
+      const issuing =
+        e === 0 &&
+        reads < 3 &&
+        (scenario === "issuing-all" || (scenario === "issuing" && index === 1));
       const tokenId = 42 + e * 10 + index;
       tickets.push({
         id: buyerTicketId(e, index),

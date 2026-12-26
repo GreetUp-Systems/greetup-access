@@ -40,6 +40,8 @@ type TopBarProps = TopBarBaseProps &
         onBack?: MouseEventHandler<HTMLButtonElement> | undefined;
         backLabel?: string;
         actions?: Actions | undefined;
+        /** At the end, without a capsule: where the person is among the tickets (465:7881). */
+        end?: ReactNode;
       }
     | { type: "brand"; actions?: Actions | undefined }
     | {
@@ -109,6 +111,8 @@ function TopBar(props: TopBarProps) {
           ))}
         </span>
       ) : null}
+
+      {props.type === "navigation" ? props.end : null}
 
       {props.type === "modal" ? (
         <Button
