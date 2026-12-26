@@ -1,0 +1,167 @@
+/*
+ * The Recebimento's forms (SPEC-015 15H, F7 to F15): the frame of a document in its own shape, and the
+ * registration that fills in beside the questions. The picture on its way is the cover's (create-event.css).
+ */
+
+/* The answers with an icon: three beside each other, two on the narrowest phones. */
+@utility answer-tiles {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(var(--size-arch-s), (100% - 2 * var(--space-2)) / 3), 1fr)
+  );
+  gap: var(--space-2);
+}
+
+/* A document's frame. The selfie is in the brand's arch. */
+@utility document-frame {
+  position: relative;
+  width: 100%;
+  max-width: var(--size-focus-column);
+  aspect-ratio: 1.586;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-bg-surface);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: var(--stroke-default) solid var(--color-border-subtle);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  &[data-shape="selfie"] {
+    max-width: var(--size-search-field);
+    margin-inline: auto;
+    border-radius: var(--size-section-aside) var(--size-section-aside) var(--radius-xl)
+      var(--radius-xl);
+    aspect-ratio: 0.82;
+
+    @variant md {
+      max-width: var(--size-section-aside);
+      margin-inline: 0;
+    }
+  }
+
+  &[data-shape="proof"] {
+    aspect-ratio: 1.9;
+
+    @variant md {
+      max-width: var(--size-filter-panel);
+      aspect-ratio: 1.586;
+    }
+  }
+
+  /* Among other fields, it gives them room. */
+  &[data-compact] {
+    aspect-ratio: 2.4;
+
+    @variant md {
+      aspect-ratio: 2;
+    }
+  }
+
+  &:is([data-state="error"], [data-over])::after {
+    border-width: var(--stroke-focus);
+    border-color: var(--color-border-danger);
+  }
+
+  &[data-over]::after {
+    border-color: var(--color-border-accent);
+  }
+}
+
+/* Where the photo, the lines and the code are on the document: what the picture has to show. */
+@utility document-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--color-border-strong);
+  opacity: 0.6;
+
+  & > [data-fill] {
+    fill: var(--color-bg-subtle);
+  }
+}
+
+/* The words and the button keep their contrast over the guide. */
+@utility document-invite {
+  background-image: linear-gradient(transparent, var(--color-bg-surface) 46%);
+}
+
+/* A line of the review: its words align with the page, and what is touched goes past them. */
+@utility review-row {
+  width: calc(100% + 2 * var(--space-3));
+  margin-inline: calc(-1 * var(--space-3));
+}
+
+@utility document-check {
+  animation: document-check var(--duration-entrada) var(--easing-mola);
+}
+
+@keyframes document-check {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* The registration's head, in the brand's color. */
+@utility registration-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background-image: linear-gradient(
+    160deg,
+    var(--palette-magenta-900),
+    var(--palette-magenta-800) 60%,
+    var(--palette-magenta-600)
+  );
+  color: var(--palette-brand-creme);
+
+  & > [data-slot="registration-arches"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--palette-brand-lilas);
+    opacity: 0.28;
+  }
+
+  & .bone {
+    background-color: color-mix(in srgb, var(--palette-brand-creme) 28%, transparent);
+  }
+}
+
+/* The person's photo, in the arch. */
+@utility registration-photo {
+  position: relative;
+  flex: none;
+  width: var(--size-arch-s);
+  aspect-ratio: 0.82;
+  overflow: hidden;
+  border: var(--stroke-default) solid
+    color-mix(in srgb, var(--palette-brand-creme) 32%, transparent);
+  border-bottom: 0;
+  border-radius: var(--size-arch-s) var(--size-arch-s) 0 0;
+  background-color: color-mix(in srgb, var(--palette-brand-midnight) 32%, transparent);
+
+  & > svg {
+    position: absolute;
+    inset: auto 0 0;
+    width: 70%;
+    margin-inline: auto;
+    fill: color-mix(in srgb, var(--palette-brand-creme) 36%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .document-check {
+    animation: none;
+  }
+}

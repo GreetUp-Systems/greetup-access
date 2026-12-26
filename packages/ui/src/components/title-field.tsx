@@ -4,6 +4,10 @@ import { type ComponentProps, useLayoutEffect, useRef } from "react";
 
 import { cn } from "@access/ui/lib/utils";
 
+/** The line of a big answer: border/accent in focus, border/danger with an error. */
+const lineClassName =
+  "border-b-2 border-border-strong text-text-primary outline-none placeholder:text-text-tertiary focus:border-border-accent aria-invalid:border-border-danger";
+
 const useBrowserLayoutEffect = typeof window === "undefined" ? () => undefined : useLayoutEffect;
 
 /**
@@ -44,10 +48,7 @@ function TitleField({
           ref.current = element;
         }
       }}
-      className={cn(
-        "title-field border-b-2 border-border-strong pt-1-5 pb-3 type-heading-h2 text-text-primary outline-none placeholder:text-text-tertiary focus:border-border-accent aria-invalid:border-border-danger",
-        className,
-      )}
+      className={cn("title-field pt-1-5 pb-3 type-heading-h2", lineClassName, className)}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (event.key === "Enter" && !event.defaultPrevented && !event.nativeEvent.isComposing) {
@@ -60,4 +61,23 @@ function TitleField({
   );
 }
 
-export { TitleField };
+/**
+ * Figma: Resposta em destaque (702:43). A short answer that is the whole question (the phone, the CEP), in
+ * Heading/H2 (H1 on the desktop) on a line and without a box. Its label and its error come from the
+ * screen.
+ */
+function TitleInput({ className, ...props }: ComponentProps<"input">) {
+  return (
+    <input
+      data-slot="title-input"
+      className={cn(
+        "w-full min-w-0 bg-transparent pt-1 pb-3 type-heading-h2 tabular-nums md:type-heading-h1",
+        lineClassName,
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { TitleField, TitleInput };
