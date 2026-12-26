@@ -3,7 +3,7 @@
 > **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026; a v2.2 (15F), em 24/12/2026; a v3.0 (15G),
 > em 26/12/2026
 >
-> **Versão:** 3.1 (a barra lateral plana, L10); 3.0 (15G: criar evento em seis perguntas, com o evento se formando na tela, a página do evento
+> **Versão:** 3.2 (15H: a tela principal do Recebimento, F1 a F6); 3.1 (a barra lateral plana, L10); 3.0 (15G: criar evento em seis perguntas, com o evento se formando na tela, a página do evento
 > que se edita tocando nela e a publicação, C1 a C13); 2.3 (Criar perfil mostra a conta em uso e recusa e-mail no nome, N9); 2.2 (15F: o Painel ao vivo, L1 a L9); 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
 > 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
 > página do evento com o resumo por seção e a publicação, E4–E7; a capa no cartaz do celular); 1.8
@@ -155,6 +155,20 @@ evento e na lista de Eventos, a E4 e a E5; a E6 e a E7 continuam valendo.
 
 ## 4. Entregas
 
+### Decisões da 15H (26/12/2026)
+
+O Recebimento no desenho aprovado, em duas entregas: a tela principal (F1 a F6, protótipo de 26/12/2026) e,
+depois, os formulários (termos, seus dados, documentos e o pedido de informações), uma pergunta por tela.
+
+| #   | Decisão                                                                                                                                                                                                                                                                                       |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1  | **Um arco de cinco partes, uma por etapa,** com "N de 5 etapas prontas". A parte pronta acende; a etapa atual pulsa; a que está a caminho tem uma luz que corre; o pedido da BlindPay é `bg/warning`, e a recusa ou a falha, `bg/danger`. Com as cinco, o arco se completa e aparece o visto. |
+| F2  | **`/producer/receiving` é sempre o resumo,** também no desktop: o que falta e um botão só. O formulário abre em `/terms`, `/data`, `/documents` ou `/rfi`, com "Voltar" desde o primeiro passo. Emenda a R9.                                                                                  |
+| F3  | **Enquanto a BlindPay analisa,** aparece o rascunho mais próximo do produtor, com "Abrir rascunho"; sem rascunho, "Criar evento".                                                                                                                                                             |
+| F4  | **Pronto,** a lista de etapas sai e entra "Como o dinheiro chega": quem compra paga por Pix, a BlindPay processa, cai na conta de recebimento.                                                                                                                                                |
+| F5  | **O limite de pessoa física** (US$ 10 mil por mês, R15) fica à vista no Pronto.                                                                                                                                                                                                               |
+| F6  | **Sem mudança na API** nem nas regras da verificação. "Em análise" deixa de ser amarelo: a cor fica para o que pede uma resposta.                                                                                                                                                             |
+
 | Parte | Conteúdo                                                                                                                                                                                          |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 15A   | Backend: tentativa atual na BlindPay, preço mínimo na visão do evento, vendidos e vendas por evento, resumo de vendas e vendas recentes; capa (R2), categoria e cidade no evento; base de cidades |
@@ -164,6 +178,7 @@ evento e na lista de Eventos, a E4 e a E5; a E6 e a E7 continuam valendo.
 | 15E   | Cadastro de brasileiro: ocupação, renda, movimentação, origem do dinheiro e do patrimônio, número do documento e comprovante de endereço, na API e nas telas (R11 a R15)                          |
 | 15G   | Criar evento em seis perguntas com a prévia, a página do evento que se edita tocando nela, a cena da publicação e a lista com cartazes (C1 a C13)                                                 |
 | 15F   | Painel ao vivo: um gráfico para dois números, o próximo evento com o arco, as vendas chegando, a configuração com o arco e os estados antes da primeira venda (L1 a L9)                           |
+| 15H   | Recebimento no desenho aprovado: a tela principal (F1 a F6) e, depois, os formulários                                                                                                             |
 
 Cada parte é um PR próprio, com a conferência visual 360/1440 registrada; a 15D vai em dois, o evento
 no sistema do produtor e a capa no cartaz da página pública. Ordem: 15A → 15B → SPEC-016
@@ -385,13 +400,11 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
   Pronto o perfil, entra no sistema, no Recebimento. Quem já tem perfil e abre `/producer/start`
   (pelo "Vender ingressos" do site ou pela URL) vai para `/producer`.
 - **Rotas (R9, v1.7):** as mesmas no desktop e no celular. `/producer/receiving` mostra a etapa
-  atual (no desktop, com a lista ao lado; na raiz do celular, o cartão da etapa com "Continuar" e a
-  lista abaixo) ou o resultado; `/terms`, `/data`, `/documents` e `/rfi` mostram a etapa (no
+  atual ou o resultado, com o arco, a ação e a lista das etapas ao lado (no celular, abaixo) (F1, F2); `/terms`, `/data`, `/documents` e `/rfi` mostram a etapa (no
   desktop, com a lista; no celular, página interna). Os passos de cada etapa usam `?passo=N` com
   entrada no histórico, para o voltar do navegador e do celular voltar um passo sem perder o que foi
   preenchido (R10). Uma etapa ou passo ainda não liberado, ou depois do envio, volta para o primeiro
-  pendente; recarregar sem os dados na memória volta para o começo de `/data`. No desktop, com RFI
-  aberto, `/producer/receiving` mostra direto a primeira pergunta.
+  pendente; recarregar sem os dados na memória volta para o começo de `/data`.
 - **Etapas:** Conta de recebimento, Termos da BlindPay, Seus dados, Documentos e Verificação, em
   linha do tempo (Etapa). Desktop: a lista à esquerda e a etapa à direita; celular: nas páginas
   internas, "Etapa N de 5" com o progresso em N/5; na raiz, a lista abaixo da etapa ou do resultado.
@@ -449,7 +462,7 @@ producer_not_found`), vai para `/producer/start`. A barra lateral guarda aberta 
 | `onboardingStatus` `ready`                                                | Pronto                     | "Criar evento"                                                                                                              |
 
 - **Campos do RFI**, uma seção por tela (R10), com "Pergunta N de M"; a última envia a resposta
-  inteira de uma vez. No celular, a raiz mostra o aviso com o prazo e "Responder", que abre
+  inteira de uma vez. A raiz mostra o prazo e "Responder", que abre
   `/producer/receiving/rfi`. Cada seção mostra `title` e `description` sem alteração; campo com `items` vira
   lista; campo de arquivo (chave terminada em `_file` ou `_files`, ou `multiple: true`) vira Envio de
   arquivo; os demais, Campo de texto. `required` e `regex` validam antes do envio; o prazo vem de
@@ -755,6 +768,8 @@ a ponta da SPEC-005.
 
 ## 13. Definição de pronto
 
+- [ ] 15H: Recebimento, a tela principal e os formulários, com testes e conferência visual em 360/1440,
+      claro e escuro.
 - [x] 15G: criar evento em seis perguntas, a página do evento e a publicação, com testes e conferência
       visual em 360/1440, claro e escuro (26/12/2026).
 - [x] 15F: Painel ao vivo, com testes e conferência visual em 360/1440, claro e escuro (26/12/2026).
