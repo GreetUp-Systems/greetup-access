@@ -43,9 +43,9 @@ export function AccountSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex w-full items-center gap-3 rounded-md bg-bg-canvas p-2 inset-ring inset-ring-border-subtle group-data-[collapsible=icon]:w-control-md group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0-5"
+      className="flex w-full items-center gap-2-5 p-2 group-data-[collapsible=icon]:size-control-sm group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
     >
-      <Skeleton className="size-avatar-m shrink-0 rounded-full" />
+      <Skeleton className="size-avatar-s shrink-0 rounded-full" />
       <div className="flex min-w-0 flex-col gap-2 group-data-[collapsible=icon]:hidden">
         <TextSkeleton text="Casa Fluida" type="type-body-m-strong" height="h-3" />
         <TextSkeleton text="voce@email.com" type="type-body-s" height="h-3" />

@@ -41,9 +41,7 @@ function Frame({ defaultOpen, pathname, eventCount, account, children }: FramePr
     <TooltipProvider>
       <SidebarProvider defaultOpen={defaultOpen}>
         <ProducerSidebar pathname={pathname} eventCount={eventCount} account={account} />
-        <SidebarInset
-          className={cn("px-4 pt-2 md:pt-8 md:pr-8 md:pb-8 md:pl-0", tabBar ? "pb-24" : "pb-8")}
-        >
+        <SidebarInset className={cn("px-4 pt-2 md:p-8", tabBar ? "pb-24" : "pb-8")}>
           {children}
         </SidebarInset>
         {tabBar ? <ProducerTabBar pathname={pathname} /> : null}
