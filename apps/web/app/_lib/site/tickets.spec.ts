@@ -1,21 +1,21 @@
 import type { TicketView } from "../api/tickets";
 import {
   backHref,
-  cardState,
   countdown,
   dateAndCity,
   eventDetail,
+  eventMoment,
   groupByEvent,
   sharedTicketType,
   splitByTab,
-  swipeCaption,
+  ticketCode,
   ticketCount,
-  ticketItem,
+  ticketPosition,
   ticketsHeading,
-  ticketsLine,
   ticketState,
   ticketsTab,
-  venueAndAddress,
+  ticketTypes,
+  upcomingCount,
   venueAndCity,
 } from "./tickets";
 
@@ -149,8 +149,8 @@ describe("counts and the type badge", () => {
     expect(sharedTicketType([pista, vip])).toBeNull();
     expect(sharedTicketType([pista, otherPista])).toBeNull();
     expect(sharedTicketType([])).toBeNull();
-    expect(ticketsLine([pista])).toBe("1 ingresso · Pista");
-    expect(ticketsLine([pista, vip])).toBe("2 ingressos");
+    expect(ticketTypes([pista])).toBe("Pista");
+    expect(ticketTypes([pista, vip, ticket(ev)])).toBe("2 tipos");
   });
 });
 
@@ -180,25 +180,84 @@ describe("countdown", () => {
   });
 });
 
+describe("eventMoment", () => {
+  const at = (startsAt: string, overrides: EventOverrides = {}) =>
+    eventMoment(event("e", { startsAt, ...overrides }), now);
+
+  it("counts the days until the day of the event", () => {
+    expect(at("2026-10-12T00:00:00.000Z")).toEqual({ moment: "ahead", when: "Em 4 dias" });
+    expect(at("2026-10-08T23:00:00.000Z")).toEqual({ moment: "ahead", when: "Amanhã" });
+  });
+
+  it("on the day, says how long is left, by the minute", () => {
+    const left = (startsAt: string) => at(startsAt).when;
+    expect(at("2026-10-07T16:20:00.000Z")).toEqual({
+      moment: "live",
+      when: "Hoje, começa em 3 h 20 min",
+    });
+    expect(left("2026-10-07T16:00:00.000Z")).toBe("Hoje, começa em 3 h");
+    expect(left("2026-10-07T13:20:00.000Z")).toBe("Hoje, começa em 20 min");
+    // Never "0 min": the last minute still counts as one.
+    expect(left("2026-10-07T13:00:05.000Z")).toBe("Hoje, começa em 1 min");
+    expect(left("2026-10-07T13:59:30.000Z")).toBe("Hoje, começa em 1 h");
+  });
+
+  it("is happening from the start to the end, and over after it", () => {
+    const started = "2026-10-07T13:00:00.000Z";
+    expect(at(started, { endsAt: "2026-10-07T20:00:00.000Z" })).toEqual({
+      moment: "live",
+      when: "Acontecendo agora",
+    });
+    expect(at("2026-10-07T12:00:00.000Z", { endsAt: "2026-10-07T12:59:00.000Z" })).toEqual({
+      moment: "past",
+      when: "Já aconteceu",
+    });
+    // Without an end, an event that started is already Anterior (M2).
+    expect(at("2026-10-07T12:59:00.000Z").moment).toBe("past");
+  });
+
+  it("a cancelled event is cancelled, ahead, on the day or behind", () => {
+    for (const startsAt of [
+      "2026-12-01T22:00:00.000Z",
+      "2026-10-07T16:20:00.000Z",
+      "2026-09-01T22:00:00.000Z",
+    ]) {
+      expect(at(startsAt, { status: "cancelled" })).toEqual({
+        moment: "cancelled",
+        when: "Evento cancelado",
+      });
+    }
+  });
+});
+
+describe("upcomingCount", () => {
+  it("counts the tickets of the events ahead, not the events", () => {
+    const ahead = event("a");
+    const cancelled = event("c", { status: "cancelled" });
+    const past = event("p", { startsAt: "2026-09-01T22:00:00.000Z" });
+    expect(
+      upcomingCount([ticket(ahead), ticket(ahead), ticket(cancelled), ticket(past)], now),
+    ).toBe(2);
+    expect(upcomingCount([], now)).toBe(0);
+  });
+});
+
 describe("states", () => {
-  it("cancels the card and the ticket of a cancelled event, issued or not", () => {
+  it("cancels the ticket of a cancelled event, issued or not", () => {
     const cancelled = event("c", { status: "cancelled", startsAt: "2026-12-01T22:00:00.000Z" });
-    expect(cardState(cancelled, now)).toBe("cancelled");
     expect(ticketState(ticket(cancelled))).toBe("cancelled");
     expect(ticketState(ticket(cancelled, { status: "pending_mint", code: null }))).toBe(
       "cancelled",
     );
   });
 
-  it("fades a past card and keeps its ticket valid", () => {
+  it("keeps the ticket of a past event valid", () => {
     const past = event("p", { startsAt: "2026-09-01T22:00:00.000Z" });
-    expect(cardState(past, now)).toBe("past");
     expect(ticketState(ticket(past))).toBe("valid");
   });
 
   it("shows an upcoming ticket as issuing until it is issued", () => {
     const upcoming = event("u");
-    expect(cardState(upcoming, now)).toBe("default");
     expect(ticketState(ticket(upcoming, { status: "pending_mint", code: null }))).toBe("issuing");
     expect(ticketState(ticket(upcoming))).toBe("valid");
   });
@@ -217,7 +276,6 @@ describe("place per surface", () => {
 
   it("writes each surface as the Figma does", () => {
     expect(venueAndCity(full)).toBe("Casa Fluida · São Paulo");
-    expect(venueAndAddress(full)).toBe("Casa Fluida · Rua Augusta, 1200, São Paulo");
     expect(dateAndCity(full)).toBe("Sex, 6 nov · São Paulo");
     expect(eventDetail(full)).toBe("Sex, 6 de novembro, 20h · Casa Fluida, São Paulo");
   });
@@ -230,34 +288,24 @@ describe("place per surface", () => {
       city: null,
     });
     expect(venueAndCity(bare)).toBeNull();
-    expect(venueAndAddress(bare)).toBeNull();
     expect(dateAndCity(bare)).toBe("Sex, 6 nov");
     expect(eventDetail(bare)).toBe("Sex, 6 de novembro, 20h");
     const noCity = event("e", { city: null });
     expect(venueAndCity(noCity)).toBe("Casa Fluida");
-    expect(venueAndAddress(noCity)).toBe("Casa Fluida · Rua Augusta, 1200");
-    expect(venueAndAddress(event("e", { venueName: null }))).toBe("Rua Augusta, 1200, São Paulo");
   });
 });
 
 describe("opened ticket texts", () => {
-  it("names the list and the swipe in the singular and the plural", () => {
+  it("names the list and says which ticket is in view", () => {
     expect(ticketsHeading(1)).toBe("Seu ingresso");
     expect(ticketsHeading(3)).toBe("Seus 3 ingressos");
-    expect(swipeCaption(0, 1)).toBeNull();
-    expect(swipeCaption(0, 2)).toBe("Ingresso 1 de 2 · deslize para ver o outro");
-    expect(swipeCaption(2, 3)).toBe("Ingresso 3 de 3 · deslize para ver os outros");
+    expect(ticketPosition(0, 1)).toBe("Seu ingresso");
+    expect(ticketPosition(1, 3)).toBe("Ingresso 2 de 3");
   });
 
-  it("writes the item and its code, with dots while it is issued", () => {
+  it("writes the code, with dots while the ticket is issued", () => {
     const ev = event("e");
-    expect(ticketItem(ticket(ev, { code: "AX-0042" }), 1)).toEqual({
-      title: "Ingresso 1 · Pista",
-      code: "Código AX-0042",
-    });
-    expect(ticketItem(ticket(ev, { code: null, status: "pending_mint" }), 2)).toEqual({
-      title: "Ingresso 2 · Pista",
-      code: "Código AX-····",
-    });
+    expect(ticketCode(ticket(ev, { code: "AX-0042" }))).toBe("AX-0042");
+    expect(ticketCode(ticket(ev, { code: null, status: "pending_mint" }))).toBe("AX-····");
   });
 });

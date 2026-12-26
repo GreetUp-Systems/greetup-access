@@ -1,3 +1,5 @@
+import type { TicketMoment } from "@access/ui/components/ticket-pass";
+
 import type { TicketView } from "../api/tickets";
 import { formatDaysUntil, formatEventStart, formatShortDate } from "../format";
 import { eventPlace, isOver } from "../producer/events";
@@ -88,11 +90,13 @@ export function sharedTicketType(tickets: readonly TicketView[]): string | null 
     : null;
 }
 
-/** "1 ingresso · Pista" under a row, or just the count when the types differ. */
-export function ticketsLine(tickets: readonly TicketView[]): string {
-  const type = sharedTicketType(tickets);
-  const count = ticketCount(tickets.length);
-  return type === null ? count : `${count} · ${type}`;
+/** The type under the count on the stub: "Pista", or how many there are of them. */
+export function ticketTypes(tickets: readonly TicketView[]): string {
+  const shared = sharedTicketType(tickets);
+  if (shared !== null) {
+    return shared;
+  }
+  return `${new Set(tickets.map((ticket) => ticket.ticketType.id)).size} tipos`;
 }
 
 /**
@@ -105,12 +109,37 @@ export function countdown(event: TicketEvent, now: Date): string {
     : formatDaysUntil(event.startsAt, now);
 }
 
-/** The card's state (M3): cancelled, past and not cancelled (faded, no badge), or upcoming. */
-export function cardState(event: TicketEvent, now: Date): "default" | "past" | "cancelled" {
+const minuteMs = 60_000;
+
+/** "3 h 20 min", "3 h", "20 min": what is left, never less than a minute. */
+function timeLeft(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / minuteMs));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours === 0 ? "" : `${hours} h`, rest === 0 ? "" : `${rest} min`]
+    .filter((part) => part !== "")
+    .join(" ");
+}
+
+/**
+ * How far the event is, on its ticket (M24, M25): the countdown in days, how long is left on the day,
+ * and what became of it afterwards. `live` is today, or happening now: the ticket is shown at the door.
+ */
+export function eventMoment(event: TicketEvent, now: Date): { moment: TicketMoment; when: string } {
   if (event.status === "cancelled") {
-    return "cancelled";
+    return { moment: "cancelled", when: "Evento cancelado" };
   }
-  return isOver(event, now) ? "past" : "default";
+  if (isOver(event, now)) {
+    return { moment: "past", when: "Já aconteceu" };
+  }
+  const left = new Date(event.startsAt).getTime() - now.getTime();
+  if (left <= 0) {
+    return { moment: "live", when: "Acontecendo agora" };
+  }
+  const days = formatDaysUntil(event.startsAt, now);
+  return days === "Hoje"
+    ? { moment: "live", when: `Hoje, começa em ${timeLeft(left)}` }
+    : { moment: "ahead", when: days };
 }
 
 /**
@@ -127,19 +156,12 @@ export function ticketState(ticket: TicketView): "valid" | "issuing" | "cancelle
 const present = (part: string | null | undefined): part is string =>
   typeof part === "string" && part !== "";
 
-/** "Casa Fluida · São Paulo": the card, the phone highlight and the Ingresso (M9). */
+/** "Casa Fluida · São Paulo": on the ticket (M9, M20). */
 export function venueAndCity(event: TicketEvent): string | null {
   return eventPlace(event);
 }
 
-/** "Casa Fluida · Rua Augusta, 1200, São Paulo": the desktop's wide highlight (M9). */
-export function venueAndAddress(event: TicketEvent): string | null {
-  const address = [event.address, event.city?.name].filter(present).join(", ");
-  const parts = [event.venueName, address].filter(present);
-  return parts.length === 0 ? null : parts.join(" · ");
-}
-
-/** "Qui, 5 nov · Rio de Janeiro": a row on the phone and an Anteriores card (M9). */
+/** "Qui, 5 nov · Rio de Janeiro": the other events and Anteriores (M9). */
 export function dateAndCity(event: TicketEvent): string {
   return [formatShortDate(event.startsAt), event.city?.name].filter(present).join(" · ");
 }
@@ -155,18 +177,17 @@ export function ticketsHeading(count: number): string {
   return count === 1 ? "Seu ingresso" : `Seus ${count} ingressos`;
 }
 
-/** "Ingresso 1 de 3 · deslize para ver os outros" under the phone's carousel; none for one. */
-export function swipeCaption(index: number, count: number): string | null {
-  if (count <= 1) {
-    return null;
-  }
-  return `Ingresso ${index + 1} de ${count} · deslize para ver ${count === 2 ? "o outro" : "os outros"}`;
+/** "Ingresso 1 de 3" over the ticket on the phone and at the door; "Seu ingresso" for one. */
+export function ticketPosition(index: number, count: number): string {
+  return count <= 1 ? ticketsHeading(count) : `Ingresso ${index + 1} de ${count}`;
 }
 
-/** "Ingresso 1 · Pista" and "Código AX-0042" in the desktop list. */
-export function ticketItem(ticket: TicketView, position: number): { title: string; code: string } {
-  return {
-    title: `Ingresso ${position} · ${ticket.ticketType.name}`,
-    code: `Código ${ticket.code ?? "AX-····"}`,
-  };
+/** The ticket's code, or its place while it is being issued. */
+export function ticketCode(ticket: TicketView): string {
+  return ticket.code ?? "AX-····";
+}
+
+/** How many tickets are of events ahead, for the Conta (SPEC-016 S34). */
+export function upcomingCount(tickets: readonly TicketView[], now: Date): number {
+  return tickets.filter((ticket) => !isPastEvent(ticket.event, now)).length;
 }

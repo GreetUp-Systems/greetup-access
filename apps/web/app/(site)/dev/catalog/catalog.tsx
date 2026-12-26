@@ -33,7 +33,6 @@ import {
   CarouselDots,
   CarouselItem,
 } from "@access/ui/components/carousel";
-import { EventCard } from "@access/ui/components/event-card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,6 +55,7 @@ import { Input, type InputProps } from "@access/ui/components/input";
 import { NativeSelect, NativeSelectOption } from "@access/ui/components/native-select";
 import { Pix, type PixState } from "@access/ui/components/pix";
 import { Progress } from "@access/ui/components/progress";
+import { QrPlate } from "@access/ui/components/qr-plate";
 import { SegmentedControl, SegmentedControlItem } from "@access/ui/components/segmented-control";
 import {
   Sidebar,
@@ -74,6 +74,8 @@ import { Step, Steps, type StepState } from "@access/ui/components/step";
 import { TabBar, TabBarItem } from "@access/ui/components/tab-bar";
 import { Tabs, TabsList, TabsTrigger } from "@access/ui/components/tabs";
 import { Ticket as TicketCard, type TicketState } from "@access/ui/components/ticket";
+import { TicketPass } from "@access/ui/components/ticket-pass";
+import { TicketPile, TicketStrip } from "@access/ui/components/ticket-strip";
 import { TooltipProvider } from "@access/ui/components/tooltip";
 import { Trend } from "@access/ui/components/trend";
 import {
@@ -137,12 +139,8 @@ const frame = {
   fileField: { width: 480 },
   fileFieldPhone: { width: 286 },
   coverField: { width: 640 },
-  // Cartão de evento (154:601): the phone (328), a desktop grid card (384), an Anteriores card (282)
-  // and the Destaque largo (1200, the page's content).
+  // Ingresso com canhoto (660:652) on the phone.
   card: { width: 328 },
-  gridCard: { width: 384 },
-  pastCard: { width: 282 },
-  wideCard: { width: 1200 },
   menu: { height: 300 },
 } as const;
 
@@ -690,103 +688,74 @@ export function Catalog({
         </div>
       </Section>
 
-      <Section id="event-card" title="Cartão de evento">
+      <Section id="ticket-pass" title="Ingresso com canhoto">
         <div className="flex flex-col gap-8">
           <div className="flex flex-wrap items-start gap-8">
-            <EventCard
-              type="feature"
-              heading="h2"
-              title="Festival de Inverno"
-              coverUrl={null}
-              date="Seg, 12 out · 21h"
-              place="Casa Fluida · São Paulo"
-              countdown="Em 6 dias"
-              badges={["2 ingressos", "Pista"]}
-              action={
-                <Button variant="inverse" size="l">
-                  Mostrar ingresso
-                </Button>
-              }
-              style={frame.card}
-            />
-            <EventCard
-              type="feature"
-              asChild
-              title="Noite de Jazz"
-              coverUrl={null}
-              date="Qui, 5 nov · 20h"
-              place="Blue Note · Rio de Janeiro"
-              countdown="Em 30 dias"
-              badges={["1 ingresso", "Pista"]}
-              style={frame.gridCard}
-            >
-              <a href="#event-card" />
-            </EventCard>
-            <div className="flex flex-col gap-3" style={frame.card}>
-              <EventCard
-                type="row"
-                asChild
-                state="default"
-                title="Noite de Jazz"
-                coverUrl={null}
-                detail="Qui, 5 nov · Rio de Janeiro"
-                tickets="1 ingresso · Pista"
-              >
-                <a href="#event-card" />
-              </EventCard>
-              <EventCard
-                type="row"
-                asChild
-                state="past"
-                title="Show de Verão"
-                coverUrl={null}
-                detail="Dom, 21 dez · Salvador"
-              >
-                <a href="#event-card" />
-              </EventCard>
-              <EventCard
-                type="row"
-                asChild
-                state="cancelled"
-                title="Workshop de Foto"
-                coverUrl={null}
-                detail="Ter, 28 out · Belo Horizonte"
-              >
-                <a href="#event-card" />
-              </EventCard>
-            </div>
-            <EventCard
-              type="row"
-              state="past"
-              title="Noite de Poesia"
-              coverUrl={null}
-              detail="Sex, 9 mai · São Paulo"
-              style={frame.pastCard}
-            />
+            {(
+              [
+                ["ahead", "Em 6 dias"],
+                ["live", "Hoje, começa em 3 h 20 min"],
+                ["past", "Já aconteceu"],
+                ["cancelled", "Evento cancelado"],
+              ] as const
+            ).map(([moment, when]) => (
+              <div key={moment} style={frame.card}>
+                <TicketPass
+                  layout="open"
+                  moment={moment}
+                  when={when}
+                  coverUrl={null}
+                  title={<p className="type-heading-h3">Festival de Inverno</p>}
+                  date="Seg, 12 out · 21h"
+                  place="Casa Fluida · São Paulo"
+                  stub={
+                    <div className="flex flex-col items-center gap-2 pt-5">
+                      <QrPlate state="code" value="AX-0042" label="QR Code do ingresso AX-0042" />
+                      <span className="type-mono-l">AX-0042</span>
+                    </div>
+                  }
+                />
+              </div>
+            ))}
           </div>
-          <EventCard
-            type="wide"
-            heading="h2"
-            title="Festival de Inverno"
+          <TicketPass
+            layout="card"
+            moment="live"
+            when="Hoje, começa em 3 h 20 min"
             coverUrl={null}
-            date="Seg, 12 de outubro, 21h"
-            place="Casa Fluida · Rua Augusta, 1200, São Paulo"
-            countdown="Em 6 dias"
-            badges={["2 ingressos", "Pista"]}
-            action={
-              <Button variant="inverse" size="l">
-                Mostrar ingresso
-              </Button>
+            title={<h3 className="type-heading-h2 md:type-heading-h1">Festival de Inverno</h3>}
+            date="Seg, 12 out · 21h"
+            place="Casa Fluida · São Paulo"
+            stub={
+              <div className="flex h-full items-center justify-between gap-3 px-5 md:flex-col md:justify-center">
+                <span className="type-body-l-strong">2 ingressos</span>
+                <Button variant="inverse">Mostrar na entrada</Button>
+              </div>
             }
-            secondaryAction={
-              <Button variant="ghost" size="l">
-                Ver evento
-              </Button>
-            }
-            className="hidden md:flex"
-            style={frame.wideCard}
           />
         </div>
+      </Section>
+
+      <Section id="ticket-strip" title="Fita de ingresso">
+        <TicketPile>
+          {[
+            ["Noite de Jazz", "Qui, 5 nov · Rio de Janeiro", "1 ingresso", "Em 30 dias"],
+            ["Feira Criativa", "Sáb, 14 nov · Curitiba", "3 ingressos", "Em 39 dias"],
+          ].map(([title, detail, count, when]) => (
+            <li key={title}>
+              <TicketStrip
+                asChild
+                coverUrl={null}
+                title={title}
+                detail={detail}
+                count={count}
+                when={when}
+              >
+                <a href="#ticket-strip" />
+              </TicketStrip>
+            </li>
+          ))}
+        </TicketPile>
       </Section>
 
       <Section id="top-bar" title="Barra superior">
