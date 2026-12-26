@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
+import { ChevronRight, ChevronsUpDown, PanelLeft } from "lucide-react";
 import { Slot } from "radix-ui";
 import {
   type ComponentProps,
@@ -19,10 +19,10 @@ import { cn } from "@access/ui/lib/utils";
 
 /**
  * Figma: Barra lateral (282:572) with Item de navegação (280:289), Conta na barra lateral (281:292)
- * and Alça da barra lateral (281:369). The desktop navigation of the producer
- * system: a floating bg/surface panel 12 from the edges, size/sidebar open or size/sidebar-collapsed
- * with icons only (⌘B), remembered in a cookie. Phones use the Barra de abas instead, so there is no
- * mobile sheet. shadcn/ui Sidebar (variant floating, collapsible icon), adapted.
+ * and Botão da barra lateral (281:369). The desktop navigation of the producer system: flush with the
+ * window's edge and as tall as it, on bg/surface, told from the page by its tone alone (SPEC-015 L10);
+ * size/sidebar open or size/sidebar-collapsed with icons only (⌘B), remembered in a cookie. Phones use
+ * the Barra de abas instead, so there is no mobile sheet. shadcn/ui Sidebar (collapsible icon), adapted.
  */
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -105,15 +105,15 @@ function Sidebar({ className, children, ...props }: ComponentProps<"aside">) {
       data-collapsible={state === "collapsed" ? "icon" : ""}
       className="group peer hidden md:block"
     >
-      {/* Keeps the panel's place in the layout: 12 to its left, 24 to the content. */}
+      {/* Keeps the sidebar's place in the layout. */}
       <div
         data-slot="sidebar-gap"
-        className="mr-6 ml-3 w-sidebar transition-all duration-200 ease-linear group-data-[collapsible=icon]:w-sidebar-collapsed"
+        className="w-sidebar transition-all duration-(--duration-troca) ease-entrada group-data-[collapsible=icon]:w-sidebar-collapsed motion-reduce:transition-none"
       />
       <aside
         data-slot="sidebar-container"
         className={cn(
-          "glass fixed inset-y-3 left-3 z-10 flex w-sidebar flex-col gap-6 rounded-xl px-4 pt-5 pb-4 text-text-primary transition-all duration-200 ease-linear group-data-[collapsible=icon]:w-sidebar-collapsed group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-3",
+          "fixed inset-y-0 left-0 z-10 flex w-sidebar flex-col gap-5 bg-bg-surface p-3 text-text-primary transition-all duration-(--duration-troca) ease-entrada group-data-[collapsible=icon]:w-sidebar-collapsed group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-3 motion-reduce:transition-none",
           className,
         )}
         {...props}
@@ -124,31 +124,44 @@ function Sidebar({ className, children, ...props }: ComponentProps<"aside">) {
   );
 }
 
-/** Figma: Alça da barra lateral. The round button on the panel's edge that closes or opens it. */
+/**
+ * Figma: Botão da barra lateral. Open, it closes the sidebar, at the end of the logo's row. Closed, it is
+ * a tab that comes out of the same end, always in sight, to open it.
+ */
 function SidebarTrigger({ className, onClick, ...props }: ComponentProps<"button">) {
   const { open, toggleSidebar } = useSidebar();
+  const label = open ? "Recolher barra lateral" : "Abrir barra lateral";
   return (
-    <button
-      type="button"
-      data-slot="sidebar-trigger"
-      aria-label={open ? "Recolher barra lateral" : "Abrir barra lateral"}
-      aria-expanded={open}
-      className={cn(
-        "absolute top-5 -right-3 z-10 mt-2 flex size-icon-lg items-center justify-center rounded-full border border-border-subtle bg-bg-surface text-icon-secondary shadow-elevation-1 outline-none hover:text-icon-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-border-accent [&_svg]:size-icon-sm",
-        className,
-      )}
-      onClick={(event) => {
-        onClick?.(event);
-        toggleSidebar();
-      }}
-      {...props}
-    >
-      {open ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
-    </button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          data-slot="sidebar-trigger"
+          aria-label={label}
+          aria-expanded={open}
+          className={cn(
+            "flex h-control-sm shrink-0 cursor-pointer items-center justify-center rounded-md text-icon-secondary outline-none hover:text-icon-primary focus-visible:outline-2 focus-visible:outline-border-accent focus-visible:outline-solid",
+            open
+              ? "w-control-sm hover:bg-bg-subtle [&_svg]:size-icon-md"
+              : // Easier to reach than it is wide.
+                "absolute top-3 left-full w-5 rounded-l-none bg-bg-surface transition-all duration-(--duration-troca) ease-entrada before:absolute before:-inset-1-5 hover:w-6 motion-reduce:transition-none [&_svg]:size-icon-sm",
+            className,
+          )}
+          onClick={(event) => {
+            onClick?.(event);
+            toggleSidebar();
+          }}
+          {...props}
+        >
+          {open ? <PanelLeft aria-hidden /> : <ChevronRight aria-hidden />}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
-/** The page next to the panel. */
+/** The page next to the sidebar. */
 function SidebarInset({ className, ...props }: ComponentProps<"main">) {
   return (
     <main
@@ -159,12 +172,15 @@ function SidebarInset({ className, ...props }: ComponentProps<"main">) {
   );
 }
 
-/** Figma: Topo, the logo. */
+/** Figma: Topo, the logo and the button that closes the sidebar. */
 function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-header"
-      className={cn("flex w-full flex-col group-data-[collapsible=icon]:items-center", className)}
+      className={cn(
+        "flex w-full items-center justify-between group-data-[collapsible=icon]:justify-center",
+        className,
+      )}
       {...props}
     />
   );
@@ -199,7 +215,7 @@ function SidebarMenu({ className, ...props }: ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       className={cn(
-        "relative flex w-full flex-col gap-1 group-data-[collapsible=icon]:items-center",
+        "flex w-full flex-col gap-0-5 group-data-[collapsible=icon]:items-center",
         className,
       )}
       {...props}
@@ -241,9 +257,9 @@ function SidebarMenuButton({
       data-active={isActive}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "group/menu-button flex h-control-md w-full items-center gap-3 rounded-md px-3 text-left type-body-m-strong text-text-secondary outline-none hover:bg-bg-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-border-accent [&>span:first-of-type]:flex-1 [&>span:first-of-type]:truncate [&>svg]:size-icon-md [&>svg]:shrink-0 [&>svg]:text-icon-secondary hover:[&>svg]:text-icon-primary",
-        "data-[active=true]:bg-transparent data-[active=true]:text-text-primary data-[active=true]:[&>svg]:text-icon-accent",
-        "group-data-[collapsible=icon]:size-control-md group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>span:first-of-type]:sr-only group-data-[collapsible=icon]:[&>span:not(:first-of-type)]:hidden",
+        "group/menu-button flex h-control-sm w-full items-center gap-2-5 rounded-md px-2 text-left type-body-m-strong text-text-secondary outline-none hover:bg-bg-subtle hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-accent focus-visible:outline-solid [&>span:first-of-type]:flex-1 [&>span:first-of-type]:truncate [&>svg]:size-icon-md [&>svg]:shrink-0",
+        "data-[active=true]:bg-bg-subtle data-[active=true]:text-text-primary",
+        "group-data-[collapsible=icon]:size-control-sm group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&>span:first-of-type]:sr-only group-data-[collapsible=icon]:[&>span:not(:first-of-type)]:hidden",
         className,
       )}
       {...props}
@@ -262,13 +278,13 @@ function SidebarMenuButton({
   );
 }
 
-/** Figma: Selo. The count of an item; on hover bg/surface, selected bg/accent-subtle. */
+/** Figma: Contagem. How many an item has, plain at the end of its row. */
 function SidebarMenuBadge({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       data-slot="sidebar-menu-badge"
       className={cn(
-        "flex h-status-s min-w-status-s items-center justify-center rounded-full bg-bg-subtle px-1-5 type-badge-s text-text-secondary group-hover/menu-button:bg-bg-surface group-data-[active=true]/menu-button:bg-bg-accent-subtle group-data-[active=true]/menu-button:text-text-accent",
+        "type-body-s text-text-tertiary tabular-nums group-data-[active=true]/menu-button:text-text-secondary",
         className,
       )}
       {...props}
@@ -285,8 +301,7 @@ type SidebarAccountButtonProps = ComponentProps<"button"> & {
 
 /**
  * Figma: Conta na barra lateral. Who is signed in, at the bottom: it opens the account menu, and
- * while it is open (data-state=open) it turns bg/subtle. The edge is an inset ring, so the button
- * keeps Figma's 56 with the 40 avatar inside.
+ * while it is open (data-state=open) it stays bg/subtle.
  */
 function SidebarAccountButton({
   initials,
@@ -300,17 +315,17 @@ function SidebarAccountButton({
       type="button"
       data-slot="sidebar-account"
       className={cn(
-        "flex w-full items-center gap-3 rounded-md bg-bg-canvas p-2 text-left inset-ring inset-ring-border-subtle outline-none hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-border-accent data-[state=open]:bg-bg-subtle",
-        "group-data-[collapsible=icon]:w-control-md group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0-5",
+        "flex w-full cursor-pointer items-center gap-2-5 rounded-md p-2 text-left outline-none hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-border-accent focus-visible:outline-solid data-[state=open]:bg-bg-subtle",
+        "group-data-[collapsible=icon]:size-control-sm group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0",
         className,
       )}
       {...props}
     >
       {/* The initials repeat the name, so screen readers hear the name and the e-mail only. */}
-      <Avatar size="m" aria-hidden>
-        <AvatarFallback>{initials}</AvatarFallback>
+      <Avatar aria-hidden className="bg-bg-subtle">
+        <AvatarFallback className="text-text-primary">{initials}</AvatarFallback>
       </Avatar>
-      <span className="flex min-w-0 flex-1 flex-col gap-0-5 group-data-[collapsible=icon]:sr-only">
+      <span className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:sr-only">
         <span className="truncate type-body-m-strong text-text-primary">{name}</span>
         <span className="truncate type-body-s text-text-tertiary">{email}</span>
       </span>

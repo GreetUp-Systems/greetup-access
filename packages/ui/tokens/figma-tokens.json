@@ -900,13 +900,13 @@
           "name": "size/sidebar",
           "type": "FLOAT",
           "web": "var(--size-sidebar)",
-          "values": { "Value": 256 }
+          "values": { "Value": 240 }
         },
         {
           "name": "size/sidebar-collapsed",
           "type": "FLOAT",
           "web": "var(--size-sidebar-collapsed)",
-          "values": { "Value": 72 }
+          "values": { "Value": 60 }
         },
         {
           "name": "size/avatar-s",
