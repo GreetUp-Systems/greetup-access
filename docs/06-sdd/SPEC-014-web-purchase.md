@@ -3,12 +3,12 @@
 > **Status:** 9A a 9E implementadas (9D no PR #34, 12/10/2026; 9E em 24/12/2026). A compra foi validada
 > no staging em 24/12/2026, antes da 9E; falta ver a 9E num Pix do staging (§11)
 >
-> **Versão:** 1.8 (9E: a compra em movimento e o "Pagamento recebido", M14 a M19, aprovada em 24/12/2026);
+> **Versão:** 1.9 (9F: Meus ingressos no desenho aprovado, M20 a M27, aprovada em 26/12/2026); 1.8 (9E: a compra em movimento e o "Pagamento recebido", M14 a M19, aprovada em 24/12/2026);
 > 1.7 (a ativação da conta espera o ingresso sair); 1.6 (cópia recusada pelo navegador e a cidade na página do evento, achados na validação real);
 > 1.5 (decisões da 9D que o Figma não fechava, M7–M13); 1.4 (decisões da 9D, M1–M6); 1.3
 > (o "Entrar" fica na página; a capa no cartaz passa à SPEC-015 15D; 9D na moldura da SPEC-016 16A)
 >
-> **Atualizada em:** 24/12/2026
+> **Atualizada em:** 26/12/2026
 >
 > **Aprovada em:** 04/10/2026
 >
@@ -80,6 +80,24 @@ Compra e em "Fundações · Movimento".
 | M18 | **Arcos da marca em tela de tarefa:** abrem uma vez, no pagamento recebido e no ingresso pronto, nunca atrás de texto que se está lendo. Emenda o guia da marca, que não os admitia no checkout.                                                                                                                                                                                                     |
 | M19 | **Sem biblioteca de animação:** CSS, `canvas` para o QR em movimento e as transições de tela do navegador (View Transitions), que levam a placa e o cartão de uma cena à outra. Navegador sem elas troca a cena de uma vez. Tempos e curvas vêm dos tokens. Só `transform`, `opacity` e traço são animados. Com `prefers-reduced-motion`, as cenas viram trocas de opacidade e o que se repete para. |
 
+### Decisões da 9F · Meus ingressos (26/12/2026)
+
+O desenho aprovado no protótipo de 26/12/2026. Muda a aparência e o caminho até o QR Code; as regras de quem
+vê o quê (M1 a M3, SPEC-008) continuam.
+
+| #   | Decisão                                                                                                                                                                                                                                                                                                                                  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M20 | **Cada evento é um ingresso com canhoto:** o próximo aparece inteiro, com o cartaz, a luz da capa e, no canhoto, "2 ingressos", o tipo e "Mostrar ingresso". Os outros ficam empilhados embaixo no celular, como numa carteira, e em grade de três no desktop. Substitui os cartões da M6.                                               |
+| M21 | **O tocado vira o aberto:** o cartão cresce e o cartaz vai para o lugar dele, na hora, porque a lista já tem tudo menos o QR; voltar faz o caminho inverso. Navegador sem transições de tela, ou com menos movimento pedido, troca de uma vez.                                                                                           |
+| M22 | **Só o canhoto desliza** entre os ingressos do mesmo evento; o cartaz e os dados ficam. No celular, "Ingresso 1 de 3" e os pontos vão para o alto. Emenda a M11.                                                                                                                                                                         |
+| M23 | **Na entrada:** tocar no QR Code abre o código sozinho, em tela cheia e clara, com o código e o tipo embaixo, e dali também se passa para o próximo ingresso. A tela fica acesa enquanto ele está aberto, onde o navegador deixa (`navigator.wakeLock`); onde não deixa, nada é dito. Só para ingresso emitido, de evento não cancelado. |
+| M24 | **No dia do evento**, a contagem diz quanto falta ("Hoje, começa em 3 h 20 min", e "Acontecendo agora" do início ao fim), e o botão do canhoto vira "Mostrar na entrada", que abre direto a M23.                                                                                                                                         |
+| M25 | **O estado é o que se vê:** sem o selo "Válido", porque o QR Code já diz isso. Emitindo tem o Arco na placa e no canhoto; Cancelado, o contorno e o carimbo, com "Fale com quem organiza sobre o reembolso."; o que passou, "Já aconteceu". Emenda a M3.                                                                                 |
+| M26 | **Anteriores** é uma grade de cartazes apagados, 2 por linha no celular e 4 no desktop, com a data e a cidade, ou "Cancelado". Vazios, com os arcos da marca e "Explorar eventos" quando falta ingresso pela frente.                                                                                                                     |
+| M27 | **O ingresso do fim da compra** (9E) segue com o desenho aprovado lá; juntar os dois é uma decisão à parte.                                                                                                                                                                                                                              |
+
+A Conta, na mesma linguagem, está na SPEC-016 (S34).
+
 ## 4. Entregas
 
 | Parte | Conteúdo                                                                                                                                     |
@@ -89,6 +107,7 @@ Compra e em "Fundações · Movimento".
 | 9C    | Compra: evento, escolha, identificação, revisão, Pix e acompanhamento                                                                        |
 | 9E    | Compra em movimento: o estado "Pagamento recebido" na API e no stream, os tokens de movimento, o Arco e as cinco cenas da compra (M14 a M19) |
 | 9D    | Área do comprador: Meus ingressos (próximos e anteriores) e o ingresso, na moldura da 16A, e a cidade no ingresso (SPEC-008 v1.5)            |
+| 9F    | Meus ingressos no desenho aprovado: o ingresso com canhoto, o aberto, o modo entrada e os anteriores (M20 a M27)                             |
 
 Cada parte é um PR próprio, com a conferência visual 360/1440 registrada. A 9C vem em três:
 9C.1, evento e escolha; 9C.2, do "Continuar" até o Pix na tela (criar o pedido, revisar e gerar o
@@ -189,6 +208,23 @@ Ajustes feitos no Figma em 11/10/2026, ao implementar a 9D:
 - **Exemplos:**
   - a segunda linha do celular passou a Feira Criativa, na ordem de M2;
   - as datas perderam o zero à esquerda.
+
+### 9F · Meus ingressos
+
+As telas do §5 e os estados da 9D foram redesenhados nos mesmos nós, com o componente Ingresso com canhoto
+(`660:652`) e a Fita de ingresso (`661:245`). Novas:
+
+| Estado                | Celular    | Desktop    | Como aparece                                                  |
+| --------------------- | ---------- | ---------- | ------------------------------------------------------------- |
+| Meus ingressos · Hoje | `663:6457` | `663:6586` | A contagem em destaque e "Mostrar na entrada" no canhoto      |
+| Na entrada            | `663:6749` | `663:6769` | O QR Code em tela clara, o código, o tipo e "Ingresso 1 de 2" |
+
+- **Abrir e voltar:** a lista e o ingresso são a mesma área (`/me/tickets` e `/me/tickets/[id]`), que decide pela
+  rota o que mostra. O toque troca a rota no histórico do navegador, sem ir ao servidor; abrir o link do
+  ingresso, recarregar e voltar pelo navegador dão na mesma tela.
+- **Na entrada sem o QR ainda lido** (pelo canhoto, no dia): a placa espera com o Arco, e uma falha oferece
+  "Tentar de novo".
+- **A contagem do dia** anda de minuto em minuto com a página aberta.
 
 ### 9E · Compra em movimento
 
@@ -349,6 +385,10 @@ A 9D acrescenta ao snapshot `packages/ui/tokens/figma-tokens.json` estes tokens,
   desconhecido (integração); a ordem das cenas, mesmo com pagamento e emissão chegando juntos; a página
   reaberta já pronta; os textos aos 30 s e aos 2 min; o Pix devolvido; o cartão do mesmo tamanho enquanto
   gera; nada rolando para o lado; e, com menos movimento pedido, nenhuma animação repetida.
+- **Na 9F:** abrir pelo cartão, pela fita e por Anteriores sem ida ao servidor, e o voltar da tela e do
+  navegador; o canhoto que desliza e muda a rota; o modo entrada pelo QR e pelo canhoto do dia, com a troca de
+  ingresso, o Esc e o foco de volta; nenhum modo entrada para emitindo e cancelado; a contagem do dia por horas
+  e minutos; a tela acesa pedida e devolvida; e, com menos movimento pedido, nada animado.
 - **Conferência visual:** cada tela em 360 e 1440 comparada com o nó do §5, registrada no PR.
 - **Backend (9A):** unitários e integração dos dois passos, da cotação vencida, do total alterado,
   da disponibilidade pública e do código.
@@ -375,5 +415,6 @@ A 9D acrescenta ao snapshot `packages/ui/tokens/figma-tokens.json` estes tokens,
 - [x] 9C: compra de ponta a ponta com a API simulada e conferência visual. 9C.1 (página do evento e escolha do ingresso) no PR #24; 9C.2 (checkout até o Pix) no PR #27, conferida pelo Matheus com a API simulada em 06/10/2026; 9C.3 (acompanhamento até o ingresso pronto) no PR #28.
 - [x] 9D: área do comprador com conferência visual (PR #34): 9D.0 (cidade no ingresso), 9D.1 (Design
       System), 9D.2 (Meus ingressos) e 9D.3 (ingresso aberto).
+- [ ] 9F: Meus ingressos no desenho aprovado, com testes e conferência visual em 360/1440.
 - [x] Build, lint, typecheck, unitários, integração e ponta a ponta passam (12/10/2026).
 - [ ] Validação real na Testnet executada (§11).

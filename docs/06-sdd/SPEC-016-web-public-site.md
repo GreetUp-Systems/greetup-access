@@ -2,9 +2,9 @@
 
 > **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33), 16B e 16C em 24/12/2026 (PRs #55 e #57)
 >
-> **Versão:** 1.3 (16C: o desenho aprovado do Início e do Explorar, S26 a S33); 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
+> **Versão:** 1.4 (a Conta vira uma lista curta, S34); 1.3 (16C: o desenho aprovado do Início e do Explorar, S26 a S33); 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
 >
-> **Atualizada em:** 24/12/2026
+> **Atualizada em:** 26/12/2026
 >
 > **Depende de:** SPEC-004 (eventos e leitura pública), SPEC-005 (disponibilidade e compras),
 > SPEC-008 (ingressos do comprador), SPEC-014 (base do web, página do evento, checkout, 9D; a 16A
@@ -96,6 +96,7 @@ SPEC-018 e da SPEC-014 9E.
 | S31 | **A cidade fica num cookie do navegador** (`access_city`, um ano), e não no `localStorage`: o servidor precisa dela para a página já chegar na cidade certa, sem trocar depois de aberta. Guarda só o código do IBGE, o nome e a UF. No Explorar vale a URL: sem `city`, é todo o Brasil, para o link mostrar a todos o mesmo resultado.                                                                            |
 | S32 | **Faixa para produtores** antes da 16D: "Começar a vender" leva a `/producer/start`; "Como funciona" entra com a página (S5).                                                                                                                                                                                                                                                                                       |
 | S33 | **Busca:** a pílula diz "Buscar evento, lugar ou cidade" (não há artistas no evento) e abre um painel de vidro, com eventos e cidades enquanto a pessoa digita. Está no cabeçalho do desktop em todo o site e no topo do Início e do Explorar no celular.                                                                                                                                                           |
+| S34 | A Conta é uma lista curta, igual no celular e no desktop (`size/account-list`): quem entrou, com "Você entra com um código enviado para este e-mail."; Meus ingressos, com quantos há pela frente; Vender ingressos ou Painel do produtor; e Sair. Aprovada no protótipo de 26/12/2026; substitui as seções da 16A.                                                                                                 |
 
 ## 4. Entregas
 
@@ -160,10 +161,10 @@ Na 16A, o `387:4114` vale pelo cabeçalho; o cartaz com a capa é conferido na S
   `/producers` (até a 16D, `/producer/start`); Painel do produtor → `/producer`; Sair encerra a
   sessão Privy e volta ao Início. Os links já apontam para o destino final, sem página provisória:
   `/me/tickets` passa a existir no 9D, e `/producer/start`, na 15C.
-- **Conta:** e-mail de acesso; para quem produz, o perfil de produtor com o nome público e a ida ao
-  painel ("Ir para o painel" no desktop, o item "Painel do produtor" no celular); para quem só
-  compra, "Vender ingressos" ("Começar a vender" no desktop, o item no celular), que leva a
-  `/producer/start`; e "Sair". Os textos são os do Figma em cada largura.
+- **Conta (S34):** as iniciais e o e-mail de quem entrou; "Meus ingressos", com a contagem dos que são de
+  eventos pela frente (sem ela, enquanto carrega ou se a leitura falha); para quem produz, "Painel do
+  produtor" com o nome público; para quem só compra, "Vender ingressos", que leva a `/producer/start`; e
+  "Sair". Os textos são os do Figma, os mesmos nas duas larguras.
 - **Rodapé:** os links e as telas da S16: Meus ingressos → `/me/tickets`; Vender ingressos →
   `/producer/start` (só o do menu muda na 16D); Painel do produtor → `/producer`.
 - **Página do evento:** o cabeçalho do site no desktop (S12) e a capa como imagem de
