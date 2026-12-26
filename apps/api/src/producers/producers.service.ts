@@ -12,6 +12,9 @@ import { deriveOnboardingStatus } from "./producer-onboarding-status";
 import { ProducersRepository, type ProducerProfileRecord } from "./producers.repository";
 import { type ProducerProfileView } from "./producers.types";
 
+/** The name is public: an e-mail in it would be shown to everyone who opens an event (SPEC-003 §8). */
+const emailInName = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+
 @Injectable()
 export class ProducersService {
   constructor(
@@ -87,7 +90,7 @@ export class ProducersService {
     }
 
     const normalized = displayName.trim();
-    if (normalized.length === 0 || normalized.length > 120) {
+    if (normalized.length === 0 || normalized.length > 120 || emailInName.test(normalized)) {
       throw this.invalidProfile();
     }
 
@@ -111,7 +114,7 @@ export class ProducersService {
   private invalidProfile(): BadRequestException {
     return new BadRequestException({
       code: "invalid_producer_profile",
-      message: "displayName must contain between 1 and 120 characters.",
+      message: "displayName must contain between 1 and 120 characters, without an e-mail address.",
     });
   }
 

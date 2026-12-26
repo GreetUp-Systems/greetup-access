@@ -5,6 +5,7 @@ import { Button } from "@access/ui/components/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@access/ui/components/field";
 import { Input } from "@access/ui/components/input";
 import { Logo } from "@access/ui/components/logo";
+import { Skeleton } from "@access/ui/components/skeleton";
 import { TopBar } from "@access/ui/components/top-bar";
 import { cn } from "@access/ui/lib/utils";
 import { ArrowLeft } from "lucide-react";
@@ -16,7 +17,12 @@ import { createProducer } from "../../_lib/api/onboarding";
 import { getProducer } from "../../_lib/api/producer";
 import { failureRoute } from "../../_lib/producer/gate";
 import { receivingRoot } from "../../_lib/producer/receiving-flow";
-import { profileNameMessage, profileProblem } from "../../_lib/producer/receiving-errors";
+import {
+  profileNameMessages,
+  type ProfileNameProblem,
+  profileNameProblem,
+  profileProblem,
+} from "../../_lib/producer/receiving-errors";
 import { useSession } from "../../_lib/session";
 import { Identification } from "../identification/Identification";
 
@@ -55,6 +61,34 @@ function goBack(router: ReturnType<typeof useRouter>): void {
 }
 
 /**
+ * Figma: Conta em uso (656:13572). The account the profile will belong to, and the way out of it: who
+ * is already signed in would otherwise take this screen for the sign-in (SPEC-015 N9).
+ */
+function AccountInUse({ email, onLeave }: { email: string; onLeave: () => Promise<void> }) {
+  const [leaving, setLeaving] = useState(false);
+  return (
+    <div className="flex flex-col items-start gap-2-5 rounded-lg bg-bg-subtle px-4 py-3 md:flex-row md:items-center md:gap-4 md:pr-3">
+      <p className="flex min-w-0 flex-col gap-0-5 md:flex-1">
+        <span className="type-body-s text-text-secondary">Você está na conta</span>
+        <span className="type-body-m-strong wrap-anywhere text-text-primary">{email}</span>
+      </p>
+      <Button
+        type="button"
+        variant="secondary"
+        size="s"
+        loading={leaving}
+        onClick={() => {
+          setLeaving(true);
+          void onLeave().catch(() => setLeaving(false));
+        }}
+      >
+        Usar outra conta
+      </Button>
+    </div>
+  );
+}
+
+/**
  * Figma: Criar perfil (303:4779, 305:5771), with Nome vazio (498:3443, 519:9493) and Falha
  * (498:3500, 501:4639). The focused start of the producer (SPEC-015 N5, §6): no navigation; on the
  * desktop the logo and "Voltar ao site", on the phone the Barra superior with back. It creates the
@@ -66,7 +100,7 @@ export function CreateProfileScreen() {
   const { state: session, getToken, logout, activateProducerAccount } = useSession();
   const router = useRouter();
   const [name, setName] = useState("");
-  const [nameError, setNameError] = useState(false);
+  const [nameError, setNameError] = useState<ProfileNameProblem | null>(null);
   // The profile is checked once the session is known; meanwhile "Criar perfil" waits.
   const [checked, setChecked] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -77,6 +111,8 @@ export function CreateProfileScreen() {
 
   useEffect(() => {
     if (session.status !== "authenticated") {
+      // Another account may come: it is checked again, and may already have its profile.
+      setChecked(false);
       return;
     }
     let cancelled = false;
@@ -105,8 +141,9 @@ export function CreateProfileScreen() {
 
   const create = async (): Promise<void> => {
     const displayName = name.trim();
-    if (displayName === "") {
-      setNameError(true);
+    const problem = profileNameProblem(displayName);
+    if (problem !== null) {
+      setNameError(problem);
       inputRef.current?.focus();
       return;
     }
@@ -116,13 +153,13 @@ export function CreateProfileScreen() {
       await createProducer(await getToken(), displayName);
     } catch (error) {
       setCreating(false);
-      const problem = profileProblem(error);
-      if (problem === "exists") {
+      const refused = profileProblem(error);
+      if (refused === "exists") {
         router.replace("/producer");
-      } else if (problem === "invalid_name") {
-        setNameError(true);
+      } else if (refused === "invalid_name") {
+        setNameError("empty");
         inputRef.current?.focus();
-      } else if (problem === "signed_out") {
+      } else if (refused === "signed_out") {
         void logout();
       } else {
         setFailed(true);
@@ -198,6 +235,11 @@ export function CreateProfileScreen() {
               e você envia seus dados para a verificação.
             </p>
           </div>
+          {session.status === "authenticated" ? (
+            <AccountInUse email={session.account.user.email} onLeave={logout} />
+          ) : session.status === "loading" ? (
+            <Skeleton className="h-thumbnail-m w-full rounded-lg" />
+          ) : null}
           <Field>
             <FieldLabel htmlFor="producer-name">Nome do produtor</FieldLabel>
             <Input
@@ -207,17 +249,17 @@ export function CreateProfileScreen() {
               value={name}
               maxLength={120}
               autoComplete="organization"
-              aria-invalid={nameError || undefined}
+              aria-invalid={nameError !== null || undefined}
               aria-describedby="producer-name-help"
               onChange={(event) => {
                 setName(event.target.value);
-                if (event.target.value.trim() !== "") {
-                  setNameError(false);
+                if (profileNameProblem(event.target.value) === null) {
+                  setNameError(null);
                 }
               }}
             />
-            {nameError ? (
-              <FieldError id="producer-name-help">{profileNameMessage}</FieldError>
+            {nameError !== null ? (
+              <FieldError id="producer-name-help">{profileNameMessages[nameError]}</FieldError>
             ) : (
               <FieldDescription id="producer-name-help">
                 Aparece como “Organizado por {shownName}” na página de cada evento.
@@ -233,7 +275,7 @@ export function CreateProfileScreen() {
           >
             Criar perfil
           </Button>
-          <p className="text-center type-body-s text-text-tertiary">
+          <p className="hidden text-center type-body-s text-text-tertiary md:block">
             Você usa a mesma conta para comprar e vender.
           </p>
         </form>

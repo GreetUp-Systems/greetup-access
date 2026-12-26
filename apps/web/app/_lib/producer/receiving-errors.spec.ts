@@ -3,12 +3,25 @@ import {
   fileProblemFromCheck,
   fileProblemFromUpload,
   fileProblemMessage,
+  profileNameProblem,
   profileProblem,
   rfiSubmissionProblem,
   submissionProblem,
 } from "./receiving-errors";
 
 const api = (status: number, code: string): ApiError => new ApiError(status, code, "", null);
+
+describe("profileNameProblem", () => {
+  it("wants a name for the public, and not an e-mail", () => {
+    expect(profileNameProblem("   ")).toBe("empty");
+    expect(profileNameProblem("produtor+eventos@example.com")).toBe("email");
+    expect(profileNameProblem("Casa Fluida (contato@example.com)")).toBe("email");
+    expect(profileNameProblem("Casa Fluida")).toBeNull();
+    // An "@" alone is not one: a place, a profile of a network.
+    expect(profileNameProblem("Festa @ Casa Fluida")).toBeNull();
+    expect(profileNameProblem("@casafluida")).toBeNull();
+  });
+});
 
 describe("profileProblem (POST /producers)", () => {
   it("maps each answer to Criar perfil's states", () => {

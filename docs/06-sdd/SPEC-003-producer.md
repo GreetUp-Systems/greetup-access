@@ -3,7 +3,7 @@
 > **Status:** gates 3A/3B e implementação automatizada de 3C (v1.4) validados localmente; smokes
 > reais BlindPay e Stellar/Privy/BlindPay pendentes
 >
-> **Versão:** 1.13 (a carteira é liberada para a moeda de teste antes do registro na BlindPay);
+> **Versão:** 1.14 (o nome público não aceita e-mail); 1.13 (a carteira é liberada para a moeda de teste antes do registro na BlindPay);
 > 1.12 (os dados exigidos de brasileiros no cadastro de pessoa física, SPEC-015 15E);
 > 1.11 (dono e finalidade da wallet, exigidos no Pix desde 25/12/2026, e o motivo da
 > recusa da BlindPay no log); 1.10 (teto de taxa na Stellar e releitura do usuário da Privy no primeiro acesso,
@@ -333,7 +333,8 @@ Todas as rotas abaixo são privadas, exceto o webhook.
 ```
 
 Cria idempotentemente o perfil do usuário atual. Retorna `200` se já existir com o mesmo valor e
-`409 producer_already_exists` se uma repetição tentar alterar a identidade do perfil.
+`409 producer_already_exists` se uma repetição tentar alterar a identidade do perfil. `displayName` tem de 1 a
+120 caracteres e não pode conter um e-mail, porque aparece para o público: `400 invalid_producer_profile`.
 
 ### `GET /api/producers/me`
 

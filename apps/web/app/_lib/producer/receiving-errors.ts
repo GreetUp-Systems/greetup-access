@@ -26,8 +26,24 @@ export function profileProblem(error: unknown): ProfileProblem {
   return "failed";
 }
 
-/** Criar perfil · Nome vazio (519:9493) and the API's 400 invalid_producer_profile. */
-export const profileNameMessage = "Escreva o nome que vai aparecer para quem compra.";
+/**
+ * What is wrong with the public name: nothing written (Criar perfil · Nome vazio, 519:9493), or an
+ * e-mail in it (Nome com e-mail, 656:13682), typed by who takes the screen for the sign-in (N9).
+ */
+export type ProfileNameProblem = "empty" | "email";
+
+export function profileNameProblem(name: string): ProfileNameProblem | null {
+  if (name.trim() === "") {
+    return "empty";
+  }
+  return /[^\s@]+@[^\s@]+\.[^\s@]+/.test(name) ? "email" : null;
+}
+
+/** The API's 400 invalid_producer_profile says the same as the empty name. */
+export const profileNameMessages: Record<ProfileNameProblem, string> = {
+  empty: "Escreva o nome que vai aparecer para quem compra.",
+  email: "E-mail não serve aqui. Escreva o nome que o público vê.",
+};
 
 /** Why a file of the verification is not in: the browser's checks and the API's answers. */
 export type FileProblem =

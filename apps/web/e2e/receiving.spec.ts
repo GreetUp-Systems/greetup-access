@@ -201,6 +201,34 @@ test.describe("Criar perfil", () => {
     await expect(page).toHaveURL(/\/producer\/receiving$/);
   });
 
+  test("says which account is in use, and refuses an e-mail as the name", async ({ page }) => {
+    await signIn(page, own("new-producer"));
+    await page.goto("/producer/start");
+    await expect(visible(page, "Você está na conta")).toBeVisible();
+    await expect(visible(page, "voce@email.com")).toBeVisible();
+
+    await field(page, "Nome do produtor").fill("voce@email.com");
+    await button(page, "Criar perfil").click();
+    await expect(
+      visible(page, "E-mail não serve aqui. Escreva o nome que o público vê."),
+    ).toBeVisible();
+    await expect(field(page, "Nome do produtor")).toBeFocused();
+    await expect(page).toHaveURL(/\/producer\/start$/);
+    await expectNoScroll(page);
+
+    // The message goes as soon as the name is one.
+    await field(page, "Nome do produtor").fill("Casa Fluida");
+    await expect(visible(page, "Aparece como “Organizado por Casa Fluida”")).toBeVisible();
+  });
+
+  test("leaves the account in use for another one", async ({ page }) => {
+    await signIn(page, own("new-producer"));
+    await page.goto("/producer/start");
+    await button(page, "Usar outra conta").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(visible(page, "Você está na conta")).toHaveCount(0);
+  });
+
   test("an account that already has a profile goes to the Painel", async ({ page }) => {
     await signIn(page, "ready");
     await page.goto("/producer/start");
