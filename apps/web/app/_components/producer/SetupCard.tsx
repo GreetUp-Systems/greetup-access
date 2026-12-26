@@ -19,6 +19,7 @@ const marks: Record<SetupStepState, string> = {
   current: "bg-bg-accent text-text-on-accent",
   in_progress: "bg-bg-accent-subtle text-icon-accent",
   pending: "border border-border-strong text-text-secondary",
+  attention: "bg-bg-warning text-text-on-accent",
   error: "bg-bg-danger-subtle text-icon-danger",
 };
 

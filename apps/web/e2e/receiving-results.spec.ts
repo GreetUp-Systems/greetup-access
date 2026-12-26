@@ -22,6 +22,9 @@ const visible = (page: Page, text: string | RegExp) =>
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name }).filter({ visible: true });
 
+/** The arch of the steps, by what it says: "4 de 5 etapas prontas". */
+const arch = (page: Page): Locator => page.getByRole("progressbar", { name: "Etapas" });
+
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
 
 /** The Etapas beside (desktop) or below (phone) the result. */
@@ -66,10 +69,13 @@ test.describe("Resultados", () => {
 
     await expect(visible(page, "Seus dados estão em análise")).toBeVisible();
     await expect(visible(page, /pode levar até 1 dia útil/)).toBeVisible();
-    await expect(visible(page, "Enquanto isso, monte seu evento")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Criar evento" })).toHaveAttribute(
+    await expect(arch(page)).toHaveAttribute("aria-valuetext", "4 de 5 etapas prontas");
+    // Meanwhile, the producer's nearest draft (F3).
+    const meanwhile = page.getByRole("region", { name: "Enquanto isso" });
+    await expect(meanwhile.getByRole("heading", { name: "Noite de Jazz" })).toBeVisible();
+    await expect(meanwhile.getByRole("link", { name: "Abrir rascunho" })).toHaveAttribute(
       "href",
-      "/producer/events/new",
+      /^\/producer\/events\/.+/,
     );
     await expect(steps(page)).toContainText("Enviados");
     await expect(steps(page)).toContainText("Em análise");
@@ -102,11 +108,8 @@ test.describe("Resultados", () => {
     const account = notice(page, "Conta de recebimento");
     await expect(account).toBeVisible();
     await expect(steps(page)).toContainText("Não deu para preparar");
-    if (isPhone(page)) {
-      await expect(visible(page, "Etapa 2 de 5")).toBeVisible();
-    } else {
-      await expect(button(page, /Ler e aceitar os termos/)).toBeVisible();
-    }
+    await expect(visible(page, "Falta aceitar os termos")).toBeVisible();
+    await expect(arch(page)).toHaveAttribute("aria-valuetext", "0 de 5 etapas prontas");
     await account.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(account).toHaveCount(0);
     await expect(steps(page)).toContainText("Pronta");
@@ -197,7 +200,9 @@ test.describe("Resultados", () => {
     await signIn(page, own("releasing"));
     await page.goto("/producer/receiving");
 
-    await expect(visible(page, "Verificação aprovada")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Liberando o recebimento" }),
+    ).toBeVisible();
     await expect(visible(page, /ligando sua conta de recebimento à BlindPay/)).toBeVisible();
     await expect(steps(page)).toContainText("Liberando o recebimento…");
     await expect(page.getByRole("link", { name: "Criar evento" })).toHaveCount(0);
@@ -213,7 +218,9 @@ test.describe("Resultados", () => {
     await expect(release).toContainText(
       "Sua verificação está aprovada. Tente de novo em instantes.",
     );
-    await expect(visible(page, "Verificação aprovada")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Liberando o recebimento" }),
+    ).toBeVisible();
     await release.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(visible(page, "Tudo pronto para vender")).toBeVisible();
     await expect(release).toHaveCount(0);
@@ -223,11 +230,8 @@ test.describe("Resultados", () => {
     await signIn(page, own("account-on-way"));
     await page.goto("/producer/receiving");
 
-    await expect(visible(page, "Verificação aprovada")).toBeVisible();
-    await expect(
-      visible(page, "Estamos terminando sua conta de recebimento. Leva alguns segundos."),
-    ).toBeVisible();
-    await expect(visible(page, "Preparando a conta de recebimento…")).toBeVisible();
+    await expect(visible(page, "Preparando sua conta")).toBeVisible();
+    await expect(visible(page, /Estamos terminando sua conta de recebimento\./)).toBeVisible();
     await expect(steps(page)).toContainText("Preparando…");
     await expect(steps(page)).toContainText("Aprovada");
   });
@@ -242,28 +246,32 @@ test.describe("Resultados", () => {
       "href",
       "/producer/events/new",
     );
-    await expect(steps(page)).toContainText("Aprovada");
+    // Nothing left to do: the steps leave, and how the money arrives comes in (F4, F5).
+    await expect(arch(page)).toHaveAttribute("aria-valuetext", "5 de 5 etapas prontas");
+    await expect(page.getByRole("region", { name: "Etapas" })).toHaveCount(0);
+    const way = page.getByRole("region", { name: "Como o dinheiro chega" });
+    await expect(way.getByRole("listitem")).toHaveCount(3);
+    await expect(way).toContainText("Até US$ 10 mil por mês");
   });
 });
 
 test.describe("Pedido de informações", () => {
-  test("the root has the deadline: Responder on the phone, the first question on the desktop", async ({
+  test("the root has the deadline and Responder, which opens the first question", async ({
     page,
   }) => {
     await signIn(page, own("rfi"));
     await page.goto("/producer/receiving");
 
     await expect(steps(page)).toContainText("Responder até 3 nov");
+    await expect(visible(page, "A BlindPay pediu mais informações")).toBeVisible();
+    await expect(
+      visible(page, "Responda até 3 de novembro. Sem resposta, a verificação é recusada."),
+    ).toBeVisible();
+    await button(page, "Responder").click();
+    await expect(page).toHaveURL(/\/producer\/receiving\/rfi$/);
     if (isPhone(page)) {
-      await expect(visible(page, "A BlindPay pediu mais informações")).toBeVisible();
-      await expect(
-        visible(page, "Responda até 3 de novembro. Sem resposta, a verificação é recusada."),
-      ).toBeVisible();
-      await button(page, "Responder").click();
-      await expect(page).toHaveURL(/\/producer\/receiving\/rfi$/);
       await expect(visible(page, "Etapa 5 de 5")).toBeVisible();
     } else {
-      await expect(page).toHaveURL(/\/producer\/receiving$/);
       await expect(visible(page, /A mensagem abaixo é da equipe de verificação/)).toBeVisible();
     }
     await expect(visible(page, "Pergunta 1 de 3")).toBeVisible();
@@ -381,14 +389,7 @@ test.describe("Pedido de informações", () => {
     await page.goto("/producer/receiving");
 
     await expect(steps(page)).toContainText("A BlindPay pediu informações");
-    if (isPhone(page)) {
-      await expect(button(page, "Responder")).toBeDisabled();
-    } else {
-      await expect(button(page, "Continuar")).toBeDisabled();
-      await expect(visible(page, "Sem resposta, a verificação é recusada.")).toBeVisible();
-      // The desktop's root is the first question, still a form that fits.
-      await expectNoScroll(page);
-    }
+    await expect(button(page, "Responder")).toBeDisabled();
     release();
     await expect(steps(page)).toContainText("Responder até 3 nov");
   });
@@ -399,10 +400,10 @@ test.describe("Pedido de informações", () => {
 
     const failure = notice(page, "Não deu para carregar o pedido");
     await expect(failure).toContainText("Confira sua conexão e tente de novo.");
-    await expect(button(page, isPhone(page) ? "Responder" : "Continuar")).toBeDisabled();
+    await expect(button(page, "Responder")).toBeDisabled();
     await failure.getByRole("button", { name: "Tentar de novo" }).click();
     await expect(failure).toHaveCount(0);
-    await expect(button(page, isPhone(page) ? "Responder" : "Continuar")).toBeEnabled();
+    await expect(button(page, "Responder")).toBeEnabled();
   });
 
   test("Respondida: the answer in analysis", async ({ page }) => {

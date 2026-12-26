@@ -3,14 +3,15 @@
 import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert";
 import { Button } from "@access/ui/components/button";
 import { Skeleton } from "@access/ui/components/skeleton";
-import { Status } from "@access/ui/components/status";
 import { cn } from "@access/ui/lib/utils";
-import { LoaderCircle, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { getCustomerAttempt } from "../../../_lib/api/onboarding";
 import { formatDayMonth, formatShortDayMonth } from "../../../_lib/format";
+import type { SetupStep } from "../../../_lib/producer/dashboard";
+import { newEventHref } from "../../../_lib/producer/event-flow";
 import { stepHref } from "../../../_lib/producer/receiving-flow";
 import {
   accountNotice,
@@ -21,15 +22,8 @@ import {
 } from "../../../_lib/producer/receiving-result";
 import { rfiHref } from "../../../_lib/producer/rfi";
 import { useSession } from "../../../_lib/session";
-import { PageHeader } from "../PageHeader";
 import { useProducer } from "../ProducerContext";
-import {
-  ReceivingHeader,
-  StepCard,
-  StepCardActions,
-  stepCardClassName,
-  StepsCard,
-} from "./ReceivingFrame";
+import { heroActionClassName, ReceivingHero } from "./ReceivingHero";
 import { useReceiving } from "./ReceivingProvider";
 import { useRfi } from "./RfiProvider";
 
@@ -93,30 +87,6 @@ export function ReceivingAccountNotice() {
   );
 }
 
-/** "Criar evento" (Botão/Inverso L with plus): a draft can be made before the approval. */
-function CreateEventAction() {
-  return (
-    <Button asChild variant="inverse" size="l" className="w-full md:w-auto">
-      <Link href="/producer/events/new">
-        <Plus aria-hidden />
-        Criar evento
-      </Link>
-    </Button>
-  );
-}
-
-/** Figma: Enquanto isso, inside the card of a result that waits on BlindPay. */
-function MeanwhileBox() {
-  return (
-    <div className="flex flex-col gap-2 rounded-md bg-bg-subtle p-4">
-      <p className="type-body-l-strong text-text-primary">Enquanto isso, monte seu evento</p>
-      <p className="type-body-m text-text-secondary">
-        Você já pode criar o rascunho. Publicar fica liberado quando a verificação for aprovada.
-      </p>
-    </div>
-  );
-}
-
 /**
  * Figma: Mensagem da BlindPay, BlindPay's text as it came, under its label in Label/S: the reasons
  * of a refusal and each section of a request for information.
@@ -151,19 +121,6 @@ export function BlindPayMessageSkeleton({ className }: { className?: string }) {
         <span className="type-body-m">.</span>
       </div>
     </Skeleton>
-  );
-}
-
-/** The wait of an approved verification (Liberando, Conta a caminho): the spinner and the line. */
-function ProgressLine({ children }: { children: ReactNode }) {
-  return (
-    <p className="flex items-center gap-3 type-body-m text-text-secondary">
-      <LoaderCircle
-        aria-hidden
-        className="size-icon-md shrink-0 text-icon-accent motion-safe:animate-spin"
-      />
-      {children}
-    </p>
   );
 }
 
@@ -209,7 +166,7 @@ function useRefusalReasons(): { reasons: RefusalReasons; retry: () => void } {
  * motivo (520:11627, 520:11765) and Falha ao carregar o motivo (520:11888, 520:12063). A failure
  * to read the reasons still lets the producer correct and send again, through the terms (R2).
  */
-function RejectedCard() {
+function RejectedHero({ steps }: { steps: readonly SetupStep[] }) {
   const flow = useReceiving();
   const { reasons, retry } = useRefusalReasons();
   let detail: ReactNode = null;
@@ -235,15 +192,16 @@ function RejectedCard() {
     );
   }
   return (
-    <StepCard
-      status={<Status status="rejected" size="m" />}
+    <ReceivingHero
+      steps={steps}
+      status="rejected"
       title="A verificação foi recusada"
       description="Confira seus dados e documentos e envie de novo. A nova verificação começa pelos termos e traz preenchidos os dados que você já informou."
       action={
         <Button
           variant="inverse"
           size="l"
-          className="w-full md:w-auto"
+          className={heroActionClassName}
           onClick={() => flow.go(stepHref("terms"))}
         >
           Corrigir e enviar de novo
@@ -251,113 +209,45 @@ function RejectedCard() {
       }
     >
       {detail}
-    </StepCard>
+    </ReceivingHero>
   );
 }
 
-/** The cards of the results without a request open (§6 "Resultados"). */
-function ResultCard({ result }: { result: Exclude<Result, "rfi"> }) {
-  switch (result) {
-    case "in_review":
-      // Figma: Recebimento · Em análise (301:3623, 302:4594).
-      return (
-        <StepCard
-          status={<Status status="in_review" size="m" />}
-          title="Seus dados estão em análise"
-          description="A BlindPay costuma responder em poucos minutos, mas pode levar até 1 dia útil. O resultado aparece aqui."
-          action={<CreateEventAction />}
-        >
-          <MeanwhileBox />
-        </StepCard>
-      );
-    case "rfi_answered":
-      // Figma: Pendência · Respondida (499:4447, 501:5183).
-      return (
-        <StepCard
-          status={<Status status="in_review" size="m" />}
-          title="Resposta enviada"
-          description="A BlindPay analisa a sua resposta, o que pode levar até 1 dia útil. O resultado aparece aqui."
-          action={<CreateEventAction />}
-        >
-          <MeanwhileBox />
-        </StepCard>
-      );
-    case "rfi_expired":
-      // Figma: Pendência · Prazo encerrado (520:11360, 520:11501).
-      return (
-        <StepCard
-          status={<Status status="pending" size="m" />}
-          title="O prazo para responder terminou"
-          description="A BlindPay vai concluir a verificação sem a resposta. O resultado aparece aqui."
-          action={<CreateEventAction />}
-        >
-          <MeanwhileBox />
-        </StepCard>
-      );
-    case "rejected":
-      return <RejectedCard />;
-    case "releasing":
-      // Figma: Recebimento · Liberando (301:4205, 302:4981); its failure is the notice above.
-      return (
-        <StepCard
-          status={<Status status="approved" size="m" />}
-          title="Verificação aprovada"
-          description="Estamos ligando sua conta de recebimento à BlindPay. Leva alguns segundos."
-        >
-          <ProgressLine>Liberando o recebimento…</ProgressLine>
-        </StepCard>
-      );
-    case "account_on_way":
-      // Figma: Aprovada · Conta a caminho (498:4248, 501:5385); the resume finishes it (R6).
-      return (
-        <StepCard
-          status={<Status status="approved" size="m" />}
-          title="Verificação aprovada"
-          description="Estamos terminando sua conta de recebimento. Leva alguns segundos."
-        >
-          <ProgressLine>Preparando a conta de recebimento…</ProgressLine>
-        </StepCard>
-      );
-    case "ready":
-      // Figma: Recebimento · Pronto (301:4372, 302:5084).
-      return (
-        <StepCard
-          status={<Status status="approved" size="m" />}
-          title="Tudo pronto para vender"
-          description="Sua conta de recebimento está ativa e a verificação foi aprovada. O dinheiro das vendas cai direto nela."
-          action={<CreateEventAction />}
-        />
-      );
-  }
-}
-
 /**
- * Figma: Recebimento · Pendência (545:10102), the phone's root with a request open: the deadline
- * and "Responder", which opens the questions; Carregando (520:10861) and Falha ao carregar
- * (520:11193). On the desktop the root shows the first question instead.
+ * Figma: Recebimento · Pendência (545:10102), with a request open: the deadline and "Responder", which
+ * opens the questions; Carregando (520:10861) and Falha ao carregar (520:11193).
  */
-function RfiRootCard() {
+function RfiHero({ steps }: { steps: readonly SetupStep[] }) {
   const { producer } = useProducer();
   const flow = useReceiving();
   const { read, reload } = useRfi();
   const rfi = read.status === "loaded" ? read.rfi : null;
   return (
-    <section aria-labelledby="rfi-root-title" className={stepCardClassName}>
-      <div className="flex flex-col gap-2">
-        <Status status="pending" size="m" />
-        <h2 id="rfi-root-title" className="type-heading-h3 text-text-primary">
-          A BlindPay pediu mais informações
-        </h2>
-        {read.status === "loading" ? (
-          <Skeleton className="w-full rounded-sm">
-            <span className="invisible block type-body-m">.</span>
+    <ReceivingHero
+      steps={steps}
+      status="pending"
+      title="A BlindPay pediu mais informações"
+      description={
+        read.status === "loading" ? (
+          <Skeleton className="inline-block w-full rounded-sm">
+            <span className="invisible">.</span>
           </Skeleton>
         ) : rfi === null ? null : (
-          <p className="type-body-m text-text-secondary">
-            Responda até {formatDayMonth(rfi.expiresAt)}. {rfiConsequence(producer)}
-          </p>
-        )}
-      </div>
+          `Responda até ${formatDayMonth(rfi.expiresAt)}. ${rfiConsequence(producer)}`
+        )
+      }
+      action={
+        <Button
+          variant="inverse"
+          size="l"
+          className={heroActionClassName}
+          disabled={rfi === null}
+          onClick={() => flow.go(rfiHref())}
+        >
+          Responder
+        </Button>
+      }
+    >
       {read.status === "failed" ? (
         <Alert
           tone="danger"
@@ -371,65 +261,80 @@ function RfiRootCard() {
           <AlertDescription>Confira sua conexão e tente de novo.</AlertDescription>
         </Alert>
       ) : null}
-      <StepCardActions
-        action={
-          <Button
-            variant="inverse"
-            size="l"
-            className="w-full md:w-auto"
-            disabled={rfi === null}
-            onClick={() => flow.go(rfiHref())}
-          >
-            Responder
-          </Button>
-        }
-      />
-    </section>
+    </ReceivingHero>
   );
 }
 
-/**
- * The results of the verification at `/producer/receiving` (SPEC-015 §6 "Resultados", §5.2): on
- * the phone the tab's root, with the card and the Etapas below it; on the desktop the Etapas
- * beside the card. The notice of the receiving account goes above. With a request for information
- * open, this is the phone's part; the desktop shows its first question (the root's RfiScreen).
- */
-export function ReceivingResult() {
-  const result = useReceivingResult();
-  const steps = useResultSteps(result);
-  const header = (
-    <>
-      <div className="md:hidden">
-        <PageHeader title="Recebimento" description="Para onde vai o dinheiro das vendas" />
-      </div>
-      <ReceivingHeader />
-    </>
-  );
+/** What each of the other results says (§6 "Resultados"); the arch has the wait. */
+const heroes: Record<
+  Exclude<Result, "rfi" | "rejected">,
+  { status: "in_review" | "pending" | "approved"; title: string; description: string }
+> = {
+  // Figma: Recebimento · Em análise (301:3623, 302:4594).
+  in_review: {
+    status: "in_review",
+    title: "Seus dados estão em análise",
+    description:
+      "A BlindPay costuma responder em poucos minutos, mas pode levar até 1 dia útil. O resultado aparece aqui.",
+  },
+  // Figma: Pendência · Respondida (499:4447, 501:5183).
+  rfi_answered: {
+    status: "in_review",
+    title: "Resposta enviada",
+    description:
+      "A BlindPay analisa a sua resposta, o que pode levar até 1 dia útil. O resultado aparece aqui.",
+  },
+  // Figma: Pendência · Prazo encerrado (520:11360, 520:11501).
+  rfi_expired: {
+    status: "pending",
+    title: "O prazo para responder terminou",
+    description: "A BlindPay vai concluir a verificação sem a resposta. O resultado aparece aqui.",
+  },
+  // Figma: Recebimento · Liberando (301:4205, 302:4981); its failure is the notice above.
+  releasing: {
+    status: "approved",
+    title: "Liberando o recebimento",
+    description:
+      "Sua verificação foi aprovada. Estamos ligando sua conta de recebimento à BlindPay. Leva alguns segundos.",
+  },
+  // Figma: Aprovada · Conta a caminho (498:4248, 501:5385); the resume finishes it (R6).
+  account_on_way: {
+    status: "approved",
+    title: "Preparando sua conta",
+    description:
+      "Sua verificação foi aprovada. Estamos terminando sua conta de recebimento. Leva alguns segundos.",
+  },
+  // Figma: Recebimento · Pronto (301:4372, 302:5084).
+  ready: {
+    status: "approved",
+    title: "Tudo pronto para vender",
+    description:
+      "Sua conta de recebimento está ativa e a verificação foi aprovada. O dinheiro das vendas cai direto nela.",
+  },
+};
 
-  if (result === "rfi") {
-    return (
-      <div className="flex flex-col gap-5 md:hidden">
-        {header}
-        <ReceivingAccountNotice />
-        <RfiRootCard />
-        <StepsCard items={steps} />
-      </div>
-    );
+/** The hero of a result of the verification. */
+export function ResultHero({ result, steps }: { result: Result; steps: readonly SetupStep[] }) {
+  if (result === "rejected") {
+    return <RejectedHero steps={steps} />;
   }
-
+  if (result === "rfi") {
+    return <RfiHero steps={steps} />;
+  }
   return (
-    <div className="flex flex-col gap-5 md:gap-6">
-      {header}
-      <ReceivingAccountNotice />
-      <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-6">
-        <StepsCard
-          items={steps}
-          className="order-2 md:order-none md:w-dashboard-aside md:shrink-0"
-        />
-        <div className="order-1 flex min-w-0 flex-col md:order-none md:flex-1">
-          <ResultCard result={result} />
-        </div>
-      </div>
-    </div>
+    <ReceivingHero
+      steps={steps}
+      {...heroes[result]}
+      action={
+        result === "ready" ? (
+          <Button asChild variant="inverse" size="l" className={heroActionClassName}>
+            <Link href={newEventHref}>
+              <Plus aria-hidden />
+              Criar evento
+            </Link>
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }

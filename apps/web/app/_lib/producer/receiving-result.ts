@@ -120,7 +120,7 @@ function verificationOf(result: ReceivingResult, rfiDeadline: string | null): Se
       return step("in_progress", "Em análise");
     case "rfi":
       return step(
-        "current",
+        "attention",
         rfiDeadline === null ? "A BlindPay pediu informações" : `Responder até ${rfiDeadline}`,
       );
     case "rfi_answered":
@@ -138,7 +138,7 @@ function verificationOf(result: ReceivingResult, rfiDeadline: string | null): Se
 }
 
 /**
- * The Etapas beside a result (Figma 301:3623 to 301:4545, 548:11301): everything was sent; the
+ * The Etapas beside a result, and the pieces of its arch (Figma 301:3623 to 301:4545, 548:11301): everything was sent; the
  * receiving account as it is (an error under its notice); the verification as the result says.
  * `rfiDeadline` is "3 nov".
  */

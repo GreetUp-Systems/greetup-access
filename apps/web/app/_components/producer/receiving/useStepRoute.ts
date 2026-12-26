@@ -6,7 +6,6 @@ import { useEffect } from "react";
 import {
   parsePasso,
   type ReceivingStep,
-  receivingRoot,
   resolveRoute,
   stepHref,
 } from "../../../_lib/producer/receiving-flow";
@@ -22,26 +21,21 @@ export interface StepRoute {
 }
 
 /**
- * The passo of a step from `?passo=N`, or the redirect to the first pending one (SPEC-015 §6). On
- * the desktop's root the current step shows its first passo there, at the root's address.
+ * The passo of a step from `?passo=N`, or the redirect to the first pending one (SPEC-015 §6).
  * `termsAccepted` holds the acceptance that arrived in the address and is not stored yet.
  */
-export function useStepRoute(
-  step: ReceivingStep,
-  atRoot: boolean,
-  termsAccepted?: boolean,
-): StepRoute {
+export function useStepRoute(step: ReceivingStep, termsAccepted?: boolean): StepRoute {
   const params = useSearchParams();
   const router = useRouter();
   const { stage, progress } = useReceiving();
-  const asked = atRoot ? 1 : parsePasso(params.get("passo"));
+  const asked = parsePasso(params.get("passo"));
   const route = resolveRoute(
     stage,
     termsAccepted === true ? { ...progress, termsAccepted } : progress,
     step,
     asked,
   );
-  const redirect = route.kind === "redirect" && !atRoot ? route.href : null;
+  const redirect = route.kind === "redirect" ? route.href : null;
 
   useEffect(() => {
     if (redirect !== null) {
@@ -50,8 +44,8 @@ export function useStepRoute(
   }, [redirect, router]);
 
   return {
-    passo: route.kind === "show" ? route.passo : atRoot ? 1 : null,
-    href: atRoot ? receivingRoot : stepHref(step, asked),
+    passo: route.kind === "show" ? route.passo : null,
+    href: stepHref(step, asked),
     redirect,
   };
 }

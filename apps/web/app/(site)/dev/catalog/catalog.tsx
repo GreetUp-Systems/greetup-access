@@ -59,6 +59,7 @@ import {
 import { Input, type InputProps } from "@access/ui/components/input";
 import { NumberStepper } from "@access/ui/components/number-stepper";
 import { PublishArch } from "@access/ui/components/publish-arch";
+import { StepArch } from "@access/ui/components/step-arch";
 import { StepSegments } from "@access/ui/components/step-segments";
 import {
   AddTicketType,
@@ -244,11 +245,21 @@ const segmentedPreviews = [
   { selected: "upcoming", state: "pressed" },
   { selected: "upcoming", state: "focus" },
 ] as const;
+// Figma: Arco das etapas, by its last step.
+const stepArches: StepState[][] = [
+  ["done", "current", "pending", "pending", "pending"],
+  ["done", "done", "done", "done", "in_progress"],
+  ["done", "done", "done", "done", "attention"],
+  ["done", "done", "done", "done", "error"],
+  ["done", "done", "done", "done", "done"],
+];
+
 const stepStates: Array<{ state: StepState; action?: string }> = [
   { state: "done" },
   { state: "current", action: "Continuar" },
   { state: "in_progress" },
   { state: "pending" },
+  { state: "attention" },
   { state: "error", action: "Tentar de novo" },
 ];
 
@@ -1246,6 +1257,20 @@ export function Catalog({
               <span>Recebimento</span>
             </TabBarItem>
           </TabBar>
+        </div>
+      </Section>
+
+      <Section id="step-arch" title="Arco das etapas">
+        <div className="flex flex-wrap items-end gap-10">
+          {stepArches.map((states) => (
+            <StepArch
+              key={states.join()}
+              aria-label="Etapas"
+              states={states}
+              caption="etapas prontas"
+              className="w-arch-l"
+            />
+          ))}
         </div>
       </Section>
 
