@@ -53,8 +53,8 @@ ingresso aberto; o seletor de cidade; a folha de filtros; e Para produtores, que
 
 ### Desktop: barra lateral (Sidebar do shadcn)
 
-Painel flutuante de 256 px (`size/sidebar`), recolhível para só ícones (72 px,
-`size/sidebar-collapsed`, ⌘B), com o logo, **Painel**, **Eventos** (com contagem) e
+Barra de 240 px (`size/sidebar`) encostada na borda, recolhível para só ícones (60 px,
+`size/sidebar-collapsed`, ⌘B; uma aba na borda abre de novo), com o logo, **Painel**, **Eventos** (com contagem) e
 **Recebimento**; Check-in entra com a SPEC-009. No rodapé, a conta (avatar, nome público, e-mail),
 com o menu: Perfil do produtor, Meus ingressos, Ir para o site e Sair.
 

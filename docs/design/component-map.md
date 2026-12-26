@@ -383,18 +383,21 @@ iniciais, o nome público e o e-mail. O menu do site abre abaixo do avatar, alin
 Na Folha · Conta (`293:2785`) o mesmo Item de menu tem 44 de altura e é um link comum:
 `menuItemVariants({ size: "m" })`.
 
-### Barra lateral · `sidebar.tsx` (shadcn/ui Sidebar, flutuante e recolhível em ícones)
+### Barra lateral · `sidebar.tsx` (shadcn/ui Sidebar, recolhível em ícones)
 
 | Figma                               | Nó        | Código                                                       |
 | ----------------------------------- | --------- | ------------------------------------------------------------ |
 | Barra lateral, Recolhida = Não, Sim | `282:572` | `<SidebarProvider defaultOpen>` com `<Sidebar>` (⌘B, cookie) |
 | Topo · Navegação · rodapé           |           | `<SidebarHeader>` · `<SidebarContent>` · `<SidebarFooter>`   |
 | Item de navegação                   | `280:289` | `<SidebarMenuButton isActive tooltip>` no `<SidebarMenu>`    |
-| Selo (contagem)                     |           | `<SidebarMenuBadge>`                                         |
+| Contagem                            |           | `<SidebarMenuBadge>`                                         |
 | Conta na barra lateral              | `281:292` | `<SidebarAccountButton initials name email>`                 |
-| Alça da barra lateral               | `281:369` | `<SidebarTrigger>`                                           |
+| Botão da barra lateral              | `281:369` | `<SidebarTrigger>`                                           |
 
-A barra é de vidro e a lente escorrega até o item escolhido, como na Barra de abas (`glass.css`). Abaixo de
+A barra é plana, em `bg/surface`, encostada na borda da janela e da altura dela, sem contorno, vidro nem
+sombra (SPEC-015 L10). O item escolhido fica em `bg/subtle` com o ícone preenchido (`fill-icons.tsx`). O
+Botão da barra lateral (Barra = Aberta · Recolhida) fica na ponta da linha do logo e, com ela recolhida, é uma
+aba que sai da borda. Abaixo de
 `md` ela não aparece: o celular usa a Barra de abas. O item recolhido ganha
 tooltip (`tooltip.tsx`, só no código, como pede a descrição do Item de navegação).
 
