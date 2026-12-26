@@ -504,8 +504,22 @@ entrou e "Usar outra conta". Um e-mail longo quebra a linha, sem corte, porque �
 ### Etapa · `step.tsx` (composição com o Button)
 
 `<Steps>` com `<Step state number title detail action showLine>` (`294:71`):
-`state="done" | "current" | "in_progress" | "pending" | "error"` (Concluída, Atual, Em andamento,
-Pendente, Erro).
+`state="done" | "current" | "in_progress" | "pending" | "attention" | "error"` (Concluída, Atual, Em
+andamento, Pendente, Atenção, Erro). Atenção é o que pede uma resposta do produtor.
+
+### Recebimento · `step-arch.tsx` e `styles/receiving.css`
+
+| Figma                 | Nó        | Código                                                                          |
+| --------------------- | --------- | ------------------------------------------------------------------------------- |
+| Arco das etapas       | `694:182` | `<StepArch states caption>`, com os mesmos estados da Etapa                     |
+| Hero do Recebimento   |           | `<ReceivingHero steps status title description action>` (`apps/web`)            |
+| Enquanto isso         | `696:54`  | `<Meanwhile>` (`ReceivingNext.tsx`): o rascunho mais próximo, ou "Criar evento" |
+| Como o dinheiro chega | `696:123` | `<MoneyWay>` (`ReceivingNext.tsx`)                                              |
+
+O arco tem uma parte por etapa e `size/arch-xl` (232) ao lado do texto; em cima dele, `size/arch-l`, ou
+`size/arch-m` quando há uma mensagem da BlindPay para ler. O que fica ao lado depende da largura do próprio
+cartão: a variante `hero-wide`, dentro de `hero`. A luz da página (`receiving-light`) toma a cor do que a
+verificação pede.
 
 Validado em 08/10/2026: catálogo em 1440, nos modos escuro e claro, comparado no Figma com Avatar,
 Tendência, Aba de seção, Progresso, Menu da conta (Painel), Item de menu, Barra lateral
