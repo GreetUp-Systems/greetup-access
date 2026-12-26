@@ -21,6 +21,7 @@ import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { activeSection, producerNav, type ProducerSection } from "../../_lib/producer/navigation";
 
+/** The sidebar's icons; the item on the screen shows its filled one, as in the Barra de abas. */
 const sidebarIcons: Record<ProducerSection, LucideIcon> = {
   dashboard: LayoutGrid,
   events: Calendar,
@@ -28,7 +29,7 @@ const sidebarIcons: Record<ProducerSection, LucideIcon> = {
 };
 
 // The Barra de abas always shows the filled icons, colored by the tab's state.
-const tabIcons: Record<ProducerSection, ComponentType<SVGProps<SVGSVGElement>>> = {
+const filledIcons: Record<ProducerSection, ComponentType<SVGProps<SVGSVGElement>>> = {
   dashboard: LayoutGridFill,
   events: CalendarFill,
   receiving: WalletFill,
@@ -37,15 +38,15 @@ const tabIcons: Record<ProducerSection, ComponentType<SVGProps<SVGSVGElement>>> 
 function SidebarLogo() {
   const { state } = useSidebar();
   return (
-    <div className="pl-3 group-data-[collapsible=icon]:pl-0">
-      {state === "collapsed" ? <Logo format="symbol" height={28} /> : <Logo height={28} />}
+    <div className="flex h-control-sm items-center pl-2 group-data-[collapsible=icon]:pl-0">
+      {state === "collapsed" ? <Logo format="symbol" height={24} /> : <Logo height={24} />}
     </div>
   );
 }
 
 interface ProducerSidebarProps {
   pathname: string;
-  /** Figma: Selo beside Eventos, what is on sale plus the drafts; null while loading. */
+  /** Figma: Contagem beside Eventos, what is on sale plus the drafts; null while loading. */
   eventCount: number | null;
   /** The account at the bottom, with its menu. */
   account: ReactNode;
@@ -53,24 +54,25 @@ interface ProducerSidebarProps {
 
 /**
  * Figma: Barra lateral (282:572) on the desktop screens of the page "App": the logo at the top,
- * Painel, Eventos and Recebimento, and the account at the bottom; the handle closes it to the
- * icons (⌘B), remembered in a cookie (SPEC-015 N2).
+ * Painel, Eventos and Recebimento, and the account at the bottom; the button beside the logo closes
+ * it to the icons (⌘B) and a tab on its edge opens it, remembered in a cookie (SPEC-015 N2, L10).
  */
 export function ProducerSidebar({ pathname, eventCount, account }: ProducerSidebarProps) {
   const current = activeSection(pathname);
   return (
     <Sidebar aria-label="Sistema do produtor">
-      <SidebarTrigger />
       <SidebarHeader>
         <SidebarLogo />
+        <SidebarTrigger />
       </SidebarHeader>
       <SidebarContent aria-label="Navegação">
         <SidebarMenu>
           {producerNav.map((item) => {
-            const Icon = sidebarIcons[item.section];
+            const isActive = current === item.section;
+            const Icon = (isActive ? filledIcons : sidebarIcons)[item.section];
             return (
               <SidebarMenuItem key={item.section}>
-                <SidebarMenuButton asChild isActive={current === item.section} tooltip={item.label}>
+                <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
                   <Link href={item.href}>
                     <Icon aria-hidden />
                     <span>{item.label}</span>
@@ -95,7 +97,7 @@ export function ProducerTabBar({ pathname }: { pathname: string }) {
   return (
     <TabBar aria-label="Navegação">
       {producerNav.map((item) => {
-        const Icon = tabIcons[item.section];
+        const Icon = filledIcons[item.section];
         return (
           <TabBarItem key={item.section} asChild selected={current === item.section}>
             <Link href={item.href}>

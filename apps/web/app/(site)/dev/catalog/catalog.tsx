@@ -147,8 +147,8 @@ const frame = {
   phone: { width: 360 },
   toast: { width: 328 },
   segmentedControl: { width: 328 },
-  // The sidebar items (224, inside the 256 panel) and room for the open account menu.
-  navItem: { width: 224 },
+  // The sidebar items (216, inside the 240 sidebar) and room for the open account menu.
+  navItem: { width: 216 },
   // Ingresso (56:409): its variants are 340 wide.
   ticket: { width: 340 },
   // Envio de arquivo (253:371): its variants are 480 wide; 286 in the phone screens of Documentos
@@ -264,17 +264,17 @@ function ProducerNav({ collapsed }: { collapsed: boolean }) {
   return (
     <SidebarProvider defaultOpen={!collapsed} className="min-h-0">
       <Sidebar>
-        <SidebarTrigger />
         <SidebarHeader>
-          <div className="pl-3 group-data-[collapsible=icon]:pl-0">
-            {collapsed ? <Logo format="symbol" height={28} /> : <Logo height={28} />}
+          <div className="flex h-control-sm items-center pl-2 group-data-[collapsible=icon]:pl-0">
+            {collapsed ? <Logo format="symbol" height={24} /> : <Logo height={24} />}
           </div>
+          <SidebarTrigger />
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton isActive tooltip="Painel">
-                <LayoutGrid />
+                <LayoutGridFill />
                 <span>Painel</span>
               </SidebarMenuButton>
             </SidebarMenuItem>

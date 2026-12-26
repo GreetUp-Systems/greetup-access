@@ -125,7 +125,21 @@ test("remembers the sidebar closed, and ⌘B opens it again", async ({ page }) =
   await page.reload();
   await expect(page.getByRole("button", { name: "Abrir barra lateral" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+b");
-  await expect(page.getByRole("button", { name: "Recolher barra lateral" })).toBeVisible();
+  const close = page.getByRole("button", { name: "Recolher barra lateral" });
+  await expect(close).toBeVisible();
+
+  // Closed, the tab that opens it comes out of the sidebar's edge, in sight without the mouse (L10).
+  await close.click();
+  const open = page.getByRole("button", { name: "Abrir barra lateral" });
+  const sidebar = page.getByRole("complementary", { name: "Sistema do produtor" });
+  await expect
+    .poll(async () => {
+      const [tab, bar] = await Promise.all([open.boundingBox(), sidebar.boundingBox()]);
+      return tab!.x - (bar!.x + bar!.width);
+    })
+    .toBe(0);
+  await open.click();
+  await expect(close).toBeVisible();
 });
 
 test("sends an account without a producer profile to Criar perfil", async ({ page }) => {
