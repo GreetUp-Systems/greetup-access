@@ -31,6 +31,7 @@ function event(overrides: Partial<ProducerEvent>): ProducerEvent {
     capacity: 300,
     refundPolicy: null,
     status: "published",
+    door: null,
     publishedAt: at(-10),
     cancelledAt: null,
     createdAt: at(-20),

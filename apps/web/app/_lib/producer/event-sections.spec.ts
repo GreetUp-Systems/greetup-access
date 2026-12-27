@@ -18,6 +18,7 @@ const event: EventDetail = {
   capacity: 300,
   refundPolicy: "Reembolso integral até 7 dias antes do evento.",
   status: "draft",
+  door: null,
   publishedAt: null,
   cancelledAt: null,
   createdAt: "2026-09-01T12:00:00.000Z",

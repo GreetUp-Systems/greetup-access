@@ -1,5 +1,5 @@
-/** The places of the producer system's navigation (SPEC-015 N2); Check-in comes with SPEC-009. */
-export type ProducerSection = "dashboard" | "events" | "receiving";
+/** The places of the producer system's navigation (SPEC-015 N2, SPEC-009 C9). */
+export type ProducerSection = "dashboard" | "events" | "entry" | "receiving";
 
 export interface ProducerNavItem {
   section: ProducerSection;
@@ -10,6 +10,7 @@ export interface ProducerNavItem {
 export const producerNav: readonly ProducerNavItem[] = [
   { section: "dashboard", href: "/producer", label: "Painel" },
   { section: "events", href: "/producer/events", label: "Eventos" },
+  { section: "entry", href: "/producer/entry", label: "Entrada" },
   { section: "receiving", href: "/producer/receiving", label: "Recebimento" },
 ];
 
@@ -22,6 +23,9 @@ export function activeSection(pathname: string): ProducerSection | null {
   if (path === "/producer/events" || path.startsWith("/producer/events/")) {
     return "events";
   }
+  if (path === "/producer/entry" || path.startsWith("/producer/entry/")) {
+    return "entry";
+  }
   if (path === "/producer/receiving" || path.startsWith("/producer/receiving/")) {
     return "receiving";
   }
@@ -30,11 +34,12 @@ export function activeSection(pathname: string): ProducerSection | null {
 
 /**
  * The phone's Barra de abas only on the root of each section; inner pages (the profile, an event)
- * have a back button instead (Mobile · Perfil do produtor, 300:4356; SPEC-015 N7).
+ * have a back button instead (Mobile · Perfil do produtor, 300:4356; SPEC-015 N7). The door of an
+ * event is the root of Entrada, with one event chosen; its reader takes the whole screen.
  */
 export function showsTabBar(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "");
-  return producerNav.some((item) => item.href === path);
+  return producerNav.some((item) => item.href === path) || /^\/producer\/entry\/[^/]+$/.test(path);
 }
 
 /** Two letters for the avatar: the first letters of the first and the last word. */

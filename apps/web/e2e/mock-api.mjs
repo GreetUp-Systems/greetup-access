@@ -841,9 +841,17 @@ const cities = {
   bh: { code: 3106200, name: "Belo Horizonte", uf: "MG" },
 };
 
+/** The door of a published event (SPEC-009 C2): 12 h around it, or 24 h after a start without an end. */
+function doorOf({ status, startsAt, endsAt }) {
+  const at = (iso, hours) => new Date(Date.parse(iso) + hours * 60 * 60 * 1000).toISOString();
+  return status === "published"
+    ? { opensAt: at(startsAt, -12), closesAt: endsAt ? at(endsAt, 12) : at(startsAt, 24) }
+    : null;
+}
+
 function producerEvent(fields) {
   const createdAt = new Date(Date.now() - 60 * day).toISOString();
-  return {
+  const event = {
     slug: fields.id,
     description: null,
     category: "festivals",
@@ -860,6 +868,7 @@ function producerEvent(fields) {
     salesCents: 0,
     ...fields,
   };
+  return { ...event, door: doorOf(event) };
 }
 
 /** The scenario's events, with what a test has sold in its own session. */
@@ -1321,6 +1330,162 @@ function createCustomer(scenario, body, key) {
   return [201, { id: randomUUID(), customerId: "re_e2e", type: "individual", status: "verifying" }];
 }
 
+// --- The door of an event (SPEC-009 §6): 120 tickets, 38 of them already in; ticket n is AX-000n and its
+// QR code carries n. Each session keeps its own entries.
+const doorEvents = {
+  tonight: producerEvent({
+    id: "d0000000-0000-4000-8000-000000000001",
+    name: "Festival de Inverno",
+    venueName: "Casa Fluida",
+    city: cities.saoPaulo,
+    coverUrl: coverUrl("inverno"),
+    startsAt: "2026-10-13T00:00:00.000Z",
+    capacity: 300,
+    soldTickets: 120,
+  }),
+  jazz: producerEvent({
+    id: "d0000000-0000-4000-8000-000000000002",
+    name: "Noite de Jazz",
+    venueName: "Blue Note",
+    city: cities.rio,
+    coverUrl: coverUrl("jazz"),
+    startsAt: "2026-10-13T01:00:00.000Z",
+    capacity: 200,
+    soldTickets: 120,
+  }),
+  tomorrow: producerEvent({
+    id: "d0000000-0000-4000-8000-000000000003",
+    name: "Festival de Inverno",
+    venueName: "Casa Fluida",
+    city: cities.saoPaulo,
+    coverUrl: coverUrl("inverno"),
+    startsAt: "2026-10-14T00:00:00.000Z",
+    capacity: 300,
+    soldTickets: 120,
+  }),
+  over: producerEvent({
+    id: "d0000000-0000-4000-8000-000000000004",
+    name: "Festival de Inverno",
+    venueName: "Casa Fluida",
+    city: cities.saoPaulo,
+    coverUrl: coverUrl("inverno"),
+    startsAt: "2026-10-11T00:00:00.000Z",
+    endsAt: "2026-10-11T04:00:00.000Z",
+    capacity: 300,
+    soldTickets: 120,
+  }),
+};
+const doorSold = 120;
+const typeOfTicket = (n) => (n % 4 === 0 ? "Camarote" : "Pista");
+const codeOfTicket = (n) => `AX-${String(n).padStart(4, "0")}`;
+const doorStores = new Map();
+
+function doorStore(session, event) {
+  const key = `${session} ${event.id}`;
+  if (!doorStores.has(key)) {
+    const inside = { [doorEvents.tomorrow.id]: 0, [doorEvents.over.id]: 111 }[event.id] ?? 38;
+    const last = Date.parse(event.startsAt) + (event === doorEvents.over ? 198 : 41) * 60_000;
+    // Ticket n went in half a minute after the one before it.
+    const entries = Array.from({ length: inside }, (_, index) => ({
+      n: index + 1,
+      attemptId: null,
+      checkedInAt: new Date(last - (inside - index - 1) * 30_000).toISOString(),
+    }));
+    doorStores.set(key, { entries, nextAt: last + 60_000 });
+  }
+  return doorStores.get(key);
+}
+
+function doorEntry(store) {
+  const ofType = (name, list) => list.filter((n) => typeOfTicket(n) === name).length;
+  const all = Array.from({ length: doorSold }, (_, index) => index + 1);
+  const inside = store.entries.map(({ n }) => n);
+  return {
+    sold: doorSold,
+    entered: inside.length,
+    ticketTypes: ["Pista", "Camarote"].map((name) => ({
+      id: name,
+      name,
+      sold: ofType(name, all),
+      entered: ofType(name, inside),
+    })),
+    firstEntryAt: store.entries[0]?.checkedInAt ?? null,
+    lastEntryAt: store.entries.at(-1)?.checkedInAt ?? null,
+    recent: store.entries
+      .slice(-20)
+      .reverse()
+      .map(({ n, checkedInAt }) => ({
+        code: codeOfTicket(n),
+        ticketType: typeOfTicket(n),
+        checkedInAt,
+      })),
+  };
+}
+
+function doorCheckIn(store, body) {
+  const token = /^AT1\.0*(\d+)\.[A-Za-z0-9_-]{43}$/.exec(body?.qrToken ?? "");
+  const n = Number(token?.[1] ?? /^AX-(\d+)$/.exec(body?.code ?? "")?.[1] ?? NaN);
+  const ticket = { code: codeOfTicket(n), ticketType: typeOfTicket(n) };
+  if (n > 400) {
+    return { result: "other_event", ticket, eventName: "Noite de Jazz" };
+  }
+  if (!(n >= 1 && n <= doorSold)) {
+    return { result: "invalid" };
+  }
+  const before = store.entries.find((entry) => entry.n === n);
+  if (before !== undefined && before.attemptId !== body.attemptId) {
+    return { result: "already_used", ticket, checkedInAt: before.checkedInAt };
+  }
+  const entry = before ?? {
+    n,
+    attemptId: body.attemptId,
+    checkedInAt: new Date(store.nextAt).toISOString(),
+  };
+  if (before === undefined) {
+    store.entries.push(entry);
+  }
+  return {
+    result: "admitted",
+    ticket,
+    checkedInAt: entry.checkedInAt,
+    entered: store.entries.length,
+  };
+}
+
+/** GET .../entry, GET .../entry/tickets/:code and POST .../check-ins; false for any other address. */
+async function doorRoute(request, response, path) {
+  const match = /^\/api\/events\/([^/]+)\/(entry|check-ins|entry\/tickets\/([^/]+))$/.exec(path);
+  if (match === null) {
+    return false;
+  }
+  const scenario = producerScenario(request.headers.authorization);
+  const event = Object.values(doorEvents).find(({ id }) => id === match[1]);
+  if (scenario === undefined || event === undefined) {
+    send(response, scenario === undefined ? 401 : 404, { code: "event_not_found", message: "" });
+    return true;
+  }
+  const store = doorStore(scenario.session, event);
+  if (match[2] === "entry") {
+    send(response, 200, doorEntry(store));
+  } else if (match[2] === "check-ins") {
+    send(response, 200, doorCheckIn(store, await readBody(request)));
+  } else {
+    const n = Number(/^AX-(\d+)$/.exec(decodeURIComponent(match[3]))?.[1] ?? NaN);
+    const entry = store.entries.find((one) => one.n === n);
+    if (n >= 1 && n <= doorSold) {
+      send(response, 200, {
+        code: codeOfTicket(n),
+        ticketType: typeOfTicket(n),
+        holderEmailMasked: "mar•••@gmail.com",
+        checkedInAt: entry?.checkedInAt ?? null,
+      });
+    } else {
+      send(response, 404, { code: "ticket_not_found", message: "" });
+    }
+  }
+  return true;
+}
+
 // Each scenario answers GET /producers/me and GET /events: [status, body]. A test that needs its
 // own counters adds "~<id>" to the scenario's name.
 const producerScenarios = {
@@ -1544,6 +1709,15 @@ const producerScenarios = {
     rfi: true,
     rfiSubmit: "gone",
   },
+  // --- Entrada (SPEC-009 §8): the tests set the browser's clock to 21h42 of October 12, 2026.
+  "door-open": { me: () => [200, readyProducer], events: () => [200, [doorEvents.tonight]] },
+  "door-two": {
+    me: () => [200, readyProducer],
+    events: () => [200, [doorEvents.jazz, doorEvents.tonight]],
+  },
+  "door-before": { me: () => [200, readyProducer], events: () => [200, [doorEvents.tomorrow]] },
+  "door-after": { me: () => [200, readyProducer], events: () => [200, [doorEvents.over]] },
+  "door-none": { me: () => [200, readyProducer], events: () => [200, []] },
   "no-producer": { me: () => noProducer, events: () => noProducer },
   failure: { me: () => unavailable, events: () => unavailable },
   // The first load fails; "Tentar de novo" works.
@@ -1918,7 +2092,7 @@ function summaryView(record) {
   delete view.coverKey;
   delete view.soldTickets;
   delete view.salesCents;
-  return view;
+  return { ...view, door: doorOf(record) };
 }
 
 const typeView = ({ id, name, description, priceCents, quantity }) => ({
@@ -2449,6 +2623,10 @@ createServer(async (request, response) => {
   ) {
     // The test buyer has an account and no producer profile, as the API answers (SPEC-016 §6).
     send(response, ...noProducer);
+    return;
+  }
+
+  if (await doorRoute(request, response, path)) {
     return;
   }
 

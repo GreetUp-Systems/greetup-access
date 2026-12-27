@@ -10,8 +10,8 @@ import { useProducer } from "./ProducerContext";
 
 interface PageHeaderProps {
   title: string;
-  /** Under the title, Body/M in text/tertiary. */
-  description: string;
+  /** Under the title, Body/M in text/tertiary; Entrada says it all in its card. */
+  description?: string;
   /** The phone's description, when the screen has a shorter one (the Painel). */
   mobileDescription?: string;
   /**
@@ -65,9 +65,13 @@ export function PageHeader({
           >
             {title}
           </h1>
-          <p className={cn("type-body-m", greeting ? "text-text-secondary" : "text-text-tertiary")}>
-            <Responsive text={description} mobile={mobileDescription} />
-          </p>
+          {description === undefined ? null : (
+            <p
+              className={cn("type-body-m", greeting ? "text-text-secondary" : "text-text-tertiary")}
+            >
+              <Responsive text={description} mobile={mobileDescription} />
+            </p>
+          )}
         </div>
         {mobileAction}
         <Button

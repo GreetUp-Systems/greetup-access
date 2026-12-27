@@ -1,0 +1,175 @@
+/*
+ * The reader at the door (SPEC-009 §8, Figma "Entrada" and "Resultado do leitor"): the viewfinder
+ * that breathes, tightens around the code and closes in the color of the result. The times and
+ * curves are the tokens', as in motion.css.
+ */
+
+@keyframes viewfinder-breathe {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes viewfinder-hold {
+  from {
+    transform: scale(0.99);
+  }
+
+  to {
+    transform: scale(0.93);
+  }
+}
+
+/* It gives way to the result's sheet on a short screen, and never touches the edges of a narrow one. */
+@utility viewfinder {
+  width: min(var(--size-scanner), 78vw, 42dvh);
+  color: var(--color-icon-primary);
+  transition: color var(--duration-troca);
+
+  /* The square's outline is 100 long: four corners of 12, and then the whole of it. */
+  & rect {
+    stroke: currentcolor;
+    stroke-dasharray: 12 13;
+    stroke-dashoffset: 6;
+    transform-origin: center;
+    transition:
+      stroke-dasharray var(--duration-entrada) var(--easing-entrada),
+      stroke-dashoffset var(--duration-entrada) var(--easing-entrada);
+    animation: viewfinder-breathe 2600ms ease-in-out infinite;
+  }
+
+  &[data-state="checking"] {
+    color: var(--color-border-accent);
+  }
+
+  &[data-state="checking"] rect {
+    animation: viewfinder-hold 700ms ease-in-out infinite alternate;
+  }
+
+  &[data-state="success"] {
+    color: var(--color-border-success);
+  }
+
+  &[data-state="warning"] {
+    color: var(--color-border-warning);
+  }
+
+  &[data-state="danger"] {
+    color: var(--color-border-danger);
+  }
+
+  &:is([data-state="success"], [data-state="warning"], [data-state="danger"]) rect {
+    stroke-dasharray: 25 0;
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}
+
+/* How long the result still stays, over the button that skips the wait. */
+@keyframes scan-next {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@utility scan-next {
+  background-color: var(--color-text-inverse);
+  opacity: 0.12;
+  transform-origin: left;
+  animation: scan-next linear both;
+}
+
+/*
+ * The cover's light behind the whole of the door's card, and not only its poster: weak enough for the
+ * smallest words to keep 4.5 over a white cover (Dark) and a black one (Light).
+ */
+@utility door-card {
+  & .cover-light {
+    opacity: 0.28;
+  }
+
+  & .cover-light > img {
+    filter: blur(var(--space-12)) saturate(1.5) brightness(0.65);
+  }
+}
+
+/* Someone went in: the brand's arch lights up once from the threshold. */
+@keyframes door-light {
+  25% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@utility door-light {
+  background-image: radial-gradient(
+    closest-side at 50% 90%,
+    var(--color-chart-arch-start),
+    transparent
+  );
+  opacity: 0;
+  animation: door-light 1400ms var(--easing-entrada);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewfinder rect,
+  .scan-next,
+  .door-light {
+    transition: none;
+    animation: none;
+  }
+}
+
+/*
+ * The reader's screen: what it is about, the viewfinder in the middle of what is left, and the result,
+ * whose place is always there so the viewfinder never moves nor is covered.
+ */
+@utility reader-stage {
+  display: grid;
+  grid-template:
+    "top" auto "view" minmax(0, 1fr) "sheet" minmax(calc(var(--size-scanner) * 0.86), auto)
+    / minmax(0, 1fr);
+}
+
+@utility reader-top {
+  grid-area: top;
+}
+
+@utility reader-view {
+  grid-area: view;
+}
+
+@utility reader-sheet {
+  grid-area: sheet;
+}
+
+/* On the desktop, who went in stays beside the camera. */
+@utility reader-aside {
+  display: none;
+
+  @variant md {
+    display: flex;
+  }
+}
+
+/* The words over the camera stay readable whatever it shows. */
+@utility reader-shade {
+  background-image:
+    linear-gradient(var(--color-bg-canvas), transparent 24%),
+    linear-gradient(to top, var(--color-bg-canvas), transparent 38%);
+}
+
+/* A phone held sideways: the result goes beside the viewfinder. */
+/* stylelint-disable-next-line unit-disallowed-list -- a media feature takes no token */
+@media (height < 480px) {
+  .reader-stage {
+    grid-template: "top top" auto "view sheet" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .reader-aside {
+    display: none;
+  }
+}

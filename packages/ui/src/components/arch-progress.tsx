@@ -8,18 +8,28 @@ const path = "M13 122V71a58 58 0 0 1 116 0v51";
 
 const sizes = {
   // In a bar, beside its words: only the arch.
-  s: { width: "w-avatar-m", value: "" },
-  m: { width: "w-arch-m", value: "type-heading-h2" },
+  s: { width: "w-avatar-m", value: "", caption: "" },
+  m: { width: "w-arch-m", value: "type-heading-h2", caption: "type-body-s" },
   // On the phone, beside a title, there is room for half of it.
-  l: { width: "w-arch-s md:w-arch-l", value: "type-heading-h4 md:type-heading-h1" },
+  l: {
+    width: "w-arch-s md:w-arch-l",
+    value: "type-heading-h4 md:type-heading-h1",
+    caption: "type-body-s",
+  },
+  // Alone on its card: what the screen is about.
+  xl: {
+    width: "w-arch-l md:w-arch-2xl",
+    value: "type-heading-h1 md:type-display-xl",
+    caption: "type-body-s md:type-body-l",
+  },
 } as const;
 
 type ArchProgressProps = Omit<ComponentProps<"div">, "children"> & {
   /** 0 to 100. */
   value: number;
   /**
-   * Figma: Tamanho = M · G (M is size/arch-m; G, size/arch-l, and size/arch-s on the phone). S is the one
-   * of Barra do evento (678:479), without a reading.
+   * Figma: Tamanho = M · G · GG (M is size/arch-m; G, size/arch-l, and size/arch-s on the phone; GG,
+   * size/arch-2xl, and G on the phone). S is the one of Barra do evento (678:479), without a reading.
    */
   size?: keyof typeof sizes;
   /** Figma: Valor. The number inside the arch: "40%", "2 de 5". */
@@ -87,7 +97,7 @@ function ArchProgress({
           >
             {reading}
           </span>
-          <span className="type-body-s text-text-secondary">{caption}</span>
+          <span className={cn("text-text-secondary", sizes[size].caption)}>{caption}</span>
         </span>
       )}
     </div>

@@ -114,6 +114,9 @@
   --size-arch-m: 142px;
   --size-arch-l: 200px;
   --size-arch-xl: 232px;
+  --size-arch-2xl: 320px;
+  --size-scanner: 280px;
+  --size-scanner-aside: 380px;
   --size-footer-brand: 320px;
   --size-account-content: 880px;
   --size-feature-art: 560px;
@@ -297,6 +300,9 @@
   --spacing-arch-m: var(--size-arch-m);
   --spacing-arch-l: var(--size-arch-l);
   --spacing-arch-xl: var(--size-arch-xl);
+  --spacing-arch-2xl: var(--size-arch-2xl);
+  --spacing-scanner: var(--size-scanner);
+  --spacing-scanner-aside: var(--size-scanner-aside);
   --spacing-footer-brand: var(--size-footer-brand);
   --spacing-account-content: var(--size-account-content);
   --spacing-feature-art: var(--size-feature-art);

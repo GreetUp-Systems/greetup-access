@@ -1,8 +1,8 @@
 # SPEC-009 — Entrada no evento (check-in online)
 
-> **Status:** aprovada; 9A implementada, 9B e 9C a seguir
+> **Status:** aprovada; 9A e 9B implementadas, 9C a seguir
 >
-> **Versão:** 2.1 (ajustes da 9A: nomes na API, evento sem porta e o que fica fora do log); 2.0 (reescrita para a
+> **Versão:** 2.2 (ajustes da 9B: nós do Figma, endereços do leitor, sem câmera e os textos); 2.1 (ajustes da 9A: nomes na API, evento sem porta e o que fica fora do log); 2.0 (reescrita para a
 > fase 1, só online)
 >
 > **Atualizada em:** 27/12/2026
@@ -160,8 +160,9 @@ quando ele tem 3 ou menos) e o domínio inteiro; o e-mail completo não sai da A
 
 ## 8. Telas do produtor (9B)
 
-Protótipo aprovado e página "Resultado do leitor" do Figma (`123:590`). As telas entram no Figma antes do
-código. Rotas: `/producer/entry`, `/producer/entry/[eventId]` e `/producer/entry/[eventId]/scan`; o voltar
+Protótipo aprovado em 27/12/2026 e, no Figma, a página "Entrada" (componentes), "Resultado do leitor"
+(`123:590`) e, em "Produtor", as seções Entrada · Celular (`715:29145`), Leitor no celular (`715:29718`) e
+Desktop (`716:29062`). Rotas: `/producer/entry`, `/producer/entry/[eventId]` e `/producer/entry/[eventId]/scan`; o voltar
 do navegador e do celular fecha o leitor.
 
 **Entrada**
@@ -184,21 +185,23 @@ do navegador e do celular fecha o leitor.
 | Conferindo        | "Conferindo"                                               | sozinho                           |
 | Entrada liberada  | "Ingresso válido", código e tipo                           | sozinho em 2,2 s, ou no toque     |
 | Já utilizado      | "Este ingresso já entrou", código, tipo e "Usado às 21:37" | "Próximo ingresso"                |
-| Outro evento      | "Este ingresso é da Noite de Jazz", código e tipo          | "Próximo ingresso"                |
+| Outro evento      | "Este ingresso é de Noite de Jazz", código e tipo          | "Próximo ingresso"                |
 | Ingresso inválido | "Este código não vale nesta entrada"                       | "Próximo ingresso"                |
 | Sem conexão       | "Não deu para conferir este ingresso"                      | "Tentar de novo", mesma tentativa |
-| Porta fechada     | "A entrada deste evento fechou às 9h"                      | "Voltar"                          |
+| Porta fechada     | "A entrada fechou às 9h"                                   | "Voltar"                          |
 
 - Sem resposta em 8 s é "Sem conexão". O texto não afirma que nada foi gravado, porque pode ter sido;
   "Tentar de novo" repete o mesmo `attemptId` (C6).
 - O mesmo código parado na frente da câmera não é lido de novo até sair do visor.
 - Som curto e vibração no sucesso, duplos na atenção e no erro, onde o aparelho permite. O resultado
   também é anunciado ao leitor de tela; a cor nunca é o único sinal.
-- Câmera bloqueada: como liberar, "Tentar de novo" e "Digitar código".
+- Câmera bloqueada: como liberar, "Tentar de novo" e "Digitar código". Sem câmera no aparelho: abrir num
+  celular ou digitar o código.
+- Um QR Code que não tem a forma de um ingresso é "inválido" sem consultar a API.
 - A tela fica acesa com o leitor aberto; a câmera desliga ao sair e quando a aba fica escondida.
 
 **Leitura do QR:** `getUserMedia` com a câmera traseira e `BarcodeDetector` onde existe. Onde não existe
-(Safari), o pacote [`qr`](https://www.npmjs.com/package/qr) (MIT ou Apache-2.0, sem dependências),
+(Safari, Firefox, Chrome no computador), o pacote [`qr`](https://www.npmjs.com/package/qr) (MIT ou Apache-2.0, sem dependências),
 carregado só ao abrir o leitor. A imagem não sai do aparelho.
 
 ## 9. Quem entra e o Painel (9C)

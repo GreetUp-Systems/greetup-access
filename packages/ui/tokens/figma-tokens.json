@@ -1059,6 +1059,24 @@
           "values": { "Value": 232 }
         },
         {
+          "name": "size/arch-2xl",
+          "type": "FLOAT",
+          "web": "var(--size-arch-2xl)",
+          "values": { "Value": 320 }
+        },
+        {
+          "name": "size/scanner",
+          "type": "FLOAT",
+          "web": "var(--size-scanner)",
+          "values": { "Value": 280 }
+        },
+        {
+          "name": "size/scanner-aside",
+          "type": "FLOAT",
+          "web": "var(--size-scanner-aside)",
+          "values": { "Value": 380 }
+        },
+        {
           "name": "size/footer-brand",
           "type": "FLOAT",
           "web": "var(--size-footer-brand)",

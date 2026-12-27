@@ -33,6 +33,7 @@ const event: EventDetail = {
   capacity: 300,
   refundPolicy: null,
   status: "draft",
+  door: null,
   publishedAt: null,
   cancelledAt: null,
   createdAt: "2026-09-01T12:00:00.000Z",

@@ -333,6 +333,29 @@ corpo e o cartaz só enquanto eles andam.
 Os outros eventos de Próximos (SPEC-014 M20), nas cores da capa. Anteriores (`157:2067`, `157:2232`) não tem
 componente: é o `<CoverPoster>` apagado com o nome e o detalhe embaixo.
 
+### Visor, Resultado do leitor e Dica do leitor · `scanner.tsx`
+
+| Figma               | Nó        | Código                                                                          |
+| ------------------- | --------- | ------------------------------------------------------------------------------- |
+| Visor               | `714:22`  | `<Viewfinder state>`: `waiting` · `checking` · `success` · `warning` · `danger` |
+| Resultado do leitor | `119:447` | `<ScanResult result title description ticket note action leavesInMs>`           |
+| Estado              |           | Válido `admitted` · Já utilizado `already_used` · Outro evento `other_event`    |
+|                     |           | Inválido `invalid` · Sem conexão `offline` · Porta fechada `closed`             |
+| Dica do leitor      | `123:640` | `<ScanHint>`                                                                    |
+
+O leitor da Entrada (SPEC-009 §8). O visor usa `size/scanner` (280), encolhe em tela baixa e nunca é
+coberto: o lugar do resultado existe sempre (`reader-stage`, `scanner.css`). A cor fica no visor, no círculo
+e no título. Verificando e Cancelado saíram do Figma: enquanto confere, quem fala é a dica, e evento
+cancelado não tem porta. A janela é o `<DialogDoor>`, sempre no modo escuro.
+
+### Entrada na lista, Contagem por tipo e Ingresso a conferir · `entry.tsx`
+
+| Figma               | Nó       | Código                                                             |
+| ------------------- | -------- | ------------------------------------------------------------------ |
+| Entrada na lista    | `714:23` | `<EntryItem code ticketType time isNew>`                           |
+| Contagem por tipo   | `714:31` | `<TicketTypeCount name count percent>`; sem `percent`, sem a barra |
+| Ingresso a conferir | `714:57` | `<TicketCheck>` com `<TicketCheckLine label>`                      |
+
 ### Na entrada · `dialog-door.tsx` (shadcn/ui Dialog)
 
 `<DialogDoor from>` (`663:6749`, `663:6769`): a tela inteira, sempre no modo claro, que nasce da peça tocada e
@@ -515,7 +538,7 @@ verificação pede.
 
 Validado em 08/10/2026: catálogo em 1440, nos modos escuro e claro, comparado no Figma com Avatar,
 Tendência, Aba de seção, Progresso, Menu da conta (Painel), Item de menu, Barra lateral
-(aberta e recolhida), Item de navegação, Conta na barra lateral, Barra de abas (3 abas) e Etapa.
+(aberta e recolhida), Item de navegação, Conta na barra lateral, Barra de abas (3 e 4 abas) e Etapa.
 
 ### Formulários do Recebimento (página `702:2`)
 
@@ -652,7 +675,7 @@ as barras deslizam de um para o outro. `arriving` leva a leitura à barra de hoj
 | ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
 | Número do gráfico               | `643:596`   | `<MetricChoice>` com `<MetricChoiceItem icon label trend currency added>` (`metric-choice.tsx`)         |
 | Período                         | `643:597`   | `<ChoiceRow size="s">`                                                                                  |
-| Arco de progresso               | `642:412`   | `<ArchProgress size="m \| l" value reading caption>` (`arch-progress.tsx`)                              |
+| Arco de progresso               | `642:412`   | `<ArchProgress size="m \| l \| xl" value reading caption>` (`arch-progress.tsx`); GG é `xl`             |
 | Arcos da primeira venda         | `650:12553` | `<OpenArches>` (`open-arches.tsx`) atrás do `<FirstSaleInvitation kind>` e do `<ArchedMessage>` do site |
 | Próximo evento                  | `643:552`   | `<NextEventCard paused>`                                                                                |
 | Estado = Rascunho               |             | `<DraftCard event notice>`                                                                              |
@@ -688,7 +711,7 @@ Página "Ícones" (`27:2`): os ícones Lucide têm o mesmo nome (`Ícone/ticket`
 `size/icon-lg` (24). Os `*-fill` são próprios e vão para `fill-icons.tsx`, exportados do Figma com o
 preenchimento em `currentColor`, quando a primeira tela precisar: já estão `layout-grid-fill`,
 `calendar-fill` e `wallet-fill` (Barra de abas do sistema do produtor) e `house-fill`,
-`ticket-fill` e `user-fill` (Barra de abas do site); falta `qr-code-fill`.
+`ticket-fill` e `user-fill` (Barra de abas do site); `qr-code-fill` é o da Entrada (SPEC-009).
 
 ## Ainda não implementados
 

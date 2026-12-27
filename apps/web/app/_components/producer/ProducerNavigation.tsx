@@ -1,6 +1,11 @@
 "use client";
 
-import { CalendarFill, LayoutGridFill, WalletFill } from "@access/ui/components/fill-icons";
+import {
+  CalendarFill,
+  LayoutGridFill,
+  QrCodeFill,
+  WalletFill,
+} from "@access/ui/components/fill-icons";
 import { Logo } from "@access/ui/components/logo";
 import {
   Sidebar,
@@ -15,7 +20,7 @@ import {
   useSidebar,
 } from "@access/ui/components/sidebar";
 import { TabBar, TabBarItem } from "@access/ui/components/tab-bar";
-import { Calendar, LayoutGrid, type LucideIcon, Wallet } from "lucide-react";
+import { Calendar, LayoutGrid, type LucideIcon, QrCode, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
@@ -25,6 +30,7 @@ import { activeSection, producerNav, type ProducerSection } from "../../_lib/pro
 const sidebarIcons: Record<ProducerSection, LucideIcon> = {
   dashboard: LayoutGrid,
   events: Calendar,
+  entry: QrCode,
   receiving: Wallet,
 };
 
@@ -32,6 +38,7 @@ const sidebarIcons: Record<ProducerSection, LucideIcon> = {
 const filledIcons: Record<ProducerSection, ComponentType<SVGProps<SVGSVGElement>>> = {
   dashboard: LayoutGridFill,
   events: CalendarFill,
+  entry: QrCodeFill,
   receiving: WalletFill,
 };
 
@@ -54,7 +61,7 @@ interface ProducerSidebarProps {
 
 /**
  * Figma: Barra lateral (282:572) on the desktop screens of the page "App": the logo at the top,
- * Painel, Eventos and Recebimento, and the account at the bottom; the button beside the logo closes
+ * Painel, Eventos, Entrada and Recebimento, and the account at the bottom; the button beside the logo closes
  * it to the icons (⌘B) and a tab on its edge opens it, remembered in a cookie (SPEC-015 N2, L10).
  */
 export function ProducerSidebar({ pathname, eventCount, account }: ProducerSidebarProps) {
@@ -91,7 +98,7 @@ export function ProducerSidebar({ pathname, eventCount, account }: ProducerSideb
   );
 }
 
-/** Figma: Barra de abas (73:376) with Painel, Eventos and Recebimento, on the phone. */
+/** Figma: Barra de abas (73:376) with Painel, Eventos, Entrada and Recebimento, on the phone. */
 export function ProducerTabBar({ pathname }: { pathname: string }) {
   const current = activeSection(pathname);
   return (
