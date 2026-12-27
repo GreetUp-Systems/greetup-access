@@ -120,15 +120,16 @@ Formato do token:
 AT1.<ticket_id sem hífens, 32 hex>.<HMAC-SHA256 em base64url, 43 caracteres>
 ```
 
-- mensagem assinada: `access-ticket-qr:v1:<ticket_id>:<owner_user_id>`;
+- mensagem assinada: `access-ticket-qr:v2:<ticket_id>:<owner_user_id>:<holder_id>`, com o titular atual
+  (SPEC-019); no ingresso sem titular, `access-ticket-qr:v1:<ticket_id>:<owner_user_id>`, a de antes;
 - chave: `TICKET_QR_SECRET`, com pelo menos 32 bytes de entropia, validada no startup;
 - só vale a grafia que `sign` produz: o último caractere da assinatura tem 2 bits de preenchimento,
   sempre zero, e `parse` recusa as outras grafias, então cada ingresso tem um único token válido;
 - o token não expira; quem decide a entrada é o check-in online do bloco 8 (o primeiro scan vale);
 - o cliente desenha o QR a partir do token; o backend não gera imagem;
-- `TicketQrService` expõe `sign(ticketId, ownerUserId): string` e
+- `TicketQrService` expõe `sign(ticketId, ownerUserId, holderId): string` e
   `parse(token): { ticketId: string; signature: Buffer } | null`, e
-  `verify(token, ownerUserId): boolean` em tempo constante. Esta SPEC só emite; o uso de `verify`
+  `verify(token, ownerUserId, holderId): boolean` em tempo constante. Esta SPEC só emite; o uso de `verify`
   na entrada é do bloco 8.
 
 Trocar `TICKET_QR_SECRET` invalida todos os QR emitidos: é o procedimento de revogação em massa,

@@ -107,7 +107,7 @@ fonte do horário da porta para as telas.
   "ticketTypes": [{ "id": "uuid", "name": "Pista", "sold": 90, "entered": 29 }],
   "firstEntryAt": "ISO-8601 | null",
   "lastEntryAt": "ISO-8601 | null",
-  "recent": [{ "code": "AX-0038", "ticketType": "Pista", "checkedInAt": "ISO-8601" }]
+  "recent": [{ "code": "AX-0038", "ticketType": "Pista", "holderName": "string | null", "checkedInAt": "ISO-8601" }]
 }
 ```
 
@@ -125,12 +125,12 @@ exatamente um dos dois. Toda leitura entendida responde `200` com o resultado:
 | `other_event`  | Ingresso válido de outro evento do mesmo produtor             | `ticket`, `eventName`              |
 | `invalid`      | Formato, assinatura ou código que não vale nesta entrada (C7) | nada                               |
 
-`ticket` é `{ code, ticketType }`. Porta fora do horário responde `409 door_not_open` ou `409 door_closed`,
+`ticket` é `{ code, ticketType, holderName | null, holderDocumentMasked | null }` (SPEC-019 T7). Porta fora do horário responde `409 door_not_open` ou `409 door_closed`,
 com `opensAt` e `closesAt`; rascunho e evento cancelado respondem `409 event_without_door`. Corpo malformado
 responde `400 invalid_check_in`.
 
-Ordem: porta, formato do token, ingresso do produtor, assinatura (`TicketQrService.verify` com o dono
-atual), evento, entrada. A assinatura vem antes do evento, para um token forjado nunca revelar nada. Só a
+Ordem: porta, formato do token, ingresso do produtor, assinatura (`TicketQrService.verify` com o dono e o titular
+atuais), evento, entrada. A assinatura vem antes do evento, para um token forjado nunca revelar nada. Só a
 entrada inserida grava `checkin.registered` (`{ ticketId, checkInId }`,
 `deduplicationKey = ticket:<ticketId>:checked_in:v1`). O horário é o do servidor.
 
@@ -139,8 +139,9 @@ não prova nada (C5).
 
 ### `GET /api/events/:id/entry/tickets/:code`
 
-Para o código digitado: `{ code, ticketType, holderEmailMasked, checkedInAt | null }`, ou
-`404 ticket_not_found`. O e-mail é o do dono atual do ingresso, hoje sempre quem comprou. Vale só com a porta
+Para o código digitado: `{ code, ticketType, holderName | null, holderDocumentMasked | null,
+holderEmailMasked, checkedInAt | null }`, ou `404 ticket_not_found`. O e-mail é o do titular; no ingresso sem
+titular, o de quem comprou. Vale só com a porta
 aberta. A máscara mostra até 3 letras do nome do e-mail (1,
 quando ele tem 3 ou menos) e o domínio inteiro; o e-mail completo não sai da API.
 

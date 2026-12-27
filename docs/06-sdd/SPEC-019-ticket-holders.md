@@ -1,8 +1,9 @@
 # SPEC-019 — Titulares dos ingressos
 
-> **Status:** aprovada; Figma em andamento
+> **Status:** aprovada; Figma pronto e 19A implementada
 >
-> **Versão:** 1.0
+> **Versão:** 1.1 (ajustes da 19A: quando a trava do Pix passa a valer, a reserva também conta para o CPF, CPF de
+> pedido vencido, erros e travas); 1.0 (primeira versão)
 >
 > **Atualizada em:** 27/12/2026
 >
@@ -31,47 +32,58 @@ para conferir com o documento da pessoa, e no ingresso. Quem comprou pode trocar
 | T3  | **Os ingressos já estão reservados** enquanto a pessoa preenche, e a tela mostra o tempo que resta. Se vencer, o pedido é refeito com a mesma escolha e o que já foi digitado; se esgotou, a tela diz.            |
 | T4  | **"Este é meu"** preenche um dos ingressos com o e-mail da conta e o nome que a pessoa usou da última vez.                                                                                                        |
 | T5  | O mesmo e-mail pode se repetir (quem leva os filhos); o mesmo CPF, não, dentro do evento.                                                                                                                         |
-| T6  | O pedido de CPF só pode ser ligado antes da primeira venda, porque quem já comprou não informou. Desligar pode a qualquer momento; os CPFs já informados são apagados.                                            |
+| T6  | O pedido de CPF só pode ser ligado antes do primeiro ingresso reservado ou vendido, porque quem já comprou não informou. Desligar pode a qualquer momento; os CPFs já informados são apagados.                    |
 | T7  | **Na entrada, o nome é o que mais aparece**, no leitor e no código digitado, também em "Já utilizado". O CPF vai mascarado (`•••.982.247-••`): basta para comparar com o documento.                               |
 | T8  | **Trocar o titular é grátis** e feito por quem comprou, até a entrada, sem limite de vezes. Cada troca guarda o titular anterior com data e hora, e gera um QR Code novo: um print do antigo deixa de valer.      |
 | T9  | O e-mail do titular ainda não recebe nada. Ele é o contato para enviar o ingresso, quando a transferência entre pessoas existir (SPEC própria).                                                                   |
 
 ## 4. Entrega em três partes
 
-| Parte | Conteúdo                                                                         |
-| ----- | -------------------------------------------------------------------------------- |
-| 19A   | Banco e API: titulares do pedido, exigência antes do Pix, CPF por evento e troca |
-| 19B   | Compra: a tela dos titulares e a revisão; a opção do CPF no evento do produtor   |
-| 19C   | Entrada com o nome, titular no ingresso e a troca, junto da SPEC-009 9C          |
+| Parte | Conteúdo                                                                              |
+| ----- | ------------------------------------------------------------------------------------- |
+| 19A   | Banco e API: titulares do pedido, exigência antes do Pix (§6), CPF por evento e troca |
+| 19B   | Compra: a tela dos titulares e a revisão; a opção do CPF no evento do produtor        |
+| 19C   | Entrada com o nome, titular no ingresso e a troca, junto da SPEC-009 9C               |
 
 ## 5. Banco (19A)
 
 - `events.requires_holder_document` (`boolean`, padrão `false`).
-- `ticket_holders`: `id`, `purchase_id`, `position` (de 1 à quantidade), `first_name` (até 60), `last_name` (até 80), `email` (até
-  320), `document` (11 dígitos ou nulo), `ticket_id` (único, nulo até a emissão), `created_at`,
+- `ticket_holders`: `id`, `purchase_id`, `event_id` (para o CPF único no evento), `position` (de 1 à quantidade), `first_name` (até 60), `last_name` (até 80), `email` (até
+  320), `document` (11 dígitos ou nulo), `ticket_id` (nulo até o pagamento; um titular atual por ingresso), `created_at`,
   `replaced_at`. Um titular atual por posição: índice único em `(purchase_id, position)` onde
   `replaced_at` é nulo. A troca encerra a linha atual e cria outra, na mesma transação.
-- CPF único entre os titulares atuais do evento, por índice parcial.
+- CPF único entre os titulares atuais do evento, por índice parcial. Pedido vencido ou que falhou não segura o
+  CPF: quem salva o mesmo CPF depois apaga o dele (`release_lapsed_holder_documents`). O pedido de outra pessoa
+  só solta o CPF um minuto depois de vencer, por causa de um Pix que ainda estivesse sendo criado.
+- Um CPF repetido é pulado pelo banco (`ON CONFLICT DO NOTHING`) em vez de falhar no índice: o erro do índice
+  escreveria o número no log do Postgres.
 - A confirmação do pagamento liga cada ingresso criado ao titular da mesma posição.
 - RLS forçado: o comprador lê e escreve os do próprio pedido; o produtor lê os dos próprios eventos, por
-  uma visão que só entrega o CPF mascarado; a role do webhook só preenche `ticket_id`.
+  uma função que só entrega o CPF mascarado (`event_ticket_holders`); a role do webhook só preenche `ticket_id`,
+  sem ler nome, e-mail nem CPF.
+- **Travas:** ler um ingresso na entrada e trocar o titular se revezam (trava por ingresso); salvar titulares e
+  desligar o CPF, também (trava por evento), para nenhum CPF ser gravado depois de apagados.
 - Compras anteriores a esta SPEC não têm titular: as telas mostram o código, como hoje.
 
 ## 6. API (19A)
 
 - `PUT /api/purchases/:id/holders`: a lista inteira, na ordem dos ingressos, cada titular com
-  `firstName`, `lastName`, `email` e, quando o evento pede, `document`. Aceita só com a compra
-  `initiated`. Erros: `400 invalid_holders` com a posição e o campo; `409 purchase_expired`;
-  `409 holder_document_repeated`.
-- `POST /api/purchases/:id/pix`: sem todos os titulares, `409 purchase_holders_missing`.
-- A visão da compra ganha `reservedUntil`, `requiresHolderDocument` e `holders`.
-- `PUT /api/me/tickets/:id/holder`: troca, para o dono do ingresso; depois da entrada,
-  `409 ticket_already_used`.
+  `firstName`, `lastName`, `email` e, quando o evento pede, `document`, em `{ "holders": [...] }`. CPF enviado
+  sem o evento pedir é ignorado, nunca gravado. Aceita só com a compra `initiated`. Erros: `400 invalid_holders`
+  com `errors: [{ position, field }]` (vazio quando a quantidade não bate); `409 purchase_expired`;
+  `409 holder_document_repeated` com `positions`; `409 purchase_holders_locked` depois do Pix.
+- `POST /api/purchases/:id/pix`: sem todos os titulares, `409 purchase_holders_missing`. **Na 19A, só no evento
+  que pede CPF; na 19B, em todos**, junto da tela que os pergunta: antes dela, a exigência pararia as vendas.
+- A visão da compra ganha `reservedUntil` (nulo fora de `initiated`), `requiresHolderDocument` e `holders`.
+- `PUT /api/me/tickets/:id/holder`: troca, para o dono do ingresso, com os campos de um titular, e devolve o
+  ingresso com o QR Code novo. Os mesmos dados de novo não mudam nada. Erros: `400 invalid_holder` com `fields`;
+  `409 holder_document_repeated`; depois da entrada, `409 ticket_already_used`; ingresso vendido sem titular,
+  `409 ticket_without_holder`.
 - O token do QR (SPEC-008 §6) passa a cobrir também o titular atual; ingresso sem titular mantém o de hoje.
-- `TicketView` ganha `holderName`, o nome e o sobrenome juntos; as respostas da entrada (SPEC-009 §6), `holderName` e
+- `TicketView` ganha `holderName`, o nome e o sobrenome juntos, e `event.requiresHolderDocument`; as respostas da entrada (SPEC-009 §6), `holderName` e
   `holderDocumentMasked`.
-- `PATCH /api/events/:id` aceita `requiresHolderDocument`; ligar depois de uma venda responde
-  `409 event_has_sales`.
+- `PATCH /api/events/:id` aceita `requiresHolderDocument`, também na visão do evento; ligar com ingresso
+  reservado ou vendido responde `409 event_has_sales`.
 - `GET /api/me/holder-suggestion`: nome, sobrenome e e-mail do "Este é meu".
 
 Validação: nome e sobrenome com pelo menos duas letras cada, sem números nem símbolos; e-mail válido; CPF com os dígitos verificadores. Nome, e-mail e
@@ -80,7 +92,9 @@ dos Santos`), na tela e na API.
 
 ## 7. Telas (19B e 19C)
 
-Protótipo de 27/12/2026. As telas entram no Figma, como entrega própria, antes do código.
+Protótipo de 27/12/2026. No Figma: componentes na página "Titulares"; telas nas seções "Titulares · Celular"
+(`724:3346`) e "Titulares · Desktop" (`725:3899`) da página Compra, e "Titulares · Evento e entrada"
+(`725:34327`) da página Produtor.
 
 - **Quem vai usar cada ingresso?** Um ingresso por titular, um aberto por vez. O nome aparece no ingresso
   enquanto é digitado. No topo, o tempo da reserva; no computador, o resumo do pedido ao lado.

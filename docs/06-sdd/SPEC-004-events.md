@@ -200,8 +200,9 @@ Sob RLS, o Postgres não informa qual chave única foi violada, e o Prisma devol
 UUID gerado), então `P2002` sem alvo vindo de `Event` é tratado como colisão de slug.
 
 Toda transição de estado e toda edição que dependa de soma de quantidades bloqueia a linha do evento
-(`SELECT ... FOR UPDATE`) dentro da transação, para que publicação, edição de tipos e cancelamento
-concorrentes não violem as invariantes 3 e 4.
+(`SELECT ... FOR NO KEY UPDATE`) dentro da transação, para que publicação, edição de tipos e cancelamento
+concorrentes não violem as invariantes 3 e 4. Com `FOR UPDATE`, uma compra ao mesmo tempo que a edição podia
+travar com ela (SPEC-019 19A).
 
 ## 8. Contratos HTTP
 
@@ -240,7 +241,8 @@ Visão privada do evento com seus tipos. Evento de outro produtor responde `404`
 
 Edita os campos da seção 5 conforme o estado. Evento cancelado retorna `409 event_cancelled`;
 capacidade abaixo da soma das quantidades de um evento publicado, `422
-ticket_quantity_exceeds_capacity`; data no passado, `422 event_starts_in_past`.
+ticket_quantity_exceeds_capacity`; data no passado, `422 event_starts_in_past`. `requiresHolderDocument` liga e
+desliga o CPF dos titulares (SPEC-019 T6).
 
 ### `DELETE /api/events/:id`
 
