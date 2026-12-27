@@ -1,296 +1,246 @@
-# SPEC-009 — Checkin (Snapshot HMAC + PWA Offline + IndexedDB + Sync)
+# SPEC-009 — Entrada no evento (check-in online)
 
-> ⚠️ **SPEC a dividir** — check-in online na fase 1; capacidade offline na fase 2 (D-19). Em qualquer conflito, vale o [MVP-REVISADO.md](./MVP-REVISADO.md). Não implemente a partir desta versão.
+> **Status:** aprovada; 9A em implementação
+>
+> **Versão:** 2.0 (reescrita para a fase 1, só online)
+>
+> **Atualizada em:** 27/12/2026
+>
+> **Aprovada em:** 27/12/2026
+>
+> **Bloco:** 8 do [`OVERVIEW.md`](./OVERVIEW.md) · **Depende de:** SPEC-006, SPEC-008, SPEC-014, SPEC-015.
+> [Versão anterior arquivada](../_archive/06-sdd/SPEC-009-checkin.md)
 
-**Objetivo:** Implementar o sistema completo de credenciamento: geração de snapshot assinado, validação offline no PWA (IndexedDB + Service Worker), sincronização em batch e registro on-chain.
+## 1. Objetivo
 
-**Pré-requisitos:** SPEC-007, SPEC-008
+O produtor lê o QR Code de quem chega, com a câmera do celular, e sabe na hora se a pessoa entra. Cada
+ingresso entra uma vez. Quem está na porta vê quantas pessoas entraram, e quem comprou vê o próprio
+ingresso virar "Utilizado".
 
-**Tempo estimado:** 2-3 dias
+O funcionamento sem internet é da fase 2 (D-19) e fica fora desta SPEC.
 
----
+## 2. Decisões consumidas
 
-## 1. Estrutura de arquivos
+- **D-14:** a entrada grava `checkin.registered` no Outbox, na mesma transação.
+- **D-15:** nenhum worker novo; o consumidor da fila `tickets` ganha um segundo job.
+- **D-16/D-17:** leitura direta do Postgres; as telas consultam por polling, sem SSE.
+- **D-19:** só online. **D-20:** só o próprio produtor opera; sem conta de equipe.
+- **D-24:** a conta da plataforma assina e paga o `check_in` na Stellar.
+- **RN-002:** um ingresso entra uma vez e depois não pode ser transferido.
+- **RN-010:** nada pessoal na rede; o contrato recebe só o número do ingresso.
+- **SPEC-008 §6:** o QR é o token `AT1.…`, assinado para o dono atual.
 
-```
-apps/api/src/
-├── checkin/
-│   ├── checkin.module.ts
-│   ├── checkin.controller.ts       ← /checkin/* endpoints
-│   ├── checkin.service.ts
-│   ├── snapshot.service.ts         ← gera snapshot assinado
-│   └── __tests__/
-│       ├── checkin.service.spec.ts
-│       └── checkin.integration.spec.ts
+## 3. Decisões desta SPEC
 
-apps/web/
-├── app/
-│   └── checkin/
-│       └── [eventId]/
-│           ├── page.tsx             ← tela do scanner (staff)
-│           └── components/
-│               ├── QrScanner.tsx
-│               ├── CheckinResult.tsx
-│               └── SyncStatus.tsx
-├── lib/
-│   ├── checkin/
-│   │   ├── db.ts                   ← IndexedDB schema (Dexie.js)
-│   │   ├── validator.ts            ← validação local de QR Code
-│   │   ├── sync.ts                 ← sincronização com API
-│   │   └── snapshot.ts             ← download e armazenamento do snapshot
-└── public/
-    └── sw.js                       ← Service Worker (gerado pelo next-pwa)
-```
+| #   | Decisão                                                                                                                                                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| C1  | **Leu, entrou.** O ingresso válido é registrado na leitura, sem toque de confirmação, e o leitor segue sozinho para o próximo em 2,2 s. Não há desfazer: a entrada é definitiva também no contrato.                                                                            |
+| C2  | **A porta tem hora.** Abre 12 h antes do início e fecha 12 h depois do término; sem término, 24 h depois do início. Fora disso, a API recusa: um teste de leitura na véspera não gasta o ingresso de ninguém. Evento cancelado ou em rascunho não tem porta.                   |
+| C3  | **Quem decide é o banco; a rede registra depois.** A resposta sai assim que a entrada é gravada no Postgres. O registro na Stellar corre na fila e não segura a porta.                                                                                                         |
+| C4  | **Emitir vem antes de registrar.** As duas operações usam a mesma conta e a mesma fila, uma por vez. O job de entrada tem prioridade menor, para que quem compra durante o evento não espere a fila da porta.                                                                  |
+| C5  | **Código digitado pede conferência.** O código (`AX-0042`) é sequencial e não prova nada sozinho. Ao digitar, o produtor vê o tipo e o e-mail da compra mascarado (`mar•••@gmail.com`), confirma com a pessoa e só então libera. Pelo QR, nenhum dado de quem comprou aparece. |
+| C6  | **Leitura repetida por falha de rede não vira "já utilizado".** Cada leitura leva um `attemptId` do navegador; a mesma tentativa, repetida, recebe a mesma resposta.                                                                                                           |
+| C7  | **Ingresso de outro produtor é "inválido",** sem código nem nome do evento. "Outro evento" só aparece quando o evento é do mesmo produtor, e então diz qual.                                                                                                                   |
+| C8  | **Vários celulares na porta** funcionam com o produtor logado em cada um. Duas leituras simultâneas do mesmo ingresso liberam uma só.                                                                                                                                          |
+| C9  | **"Entrada" na navegação**, entre Eventos e Recebimento, no computador e no celular. É o nome usado nas telas; "check-in" fica no código.                                                                                                                                      |
 
----
+## 4. Entrega em três partes
 
-## 2. SnapshotService — assinatura
+| Parte | Conteúdo                                                                        |
+| ----- | ------------------------------------------------------------------------------- |
+| 9A    | Banco, API da entrada e registro na Stellar                                     |
+| 9B    | Tela Entrada, leitor e código digitado, no sistema do produtor                  |
+| 9C    | O lado de quem entra (ingresso Utilizado) e o atalho no Painel no dia do evento |
 
-```typescript
-export interface TicketSnapshot {
-  ticketId: string;
-  sorobanTicketId: string;
-  status: TicketStatus;
-  holderName: string | null;
-  ticketTypeName: string;
-  qrNonce: string;        // nonce atual do ticket para validação local
+Cada parte é um PR próprio.
+
+## 5. Banco (9A)
+
+```prisma
+enum TicketCheckInMethod {
+  QR   @map("qr")
+  CODE @map("code")
 }
 
-export interface EventSnapshot {
-  eventId: string;
-  eventName: string;
-  generatedAt: number;     // unix timestamp
-  validUntil: number;      // unix timestamp (geração + 24h)
-  hmacKey: string;         // chave HMAC para validar QR Codes offline
-  tickets: TicketSnapshot[];
-  signature: string;       // HMAC-SHA256 do snapshot inteiro
-}
+model TicketCheckIn {
+  id              String              @id @default(uuid()) @db.Uuid
+  ticketId        String              @unique @map("ticket_id") @db.Uuid
+  eventId         String              @map("event_id") @db.Uuid
+  producerId      String              @map("producer_id") @db.Uuid
+  attemptId       String              @map("attempt_id") @db.Uuid
+  method          TicketCheckInMethod
+  checkedInAt     DateTime            @default(now()) @map("checked_in_at") @db.Timestamptz(3)
+  chainTxHash     String?             @map("chain_tx_hash") @db.VarChar(64)
+  chainRecordedAt DateTime?           @map("chain_recorded_at") @db.Timestamptz(3)
 
-@Injectable()
-export class SnapshotService {
-  // Gera snapshot completo de tickets válidos para um evento
-  // Inclui todos os tickets com status ISSUED
-  // NUNCA inclui dados pessoais além do nome do titular
-  async generate(eventId: string, organizationId: string): Promise<EventSnapshot>;
-
-  // Verifica se um snapshot existente ainda é válido (< 24h)
-  isValid(snapshot: EventSnapshot): boolean;
-
-  // Assina o snapshot com HMAC
-  private sign(snapshot: Omit<EventSnapshot, "signature">): string;
+  @@index([eventId, checkedInAt])
+  @@map("ticket_check_ins")
 }
 ```
 
----
+- O `@unique` em `ticket_id` é a regra de entrada única. A gravação usa `INSERT … ON CONFLICT DO NOTHING`
+  e lê a linha existente quando não insere.
+- `ENABLE` e `FORCE ROW LEVEL SECURITY`.
+- `access_app_runtime`: `SELECT` e `INSERT`, só com `producer_id` do contexto; a policy de inserção exige
+  que o ingresso exista, esteja `issued` e seja do mesmo evento e produtor. Sem `UPDATE` nem `DELETE`:
+  a API não consegue apagar uma entrada. O dono do ingresso lê a entrada do próprio ingresso.
+- `access_worker`: `SELECT`, e `UPDATE` só de `chain_tx_hash` e `chain_recorded_at`.
+- `tickets` não muda: "utilizado" é a existência da entrada, sem estado duplicado.
 
-## 3. CheckinService — assinatura
+## 6. API (9A)
 
-```typescript
-export interface CheckinSyncPayload {
-  checkins: Array<{
-    ticketId: string;
-    eventId: string;
-    qrPayload: QrCodePayload;   // payload completo do QR escaneado
-    checkedInAt: string;        // ISO 8601
-    deviceId: string;
-  }>;
-}
+Todas exigem sessão e perfil de produtor e rodam no contexto do produtor. Como esse contexto também
+enxerga ingressos que o próprio usuário comprou, toda consulta filtra por evento **e** produtor. Evento
+de outro produtor ou inexistente responde `404 event_not_found`.
 
-export interface CheckinSyncResult {
-  synced: number;
-  conflicts: number;
-  failed: number;
-  results: Array<{
-    ticketId: string;
-    success: boolean;
-    isConflict: boolean;
-    reason?: string;
-  }>;
-}
+`EventSummaryView` ganha `door: { opensAt, closesAt } | null` (`null` para rascunho e cancelado), a única
+fonte do horário da porta para as telas.
 
-@Injectable()
-export class CheckinService {
-  // Valida e persiste batch de check-ins vindos do PWA
-  // Cada item é verificado: assinatura QR, status do ticket, unicidade
-  async syncBatch(
-    payload: CheckinSyncPayload,
-    staffUserId: string,
-    organizationId: string,
-  ): Promise<CheckinSyncResult>;
+### `GET /api/events/:id/entry`
 
-  // Registra check-in individual (fallback online)
-  async checkin(ticketId: string, qrPayload: QrCodePayload, staffUserId: string): Promise<void>;
-
-  // Busca status de presença de um evento
-  async getPresenceStats(eventId: string, organizationId: string): Promise<{
-    total: number;
-    checkedIn: number;
-    percentage: number;
-  }>;
+```json
+{
+  "door": { "state": "not_open | open | closed", "opensAt": "ISO-8601", "closesAt": "ISO-8601" },
+  "sold": 120,
+  "entered": 38,
+  "ticketTypes": [{ "id": "uuid", "name": "Pista", "sold": 90, "entered": 29 }],
+  "firstEntryAt": "ISO-8601 | null",
+  "lastEntryAt": "ISO-8601 | null",
+  "recent": [{ "code": "AX-0038", "ticketType": "Pista", "checkedInAt": "ISO-8601" }]
 }
 ```
 
----
+`sold` conta os ingressos do evento; `recent` traz os 20 últimos, do mais novo ao mais antigo.
 
-## 4. Endpoints
+### `POST /api/events/:id/check-ins`
 
-### GET /events/:id/ticket-snapshot
-```
-Auth: staff com acesso ao evento
-Response 200: EventSnapshot
-Headers: Cache-Control: no-store (nunca cacheado no browser — sensível)
-Nota: o snapshot pode ter até 10MB para eventos grandes — retornar com streaming
-```
+Corpo: `{ "attemptId": "uuid", "qrToken": "AT1.…" }` ou `{ "attemptId": "uuid", "code": "AX-0042" }`,
+exatamente um dos dois. Toda leitura entendida responde `200` com o resultado:
 
-### POST /checkin/sync
-```
-Auth: staff
-Body: CheckinSyncPayload
-Response 200: CheckinSyncResult
-Nota: processa em batch, responde com resultado de cada item
-```
+| `result`       | Quando                                                        | Traz também                        |
+| -------------- | ------------------------------------------------------------- | ---------------------------------- |
+| `admitted`     | Entrou agora, ou é a mesma tentativa repetida (C6)            | `ticket`, `checkedInAt`, `entered` |
+| `already_used` | Já havia entrada, de outra tentativa                          | `ticket`, `checkedInAt`            |
+| `other_event`  | Ingresso válido de outro evento do mesmo produtor             | `ticket`, `eventName`              |
+| `invalid`      | Formato, assinatura ou código que não vale nesta entrada (C7) | nada                               |
 
-### GET /events/:id/presence
-```
-Auth: produtor owner do evento
-Response 200: { total, checkedIn, percentage }
-Cache: Redis com TTL 5s (atualizado em tempo real via WebSocket)
-```
+`ticket` é `{ code, ticketType }`. Porta fora do horário responde `409 door_not_open` ou `409 door_closed`,
+com `opensAt` e `closesAt`. Corpo malformado responde `400`.
 
----
+Ordem: porta, formato do token, ingresso do produtor, assinatura (`TicketQrService.verify` com o dono
+atual), evento, entrada. A assinatura vem antes do evento, para um token forjado nunca revelar nada. Só a
+entrada inserida grava `checkin.registered` (`{ ticketId, checkInId }`,
+`deduplicationKey = checkin.registered:<ticketId>`). O horário é o do servidor.
 
-## 5. PWA — IndexedDB Schema (Dexie.js)
+O token e o código nunca vão para o log.
 
-```typescript
-// apps/web/lib/checkin/db.ts
-import Dexie, { type Table } from "dexie";
+### `GET /api/events/:id/entry/tickets/:code`
 
-export interface StoredTicket {
-  ticketId: string;        // primary key
-  eventId: string;
-  status: string;
-  holderName: string | null;
-  ticketTypeName: string;
-  qrNonce: string;
-  checkedInAt?: number;   // unix timestamp (se feito offline)
-  isLocalOnly: boolean;   // true se ainda não sincronizado
-}
+Para o código digitado: `{ code, ticketType, buyerEmailMasked, checkedInAt | null }`, ou
+`404 ticket_not_found`. Vale só com a porta aberta. A máscara mostra até 3 letras do nome do e-mail (1,
+quando ele tem 3 ou menos) e o domínio inteiro; o e-mail completo não sai da API.
 
-export interface SyncQueueItem {
-  id?: number;            // auto-increment
-  ticketId: string;
-  eventId: string;
-  qrPayload: string;      // JSON do payload do QR
-  checkedInAt: number;
-  deviceId: string;
-  retries: number;
-}
+## 7. Registro na Stellar (9A)
 
-export class CheckinDatabase extends Dexie {
-  tickets!: Table<StoredTicket>;
-  syncQueue!: Table<SyncQueueItem>;
-  snapshots!: Table<{ eventId: string; data: string; generatedAt: number }>;
+- O relay leva `checkin.registered` para a fila `tickets`, job `RecordCheckInJob`, com o id do evento do
+  Outbox como `jobId` e prioridade menor que a do `MintTicketJob` (C4). `QueuePublisher.publish` passa a
+  aceitar a prioridade.
+- O consumidor da fila continua com concorrência 1, porque a conta que assina é a mesma.
+- `TicketContractGateway` ganha `checkIn(tokenId): Promise<{ transactionHash: string | null }>`: lê
+  `ticket(token_id)` e, se já estiver `checked_in`, devolve `null` sem transação; senão chama `check_in`.
+  `AlreadyCheckedIn` (1005) também é sucesso.
+- O serviço lê a entrada; com `chainRecordedAt` preenchido, termina. Depois grava hash e horário.
+- Falha de rede segue as 8 tentativas com espera crescente. Falha definitiva deixa `chain_recorded_at`
+  vazio e um erro no log; a entrada continua valendo. O runbook traz a consulta das pendentes.
 
-  constructor() {
-    super("access-checkin");
-    this.version(1).stores({
-      tickets: "ticketId, eventId, status",
-      syncQueue: "++id, ticketId, eventId",
-      snapshots: "eventId",
-    });
-  }
-}
-```
+## 8. Telas do produtor (9B)
 
----
+Protótipo aprovado e página "Resultado do leitor" do Figma (`123:590`). As telas entram no Figma antes do
+código. Rotas: `/producer/entry`, `/producer/entry/[eventId]` e `/producer/entry/[eventId]/scan`; o voltar
+do navegador e do celular fecha o leitor.
 
-## 6. PWA — Lógica de validação offline
+**Entrada**
 
-```typescript
-// apps/web/lib/checkin/validator.ts
-import { createHmac } from "crypto"; // disponível no browser via polyfill
+- Um evento com a porta aberta: abre direto nele. Mais de um: a escolha, com as capas. Nenhum: o próximo a
+  abrir, com o horário; sem próximo, o último que fechou; sem nenhum, o convite para criar evento.
+- **Porta aberta:** o arco da marca se enche com quem entrou, "38 de 120 entraram", a contagem por tipo, as
+  últimas entradas, "Ler ingressos" e "Digitar código". Relê a cada 5 s com a tela à vista.
+- **Antes de abrir:** a hora em que a porta abre no lugar do número, e os ingressos por tipo.
+- **Depois:** quantos entraram, primeira e última entrada e quantos não vieram.
 
-export type ValidationResult =
-  | { valid: true; ticket: StoredTicket }
-  | { valid: false; reason: "ALREADY_USED" | "INVALID_SIGNATURE" | "WRONG_EVENT" | "CANCELLED" | "EXPIRED" | "NOT_FOUND"; checkedInAt?: number };
+**Leitor**, em tela cheia, sempre escuro, nascendo do botão tocado:
 
-export async function validateQrCode(
-  rawPayload: string,
-  eventId: string,
-  db: CheckinDatabase,
-  hmacKey: string,
-): Promise<ValidationResult> {
-  // 1. Parseia e valida estrutura do payload
-  let payload: QrCodePayload;
-  try { payload = JSON.parse(rawPayload); }
-  catch { return { valid: false, reason: "INVALID_SIGNATURE" }; }
+- No topo, o evento e a contagem; a lanterna só aparece onde a câmera tem.
+- O visor muda de tom com o resultado e nunca é coberto. A cor fica no círculo, no título e no visor.
+- No computador, a contagem e as últimas entradas ficam ao lado.
 
-  // 2. Verifica se é do evento correto
-  if (payload.event_id !== eventId) return { valid: false, reason: "WRONG_EVENT" };
+| Resultado         | Texto                                                      | Segue                             |
+| ----------------- | ---------------------------------------------------------- | --------------------------------- |
+| Conferindo        | "Conferindo"                                               | sozinho                           |
+| Entrada liberada  | "Ingresso válido", código e tipo                           | sozinho em 2,2 s, ou no toque     |
+| Já utilizado      | "Este ingresso já entrou", código, tipo e "Usado às 21:37" | "Próximo ingresso"                |
+| Outro evento      | "Este ingresso é da Noite de Jazz", código e tipo          | "Próximo ingresso"                |
+| Ingresso inválido | "Este código não vale nesta entrada"                       | "Próximo ingresso"                |
+| Sem conexão       | "Não deu para conferir este ingresso"                      | "Tentar de novo", mesma tentativa |
+| Porta fechada     | "A entrada deste evento fechou às 9h"                      | "Voltar"                          |
 
-  // 3. Verifica assinatura HMAC
-  const { signature, ...rest } = payload;
-  const expectedSig = createHmac("sha256", hmacKey)
-    .update(JSON.stringify(rest))
-    .digest("hex");
-  if (signature !== expectedSig) return { valid: false, reason: "INVALID_SIGNATURE" };
+- Sem resposta em 8 s é "Sem conexão". O texto não afirma que nada foi gravado, porque pode ter sido;
+  "Tentar de novo" repete o mesmo `attemptId` (C6).
+- O mesmo código parado na frente da câmera não é lido de novo até sair do visor.
+- Som curto e vibração no sucesso, duplos na atenção e no erro, onde o aparelho permite. O resultado
+  também é anunciado ao leitor de tela; a cor nunca é o único sinal.
+- Câmera bloqueada: como liberar, "Tentar de novo" e "Digitar código".
+- A tela fica acesa com o leitor aberto; a câmera desliga ao sair e quando a aba fica escondida.
 
-  // 4. Busca ticket no IndexedDB
-  const ticket = await db.tickets.get(payload.ticket_id);
-  if (!ticket) return { valid: false, reason: "NOT_FOUND" };
+**Leitura do QR:** `getUserMedia` com a câmera traseira e `BarcodeDetector` onde existe. Onde não existe
+(Safari), o pacote [`qr`](https://www.npmjs.com/package/qr) (MIT ou Apache-2.0, sem dependências),
+carregado só ao abrir o leitor. A imagem não sai do aparelho.
 
-  // 5. Verifica status
-  if (ticket.checkedInAt) return { valid: false, reason: "ALREADY_USED", checkedInAt: ticket.checkedInAt };
-  if (ticket.status === "cancelled") return { valid: false, reason: "CANCELLED" };
+## 9. Quem entra e o Painel (9C)
 
-  return { valid: true, ticket };
-}
-```
+- `TicketView.status` ganha `used`, com `checkedInAt`; nesse estado `qrToken` é `null`.
+- Ingresso com canhoto: o QR dá lugar a "Utilizado" e "Entrou às 21:42". Amplia a M3 e a M20 da SPEC-014.
+- Na tela cheia do QR (M23), o ingresso à vista é relido a cada 3 s; ao entrar, o código vira
+  "Bom evento!" com a hora.
+- No Painel, com a porta aberta, o cartão do próximo evento mostra quem entrou e "Ler ingressos".
 
----
+## 10. Configuração
 
-## 7. CheckinSyncWorker (apps/workers)
+Nenhuma variável nova: `TICKET_QR_SECRET` e a conta da plataforma já existem.
 
-```typescript
-// Consome "checkin.batch.pending"
-// Registra on-chain via SorobanService.batchCheckin()
-// Máximo 10 checkins por chamada on-chain (custo de gas)
+## 11. Testes
 
-@Processor("checkin.batch.pending", { concurrency: 2 })
-export class CheckinSyncWorker extends WorkerHost {
-  async process(job: Job<CheckinBatchPayload>): Promise<void> {
-    const results = await this.sorobanService.batchCheckin(job.data.checkins);
-    // Atualiza stellarTxHash nos CheckinEvents do banco
-    // Publica WebSocket update para o dashboard do produtor
-  }
-}
-```
+**Unitários:** janela da porta (com e sem término, limites exatos, cancelado, rascunho); máscara do e-mail;
+cada resultado e a ordem das verificações; `checkIn` com ingresso já registrado, erro 1005 e falha de rede;
+rota e prioridade no relay.
 
----
+**Integração, com Postgres e Redis reais:**
 
-## 8. Testes esperados
+- duas leituras concorrentes do mesmo ingresso: uma `admitted`, uma `already_used`, uma linha e um evento
+  no Outbox;
+- a mesma tentativa repetida devolve `admitted` com o horário original;
+- QR forjado, de outro dono, de outro evento e de outro produtor;
+- produtor que também comprou ingresso de terceiro não o lê na própria porta;
+- a role da API não altera nem apaga entradas; outro produtor não vê nada;
+- job repetido registra uma vez; emissão passa na frente de entradas em espera.
 
-### Unitários
-- `SnapshotService.generate` não inclui email ou CPF no snapshot
-- `SnapshotService.isValid` retorna false após 24h
-- `CheckinService.syncBatch` rejeita QR Code com assinatura inválida
-- `CheckinService.syncBatch` marca isConflict=true para segundo check-in do mesmo ticket
-- `validateQrCode` retorna ALREADY_USED quando ticket está no IndexedDB como checked
+**Navegador:** cada linha da tabela do §8 com a câmera simulada; o voltar; código digitado, do erro à
+liberação; câmera bloqueada; queda de rede com a mesma tentativa; teclado, foco e axe; 360 e 1440.
 
-### Integração
-- `GET /events/:id/ticket-snapshot` retorna snapshot com HMAC válido
-- `POST /checkin/sync` processa batch e retorna resultados individuais
-- Segundo sync do mesmo ticket retorna isConflict=true sem criar duplicata
+**Validação real no staging:** um celular lê o outro, um ingresso entra e é recusado na segunda vez, e o
+registro aparece na Stellar.
 
----
+## 12. Fora desta SPEC
 
-## 9. Definição de Pronto
+Funcionamento sem internet, contas de equipe, desfazer uma entrada, saída e reentrada, lista de
+participantes com busca (SPEC-012), leitores USB e transferência entre pessoas.
 
-- [ ] Snapshot gerado com HMAC assinado
-- [ ] PWA valida QR Code localmente sem internet em < 200ms
-- [ ] Check-in salvo no IndexedDB durante offline
-- [ ] Background Sync sincroniza automaticamente quando online
-- [ ] Conflito de check-in detectado e marcado (isConflict=true)
-- [ ] SorobanService.batchCheckin registra on-chain
-- [ ] Dashboard do produtor atualiza via WebSocket
-- [ ] Todos os testes passam
+## 13. Definição de Pronto
+
+- [ ] 9A, 9B e 9C em PRs próprios, com os testes do §11 passando
+- [ ] Nenhum ingresso entra duas vezes em nenhum teste de concorrência
+- [ ] Entrada registrada na Testnet, com o hash no banco
+- [ ] Token, código e e-mail fora dos logs
+- [ ] Telas no Figma e no mapa de componentes, comparadas em 360 e 1440
+- [ ] Validação real no staging com dois celulares
+- [ ] OVERVIEW, SPEC-008, SPEC-014, SPEC-015 e runbook atualizados
