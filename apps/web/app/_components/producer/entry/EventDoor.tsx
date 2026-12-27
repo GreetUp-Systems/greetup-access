@@ -204,10 +204,13 @@ export function DoorOpen({ open }: { open: boolean }) {
     <span
       className={cn(
         "flex items-center gap-2 type-body-m-strong",
-        open ? "text-text-success" : "text-text-secondary",
+        open ? "text-text-primary" : "text-text-secondary",
       )}
     >
-      <span aria-hidden className="size-2 rounded-full bg-current" />
+      <span
+        aria-hidden
+        className={cn("size-2 rounded-full", open ? "bg-bg-success" : "bg-text-tertiary")}
+      />
       {open ? "Porta aberta" : "Porta fechada"}
     </span>
   );
