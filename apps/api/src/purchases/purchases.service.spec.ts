@@ -64,6 +64,17 @@ const quoted = {
   serviceFeeCents: 980,
 };
 
+function holder(position: number, document: string | null = null) {
+  return {
+    id: randomUUID(),
+    position,
+    firstName: "Marina",
+    lastName: "Alves",
+    email: "marina@example.com",
+    document,
+  };
+}
+
 function purchase(overrides: Partial<PurchaseRecord> = {}): PurchaseRecord {
   return {
     id: purchaseId,
@@ -102,7 +113,7 @@ function purchase(overrides: Partial<PurchaseRecord> = {}): PurchaseRecord {
       address: "Rua Augusta, 1200 · São Paulo",
       requiresHolderDocument: false,
     },
-    holders: [],
+    holders: [holder(1), holder(2)],
     ticketType: { id: ticketTypeId, name: "Pista" },
     ...overrides,
   };
@@ -416,22 +427,15 @@ describe("PurchasesService", () => {
       expect(blindPay.createPayin).not.toHaveBeenCalled();
     });
 
-    it("creates no Pix while a holder is missing in an event that asks for the CPF", async () => {
-      const holder = (position: number, document: string | null) => ({
-        id: randomUUID(),
-        position,
-        firstName: "Marina",
-        lastName: "Alves",
-        email: "marina@example.com",
-        document,
-      });
+    it("creates no Pix while a holder is missing, or a CPF where the event asks for it", async () => {
       const asking = { ...purchase().event, requiresHolderDocument: true };
-      for (const holders of [
-        [],
-        [holder(1, "52998224725")],
-        [holder(1, "52998224725"), holder(2, null)],
+      for (const incomplete of [
+        { holders: [] },
+        { holders: [holder(1)] },
+        { event: asking, holders: [holder(1), holder(2)] },
+        { event: asking, holders: [holder(1, "52998224725"), holder(2)] },
       ]) {
-        repository.find.mockResolvedValue(purchase({ ...quoted, event: asking, holders }));
+        repository.find.mockResolvedValue(purchase({ ...quoted, ...incomplete }));
         await expect(
           service.generatePix(principal, purchaseId, { expectedTotalCents: 16_980 }),
         ).rejects.toMatchObject({ response: { code: "purchase_holders_missing" } });

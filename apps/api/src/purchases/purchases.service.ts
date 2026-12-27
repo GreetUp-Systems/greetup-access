@@ -348,14 +348,13 @@ export class PurchasesService {
     });
   }
 
-  // No Pix without every holder (SPEC-019 T1). The purchase screen only asks for them in 19B; until
-  // then this holds for the events that ask for the CPF, so the sales of today keep working.
+  /** No Pix without every holder, with the CPF where the event asks for it (SPEC-019 T1). */
   private assertHolders(purchase: PurchaseRecord): void {
-    const { requiresHolderDocument } = purchase.event;
     const complete =
       purchase.holders.length === purchase.quantity &&
-      (!requiresHolderDocument || purchase.holders.every(({ document }) => document !== null));
-    if (requiresHolderDocument && !complete) {
+      (!purchase.event.requiresHolderDocument ||
+        purchase.holders.every(({ document }) => document !== null));
+    if (!complete) {
       throw new ConflictException({
         code: "purchase_holders_missing",
         message: "Inform the holder of every ticket before the payment.",
