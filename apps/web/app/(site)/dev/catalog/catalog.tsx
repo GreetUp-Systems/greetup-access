@@ -22,7 +22,9 @@ import {
 } from "@access/ui/components/category";
 import { ChoiceRow, ChoiceRowItem } from "@access/ui/components/choice-row";
 import { Calendar as MonthCalendar } from "@access/ui/components/calendar";
+import { AnswerOption, LevelBars } from "@access/ui/components/answer-option";
 import { CategoryOption } from "@access/ui/components/category-option";
+import { DocumentField, type DocumentFieldState } from "@access/ui/components/document-field";
 import { CoverField, type CoverFieldState } from "@access/ui/components/cover-field";
 import { CoverPlaces } from "@access/ui/components/cover-places";
 import { EventPart } from "@access/ui/components/event-part";
@@ -47,7 +49,6 @@ import {
   DropdownMenuTrigger,
 } from "@access/ui/components/dropdown-menu";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@access/ui/components/field";
-import { FileField, type FileFieldState } from "@access/ui/components/file-field";
 import {
   CalendarFill,
   HouseFill,
@@ -59,6 +60,7 @@ import {
 import { Input, type InputProps } from "@access/ui/components/input";
 import { NumberStepper } from "@access/ui/components/number-stepper";
 import { PublishArch } from "@access/ui/components/publish-arch";
+import { RegistrationCard } from "@access/ui/components/registration-card";
 import { StepArch } from "@access/ui/components/step-arch";
 import { StepSegments } from "@access/ui/components/step-segments";
 import {
@@ -68,7 +70,7 @@ import {
   TicketTypePreview,
 } from "@access/ui/components/ticket-type";
 import { TimeStrip } from "@access/ui/components/time-strip";
-import { TitleField } from "@access/ui/components/title-field";
+import { TitleField, TitleInput } from "@access/ui/components/title-field";
 import { NativeSelect, NativeSelectOption } from "@access/ui/components/native-select";
 import { Pix, type PixState } from "@access/ui/components/pix";
 import { Progress } from "@access/ui/components/progress";
@@ -154,8 +156,7 @@ const frame = {
   ticket: { width: 340 },
   // Envio de arquivo (253:371): its variants are 480 wide; 286 in the phone screens of Documentos
   // (547:11064).
-  fileField: { width: 480 },
-  fileFieldPhone: { width: 286 },
+  optionList: { width: 286 },
   coverField: { width: 640 },
   // Ingresso com canhoto (660:652) on the phone.
   card: { width: 328 },
@@ -189,7 +190,42 @@ const fieldSizes: Array<NonNullable<InputProps["size"]>> = ["s", "m", "l"];
 const itemStates = ["default", "hover", "focus", "selected", "disabled"] as const;
 
 // Figma: Envio de arquivo (253:371), Vazio · Enviando · Enviado · Erro, with the component's texts.
-const fileFieldStates: FileFieldState[] = ["empty", "uploading", "sent", "error"];
+const documentFieldStates: DocumentFieldState[] = ["empty", "uploading", "sent", "error"];
+
+const registrationCards = [
+  {
+    title: "Seu cadastro",
+    name: null,
+    photoUrl: null,
+    rows: ["CPF", "Nascimento", "Celular", "Cidade", "Ocupação"].map((label) => ({
+      label,
+      value: null,
+    })),
+    files: ["Frente", "Verso", "Selfie", "Endereço"].map((label) => ({
+      label,
+      sent: false,
+      previewUrl: null,
+    })),
+  },
+  {
+    title: "Seu cadastro",
+    name: "Marina Alves Teixeira",
+    photoUrl: null,
+    rows: [
+      { label: "CPF", value: "•••.456.789-••" },
+      { label: "Nascimento", value: "14/08/1991" },
+      { label: "Celular", value: "(11) 98765-4321" },
+      { label: "Cidade", value: "São Paulo, SP" },
+      { label: "Ocupação", value: null },
+    ],
+    files: [
+      { label: "Frente", sent: true, previewUrl: null },
+      { label: "Verso", sent: false, previewUrl: null },
+      { label: "Selfie", sent: false, previewUrl: null },
+      { label: "Endereço", sent: false, previewUrl: null },
+    ],
+  },
+];
 
 const coverFieldStates: CoverFieldState[] = ["empty", "uploading", "sent", "error"];
 
@@ -607,35 +643,70 @@ export function Catalog({
         </div>
       </Section>
 
-      <Section id="file-field" title="Envio de arquivo">
+      <Section id="document-field" title="Envio de documento">
+        <div className="grid gap-6 md:grid-cols-2">
+          {(["document", "selfie", "proof"] as const).map((shape) =>
+            documentFieldStates.map((state) => (
+              <DocumentField
+                key={`${shape}-${state}`}
+                state={state}
+                shape={shape}
+                {...(shape === "document" ? { guide: "front" as const } : {})}
+                label="Frente do RG"
+                {...(shape === "selfie" ? {} : { formats: "JPG, PNG ou PDF até 3 MB" })}
+                previewUrl={shape === "proof" ? null : coverArt.src}
+                fileName="conta-de-luz.pdf"
+                progress={42}
+                error={state === "error" ? "PDF maior que 3 MB. Escolha outro arquivo." : null}
+                accept={onboardingFileAccept.document}
+                onFileSelect={noop}
+              />
+            )),
+          )}
+        </div>
+      </Section>
+
+      <Section id="answer-option" title="Opção de resposta">
+        <div className="flex max-w-question flex-col gap-6">
+          <div className="answer-tiles">
+            <AnswerOption format="tile" icon={<Music />} label="Negócio próprio" name="tile" />
+            <AnswerOption
+              format="tile"
+              icon={<Ticket />}
+              label="Estudante"
+              name="tile"
+              defaultChecked
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <AnswerOption
+              format="row"
+              label="Até US$ 1 mil"
+              trailing={<LevelBars level={1} />}
+              name="row"
+            />
+            <AnswerOption
+              format="row"
+              label="De US$ 1 mil a US$ 5 mil"
+              trailing={<LevelBars level={2} />}
+              name="row"
+              defaultChecked
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <AnswerOption format="pill" label="Salário" name="pill" />
+            <AnswerOption format="pill" label="Poupança" name="pill" defaultChecked />
+          </div>
+          <TitleInput aria-label="Celular" placeholder="(00) 00000-0000" />
+          <TitleInput aria-label="CEP" defaultValue="01305-000" aria-invalid />
+        </div>
+      </Section>
+
+      <Section id="registration-card" title="Ficha do cadastro">
         <div className="flex flex-wrap items-start gap-10">
-          <div className="grid gap-6" style={frame.fileField}>
-            {fileFieldStates.map((state) => (
-              <FileField
-                key={state}
-                state={state}
-                title="Frente do documento"
-                detail="Fotos em JPG ou PNG; PDF até 3 MB."
-                accept={onboardingFileAccept.document}
-                onFileSelect={noop}
-              />
-            ))}
-          </div>
-          {/* As in the phone screens of Documentos (547:11064, 548:13471). */}
-          <div className="grid gap-6" style={frame.fileFieldPhone}>
-            {fileFieldStates.map((state) => (
-              <FileField
-                key={state}
-                state={state}
-                title="Frente do RG"
-                detail="Fotos em JPG ou PNG; PDF até 3 MB."
-                fileName="rg-frente.jpg"
-                error="PDF maior que 3 MB. Escolha outro arquivo."
-                accept={onboardingFileAccept.document}
-                onFileSelect={noop}
-              />
-            ))}
-          </div>
+          {registrationCards.map((card) => (
+            <RegistrationCard key={card.name ?? "empty"} className="w-dashboard-aside" {...card} />
+          ))}
         </div>
       </Section>
 
@@ -758,14 +829,14 @@ export function Catalog({
       </Section>
 
       <Section id="options" title="Sugestões · Opção">
-        <OptionList aria-label="Cidades" style={frame.fileFieldPhone}>
+        <OptionList aria-label="Cidades" style={frame.optionList}>
           {["Campinas, SP", "Campinas do Piauí, PI", "Campinas do Sul, RS"].map((city, index) => (
             <Option key={city} active={index === 0}>
               {city}
             </Option>
           ))}
         </OptionList>
-        <ul role="listbox" aria-label="Cidades com eventos" style={frame.fileFieldPhone}>
+        <ul role="listbox" aria-label="Cidades com eventos" style={frame.optionList}>
           <Option size="l" count={348} chosen>
             Todo o Brasil
           </Option>

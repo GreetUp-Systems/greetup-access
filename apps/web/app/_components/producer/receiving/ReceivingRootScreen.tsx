@@ -2,9 +2,11 @@
 
 import { Button } from "@access/ui/components/button";
 import Link from "next/link";
+import { useLayoutEffect } from "react";
 
 import {
   currentStep,
+  receivingRoot,
   type ReceivingStep,
   receivingSteps,
   stepHref,
@@ -22,6 +24,8 @@ import {
   useReceivingResult,
   useResultSteps,
 } from "./ReceivingResult";
+
+const useBrowserLayoutEffect = typeof window === "undefined" ? () => undefined : useLayoutEffect;
 
 /** What the current step asks (Recebimento · Configuração, 501:5529, 520:5646, 520:5797, 520:5949). */
 const summaries: Record<ReceivingStep, { title: string; description: string; retry?: string }> = {
@@ -72,6 +76,9 @@ export function ReceivingRootScreen() {
       })
     : resultItems;
   const ready = !configuring && result === "ready";
+  const { arrived } = flow;
+
+  useBrowserLayoutEffect(() => arrived(receivingRoot), [arrived]);
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
@@ -97,7 +104,14 @@ export function ReceivingRootScreen() {
                 }
                 action={
                   <Button asChild variant="inverse" size="l" className={heroActionClassName}>
-                    <Link href={href} onClick={() => flow.reachForward(href)}>
+                    <Link
+                      href={href}
+                      onNavigate={(event) => {
+                        // The way of the flow: its entries in the history are kept in order.
+                        event.preventDefault();
+                        flow.go(href);
+                      }}
+                    >
                       Continuar
                     </Link>
                   </Button>

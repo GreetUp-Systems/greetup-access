@@ -17,12 +17,10 @@ import {
   getCustomerAttempt,
   type IdDocumentType,
   type ProofOfAddressType,
-  uploadOnboardingFile,
 } from "../../../_lib/api/onboarding";
 import type { KycStatus } from "../../../_lib/api/producer";
 import type { CepAddress } from "../../../_lib/producer/cep";
-import { fileFingerprint, keyFor, type RequestKey } from "../../../_lib/producer/idempotency";
-import { prepareOnboardingFile } from "../../../_lib/producer/onboarding-files";
+import { keyFor, type RequestKey } from "../../../_lib/producer/idempotency";
 import {
   type AddressFields,
   customerInput,
@@ -33,16 +31,10 @@ import {
   type PersonalFields,
   type ProfileFields,
   type ReceivingForm,
-  type SentFile,
 } from "../../../_lib/producer/receiving-data";
+import { type SubmissionProblem, submissionProblem } from "../../../_lib/producer/receiving-errors";
 import {
-  fileProblemFromCheck,
-  fileProblemFromUpload,
-  fileProblemMessage,
-  type SubmissionProblem,
-  submissionProblem,
-} from "../../../_lib/producer/receiving-errors";
-import {
+  type FormPasso,
   type ReceivingProgress,
   receivingRoot,
   type ReceivingStage,
@@ -55,21 +47,8 @@ import {
 } from "../../../_lib/producer/terms";
 import { useSession } from "../../../_lib/session";
 import { useProducer } from "../ProducerContext";
-
-/** One file row of Documentos (Envio de arquivo): its state, the name sent or the error. */
-export interface FileRow {
-  state: "empty" | "uploading" | "sent" | "error";
-  fileName: string | null;
-  error: string | null;
-}
-
-const emptyRow: FileRow = { state: "empty", fileName: null, error: null };
-const emptyRows: Record<DocumentSlot, FileRow> = {
-  front: emptyRow,
-  back: emptyRow,
-  selfie: emptyRow,
-  proof: emptyRow,
-};
+import { useFlowTrail } from "./useFlowTrail";
+import { emptyRow, type FileRow, useOnboardingFiles } from "./useOnboardingFiles";
 
 /** The previous attempt's data for a new one (R2): not asked, on its way, filled, or unavailable. */
 export type DraftState = "none" | "loading" | "loaded" | "failed";
@@ -108,6 +87,9 @@ interface ReceivingContextValue {
   rows: Record<DocumentSlot, FileRow>;
   /** Checks the file chosen for a row and sends it to BlindPay through the API. */
   chooseFile: (slot: DocumentSlot, file: File) => void;
+  /** Where a correction opened in Confira e envie ends; null out of one (F13). */
+  correctingTo: FormPasso | null;
+  setCorrectingTo: (passo: FormPasso | null) => void;
   /** Termos · Sem aceite: the producer came back from BlindPay without accepting. */
   termsNotAccepted: boolean;
   setTermsNotAccepted: (value: boolean) => void;
@@ -116,15 +98,15 @@ interface ReceivingContextValue {
   /** "Enviar para verificação"; the same data and files send the same request again. */
   submit: () => Promise<void>;
   clearSubmissionProblem: () => void;
-  /** Goes forward in the flow, as a new history entry. */
+  /** What has just been sent, while its scene is on (F14). */
+  justSent: "verification" | "answer" | null;
+  setJustSent: (sent: "verification" | "answer" | null) => void;
+  /** Goes to an address of the flow, forward or back to a question already answered. */
   go: (href: string) => void;
-  /** Notes a link of the flow that goes forward (the link navigates by itself). */
-  reachForward: (href: string) => void;
-  /**
-   * Goes back one passo: to where the flow came from when it got here, or else to `fallback`, in
-   * place of this entry (the page opened straight at this address).
-   */
-  back: (current: string, fallback: string) => void;
+  /** Goes back to the passo before, or takes this entry's place when the page opened here. */
+  back: (href: string) => void;
+  /** The screen of this address is on. */
+  arrived: (href: string) => void;
 }
 
 const ReceivingContext = createContext<ReceivingContextValue | null>(null);
@@ -165,17 +147,14 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
   const [cep, setCep] = useState<CepState>("none");
   const [draft, setDraft] = useState<DraftState>("none");
   const [documentType, setDocumentType] = useState<IdDocumentType | null>(null);
-  const [files, setFiles] = useState<Partial<Record<DocumentSlot, SentFile>>>({});
-  const [rows, setRows] = useState<Record<DocumentSlot, FileRow>>(emptyRows);
+  const { rows: sentRows, files, choose, drop, clear: clearFiles } = useOnboardingFiles();
+  const [correctingTo, setCorrectingTo] = useState<FormPasso | null>(null);
+  const [justSent, setJustSent] = useState<"verification" | "answer" | null>(null);
+  const { go, back, arrived, forget } = useFlowTrail();
   const [submission, setSubmission] = useState<Submission>({ sending: false, problem: null });
   const [submittedFrom, setSubmittedFrom] = useState<{ status: KycStatus | null } | null>(null);
   // Not state: they change what is sent, never what is shown.
   const submissionKey = useRef<RequestKey | null>(null);
-  const fileKeys = useRef<Partial<Record<DocumentSlot, RequestKey>>>({});
-  // A newer choice for a row (or another document) makes an older upload's answer stale.
-  const rowRuns = useRef<Record<DocumentSlot, number>>({ front: 0, back: 0, selfie: 0, proof: 0 });
-  // The addresses reached going forward in the flow, for "Voltar" to step back in history.
-  const reachedForward = useRef(new Set<string>());
 
   // A verification sent elsewhere (another tab, a retried request) used the acceptance.
   useEffect(() => {
@@ -279,64 +258,25 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       // The number and the sides belong to the document: another one asks for them again; the selfie
       // and the proof of address stay.
       setForm((current) => ({ ...current, documentNumber: "" }));
-      rowRuns.current.front += 1;
-      rowRuns.current.back += 1;
-      setFiles((current) => {
-        const next = { ...current };
-        delete next.front;
-        delete next.back;
-        return next;
-      });
-      setRows((current) => ({ ...current, front: emptyRow, back: emptyRow }));
+      drop(["front", "back"]);
     },
-    [documentType],
+    [documentType, drop],
   );
 
-  const chooseFile = useCallback((slot: DocumentSlot, file: File) => {
-    const run = rowRuns.current[slot] + 1;
-    rowRuns.current[slot] = run;
-    const current = (): boolean => rowRuns.current[slot] === run;
-    const kind = slot === "selfie" ? "selfie" : "document";
-    const fail = (message: string): void =>
-      setRows((all) => ({ ...all, [slot]: { state: "error", fileName: null, error: message } }));
-
-    // The file sent before stops counting while another one is on its way.
-    setFiles((all) => {
-      const next = { ...all };
-      delete next[slot];
-      return next;
-    });
-    setRows((all) => ({ ...all, [slot]: { state: "uploading", fileName: null, error: null } }));
-    void (async () => {
-      const checked = await prepareOnboardingFile(file, kind);
-      if (!current()) {
-        return;
-      }
-      if (checked.status === "rejected") {
-        fail(fileProblemMessage(fileProblemFromCheck(checked.reason), kind));
-        return;
-      }
-      const request = keyFor(fileKeys.current[slot], fileFingerprint(slot, file));
-      fileKeys.current[slot] = request;
-      try {
-        const sent = await uploadOnboardingFile(
-          await tokenRef.current(),
-          checked.file,
-          request.key,
-        );
-        if (!current()) {
-          return;
-        }
-        const name = checked.file.name;
-        setFiles((all) => ({ ...all, [slot]: { name, fileUrl: sent.fileUrl } }));
-        setRows((all) => ({ ...all, [slot]: { state: "sent", fileName: name, error: null } }));
-      } catch (error) {
-        if (current()) {
-          fail(fileProblemMessage(fileProblemFromUpload(error), kind));
-        }
-      }
-    })();
-  }, []);
+  const chooseFile = useCallback(
+    (slot: DocumentSlot, file: File) =>
+      choose(slot, file, slot === "selfie" ? "selfie" : "document"),
+    [choose],
+  );
+  const rows = useMemo<Record<DocumentSlot, FileRow>>(
+    () => ({
+      front: sentRows.front ?? emptyRow,
+      back: sentRows.back ?? emptyRow,
+      selfie: sentRows.selfie ?? emptyRow,
+      proof: sentRows.proof ?? emptyRow,
+    }),
+    [sentRows],
+  );
 
   const acceptTerms = useCallback(
     (id: string) => {
@@ -345,29 +285,6 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       setTermsNotAccepted(false);
     },
     [producerId],
-  );
-
-  const reachForward = useCallback((href: string) => {
-    reachedForward.current.add(href);
-  }, []);
-
-  const go = useCallback(
-    (href: string) => {
-      reachedForward.current.add(href);
-      router.push(href);
-    },
-    [router],
-  );
-
-  const back = useCallback(
-    (current: string, fallback: string) => {
-      if (reachedForward.current.has(current)) {
-        router.back();
-      } else {
-        router.replace(fallback);
-      }
-    },
-    [router],
   );
 
   const submit = useCallback(async () => {
@@ -397,14 +314,26 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
     setAddressOpen(false);
     setCep("none");
     setDocumentType(null);
-    setFiles({});
-    setRows(emptyRows);
+    clearFiles();
+    setCorrectingTo(null);
     submissionKey.current = null;
-    fileKeys.current = {};
     setSubmission({ sending: false, problem: null });
+    setJustSent("verification");
+    forget();
     router.replace(receivingRoot);
     void reloadProducer();
-  }, [tosId, documentType, form, files, producerId, status, router, reloadProducer]);
+  }, [
+    tosId,
+    documentType,
+    form,
+    files,
+    producerId,
+    status,
+    router,
+    reloadProducer,
+    clearFiles,
+    forget,
+  ]);
 
   const clearSubmissionProblem = useCallback(
     () => setSubmission((current) => ({ ...current, problem: null })),
@@ -433,15 +362,19 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       setProofType,
       rows,
       chooseFile,
+      correctingTo,
+      setCorrectingTo,
       termsNotAccepted,
       setTermsNotAccepted,
       acceptTerms,
       submission,
       submit,
       clearSubmissionProblem,
+      justSent,
+      setJustSent,
       go,
-      reachForward,
       back,
+      arrived,
     }),
     [
       stage,
@@ -463,14 +396,16 @@ export function ReceivingProvider({ children }: { children: ReactNode }) {
       setProofType,
       rows,
       chooseFile,
+      correctingTo,
       termsNotAccepted,
       acceptTerms,
       submission,
       submit,
       clearSubmissionProblem,
+      justSent,
       go,
-      reachForward,
       back,
+      arrived,
     ],
   );
 

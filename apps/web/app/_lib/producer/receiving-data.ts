@@ -38,7 +38,7 @@ export interface AddressFields {
   uf: string;
 }
 
-/** Seus dados · 4 Ocupação e renda and 5 O dinheiro da conta: "" while nothing is chosen. */
+/** Seus dados · 4 to 8, one question for each: "" while nothing is chosen. */
 export interface ProfileFields {
   occupation: Occupation | "";
   annualRevenue: AnnualRevenue | "";
@@ -49,7 +49,7 @@ export interface ProfileFields {
 
 export interface ReceivingForm {
   personal: PersonalFields;
-  /** Seus dados · 2 Telefone, masked: "(11) 91234-5678". */
+  /** Seus dados · 2 Celular, masked: "(11) 91234-5678". */
   phone: string;
   address: AddressFields;
   profile: ProfileFields;
@@ -59,8 +59,20 @@ export interface ReceivingForm {
   proofType: ProofOfAddressType | "";
 }
 
+/** The questions of Seus dados, one per screen (F8), as the progress names them. */
+export const dataQuestions = [
+  "Quem é você",
+  "Celular",
+  "Endereço",
+  "Ocupação",
+  "Renda por ano",
+  "Vendas por mês",
+  "Origem do dinheiro",
+  "Patrimônio",
+] as const;
+
 /** The passos of Seus dados. */
-export const DATA_PASSOS = 5;
+export const DATA_PASSOS = dataQuestions.length;
 
 export const emptyForm: ReceivingForm = {
   personal: { firstName: "", lastName: "", cpf: "", birthDate: "" },
@@ -77,12 +89,25 @@ export const emptyForm: ReceivingForm = {
   proofType: "",
 };
 
+/** Seus dados · 4 to 8, in the order they are asked. */
+const profileQuestions = [
+  "occupation",
+  "annualRevenue",
+  "monthlyVolume",
+  "fundsSource",
+  "wealthSource",
+] as const satisfies ReadonlyArray<keyof ProfileFields>;
+
 /** A field left empty, or filled with what is not a CPF, a date or a phone. */
 export type FieldProblem = "required" | "invalid";
 
-/** The messages of Seus dados (Figma 550:13631 and SPEC-015 §6), shown when leaving the field. */
+/** The messages of the forms (SPEC-015 §6, F10): what "Continuar" misses, or a field left wrong. */
 export const fieldMessages = {
   required: "Preencha este campo.",
+  option: "Escolha uma opção.",
+  cep: "Digite os 8 números do CEP.",
+  file: "Escolha um arquivo.",
+  uploading: "Espere o envio terminar.",
   cpf: "CPF inválido. Confira os números.",
   birthDate: "Data inválida. Use DD/MM/AAAA.",
   phone: "Telefone inválido. Use DDD e número.",
@@ -136,19 +161,27 @@ export function fieldMessage(field: keyof PersonalFields | "phone", problem: Fie
   return fieldMessages.required;
 }
 
-/** Endereço can go on: the CEP's 8 digits, street, number, city and UF; the complement is optional. */
-export function addressComplete(address: AddressFields): boolean {
-  return (
-    digitsOnly(address.cep).length === 8 &&
-    address.street.trim() !== "" &&
-    address.number.trim() !== "" &&
-    address.city.trim() !== "" &&
-    isBrazilianUf(address.uf)
-  );
+/** What Endereço misses, by field: only the CEP while it is not whole; the complement is optional. */
+export function addressProblems(
+  address: AddressFields,
+): Partial<Record<keyof AddressFields, string>> {
+  if (digitsOnly(address.cep).length < 8) {
+    return { cep: fieldMessages.cep };
+  }
+  const problems: Partial<Record<keyof AddressFields, string>> = {};
+  for (const field of ["street", "number", "city"] as const) {
+    if (address[field].trim() === "") {
+      problems[field] = fieldMessages.required;
+    }
+  }
+  if (!isBrazilianUf(address.uf)) {
+    problems.uf = fieldMessages.option;
+  }
+  return problems;
 }
 
 /**
- * How many passos of Seus dados are done in a row, 0 to 5: the next one is the first pending.
+ * How many passos of Seus dados are done in a row, 0 to 8: the next one is the first pending.
  * A later passo never counts before an earlier one is right.
  */
 export function dataPassosDone(form: ReceivingForm, today: Date = new Date()): number {
@@ -158,15 +191,12 @@ export function dataPassosDone(form: ReceivingForm, today: Date = new Date()): n
   if (phoneProblem(form.phone) !== null) {
     return 1;
   }
-  if (!addressComplete(form.address)) {
+  if (Object.keys(addressProblems(form.address)).length > 0) {
     return 2;
   }
   const { profile } = form;
-  if (profile.occupation === "" || profile.annualRevenue === "") {
-    return 3;
-  }
-  const { monthlyVolume, fundsSource, wealthSource } = profile;
-  return monthlyVolume === "" || fundsSource === "" || wealthSource === "" ? 4 : DATA_PASSOS;
+  const missing = profileQuestions.findIndex((field) => profile[field] === "");
+  return missing === -1 ? DATA_PASSOS : 3 + missing;
 }
 
 /** "Rua Augusta, 1200" back into the street and the number; without a comma, all is the street. */

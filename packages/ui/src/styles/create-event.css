@@ -374,7 +374,7 @@
 
 /*
  * From one question to the next: the event's picture goes on, wherever it is on the screen, the question
- * gives way to the next one, and the phone's button stays put (event-scene.ts names them only while they
+ * gives way to the next one, and the phone's button stays put (question-scene.ts names them only while they
  * move).
  */
 ::view-transition-group(event-art) {
@@ -388,6 +388,13 @@
 ::view-transition-new(event-art) {
   height: 100%;
   object-fit: cover;
+}
+
+/* It stays where it is: a longer time would only hold the clicks, which wait for the end of it all. */
+::view-transition-group(registration-card),
+::view-transition-old(registration-card),
+::view-transition-new(registration-card) {
+  animation-duration: var(--duration-troca);
 }
 
 ::view-transition-group(event-question) {

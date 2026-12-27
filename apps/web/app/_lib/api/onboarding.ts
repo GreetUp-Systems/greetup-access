@@ -1,5 +1,5 @@
 import type { AccountActivationView } from "./account";
-import { apiRequest } from "./client";
+import { apiRequest, apiUpload } from "./client";
 import type { KycStatus, ProducerProfile } from "./producer";
 
 // Mirrors of the producer onboarding routes (apps/api/src/producers: producers.controller.ts and
@@ -43,20 +43,22 @@ export interface UploadedDocument {
 /**
  * Sends one file of the verification, a PDF, JPEG or PNG up to 3 MB, straight to BlindPay through
  * the API, which keeps no copy (SPEC-003 §8). The same key for a repeated try of the same file.
+ * `onProgress` says how much of it has gone to the API, 0 to 100.
  * 400 `invalid_onboarding_file`, 413 above the upload cap, 422 `document_upload_failed`.
  */
 export function uploadOnboardingFile(
   token: string,
   file: File,
   idempotencyKey: string,
+  onProgress: (percent: number) => void,
 ): Promise<UploadedDocument> {
   const form = new FormData();
   form.append("file", file, file.name);
-  return apiRequest<UploadedDocument>("/producers/onboarding/files", {
-    method: "POST",
+  return apiUpload<UploadedDocument>("/producers/onboarding/files", {
     token,
     body: form,
     idempotencyKey,
+    onProgress,
   });
 }
 

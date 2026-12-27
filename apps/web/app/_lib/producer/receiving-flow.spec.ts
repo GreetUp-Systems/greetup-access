@@ -1,9 +1,12 @@
 import type { ProducerProfile } from "../api/producer";
 import {
+  correctionOf,
   currentStep,
   documentFileTitle,
   documentsPassos,
   documentsPassosDone,
+  documentsQuestions,
+  nextPasso,
   parsePasso,
   type ReceivingProgress,
   type ReceivingStage,
@@ -11,7 +14,6 @@ import {
   receivingSteps,
   resolveRoute,
   stepHref,
-  stepPosition,
 } from "./receiving-flow";
 
 const producer = (overrides: Partial<ProducerProfile> = {}): ProducerProfile => ({
@@ -111,8 +113,8 @@ describe("currentStep", () => {
   it("is the terms, then Seus dados until its five passos are right, then Documentos", () => {
     expect(currentStep(progress())).toBe("terms");
     expect(currentStep(progress({ termsAccepted: true }))).toBe("data");
-    expect(currentStep(progress({ termsAccepted: true, dataDone: 4 }))).toBe("data");
-    expect(currentStep(progress({ termsAccepted: true, dataDone: 5 }))).toBe("documents");
+    expect(currentStep(progress({ termsAccepted: true, dataDone: 7 }))).toBe("data");
+    expect(currentStep(progress({ termsAccepted: true, dataDone: 8 }))).toBe("documents");
   });
 });
 
@@ -144,7 +146,7 @@ describe("documentsPassos", () => {
 });
 
 describe("resolveRoute", () => {
-  const filled = progress({ termsAccepted: true, dataDone: 5 });
+  const filled = progress({ termsAccepted: true, dataDone: 8 });
 
   it("sends every step to the root once the verification was sent", () => {
     const closed: ReceivingStage = { open: false, retry: false, configuring: false };
@@ -197,10 +199,10 @@ describe("resolveRoute", () => {
     });
     // Going back to an earlier passo is always open.
     expect(resolveRoute(open, filled, "data", 1)).toMatchObject({ kind: "show", passo: 1 });
-    expect(resolveRoute(open, filled, "data", 5)).toMatchObject({ kind: "show", passo: 5 });
-    expect(resolveRoute(open, filled, "data", 7)).toEqual({
+    expect(resolveRoute(open, filled, "data", 8)).toMatchObject({ kind: "show", passo: 8 });
+    expect(resolveRoute(open, filled, "data", 9)).toEqual({
       kind: "redirect",
-      href: "/producer/receiving/data?passo=5",
+      href: "/producer/receiving/data?passo=8",
     });
   });
 
@@ -266,7 +268,7 @@ describe("receivingSteps", () => {
   it("marks the steps before the one on the screen as done, with the passo on the desktop", () => {
     expect(
       summary(
-        receivingSteps(producer(), progress({ termsAccepted: true, dataDone: 5 }), {
+        receivingSteps(producer(), progress({ termsAccepted: true, dataDone: 8 }), {
           shown: "documents",
           detail: "2 de 6",
           retry: false,
@@ -314,7 +316,7 @@ describe("receivingSteps", () => {
   });
 });
 
-describe("the account's step and the verification's progress", () => {
+describe("the account's step", () => {
   it("shows the account whose resume gave up as an error, as its notice says (R6)", () => {
     const [account] = receivingSteps(producer({ stellar: { status: "pending" } }), progress(), {
       shown: "terms",
@@ -323,10 +325,6 @@ describe("the account's step and the verification's progress", () => {
       accountStopped: true,
     });
     expect(account?.detail).toBe("Não deu para preparar");
-  });
-
-  it("puts the request for information at the fifth step", () => {
-    expect(stepPosition.verification).toEqual({ number: 5, name: "Verificação" });
   });
 });
 
@@ -338,6 +336,68 @@ describe("documentFileTitle", () => {
     expect(documentFileTitle("DRIVERS", "back")).toBe("Verso da CNH");
     expect(documentFileTitle("PASSPORT", "front")).toBe("Página com a foto");
     expect(documentFileTitle("PASSPORT", "selfie")).toBe("Selfie");
-    expect(documentFileTitle("PASSPORT", "proof")).toBe("Comprovante");
+    expect(documentFileTitle("PASSPORT", "proof")).toBe("Comprovante de endereço");
+  });
+});
+
+describe("documentsQuestions", () => {
+  it("names each passo for the progress", () => {
+    expect(documentsQuestions("DRIVERS")).toEqual([
+      "Documento",
+      "Frente da CNH",
+      "Verso da CNH",
+      "Selfie",
+      "Comprovante de endereço",
+      "Conferir e enviar",
+    ]);
+    expect(documentsQuestions("PASSPORT")).toHaveLength(5);
+    expect(documentsQuestions(null)).toHaveLength(6);
+  });
+});
+
+describe("nextPasso and correctionOf", () => {
+  const none = { type: "ID_CARD", correctingTo: null } as const;
+
+  it("goes question by question, from Seus dados into Documentos", () => {
+    expect(nextPasso({ step: "data", passo: 1 }, none)).toEqual({ step: "data", passo: 2 });
+    expect(nextPasso({ step: "data", passo: 8 }, none)).toEqual({ step: "documents", passo: 1 });
+    expect(nextPasso({ step: "documents", passo: 2 }, none)).toEqual({
+      step: "documents",
+      passo: 3,
+    });
+  });
+
+  it("comes back to Confira e envie at the end of a correction (F13)", () => {
+    const review = { step: "documents", passo: 6 };
+    const person = correctionOf("person", "ID_CARD");
+    expect(person.from).toEqual({ step: "data", passo: 1 });
+    expect(nextPasso(person.from, { type: "ID_CARD", correctingTo: person.to })).toEqual(review);
+
+    // The front, then the back, then the review.
+    const document = correctionOf("document", "ID_CARD");
+    const correcting = { type: "ID_CARD", correctingTo: document.to } as const;
+    expect(document.from).toEqual({ step: "documents", passo: 2 });
+    expect(nextPasso(document.from, correcting)).toEqual({ step: "documents", passo: 3 });
+    expect(nextPasso({ step: "documents", passo: 3 }, correcting)).toEqual(review);
+
+    // From the address back to the phone by the progress, and on again.
+    const address = correctionOf("address", "ID_CARD");
+    const phone = { type: "ID_CARD", correctingTo: address.to } as const;
+    expect(nextPasso({ step: "data", passo: 2 }, phone)).toEqual({ step: "data", passo: 3 });
+    expect(nextPasso({ step: "data", passo: 3 }, phone)).toEqual(review);
+  });
+
+  it("follows the passport, which has no back", () => {
+    expect(correctionOf("document", "PASSPORT")).toEqual({
+      from: { step: "documents", passo: 2 },
+      to: { step: "documents", passo: 2 },
+    });
+    expect(correctionOf("proof", "PASSPORT").from).toEqual({ step: "documents", passo: 4 });
+    expect(
+      nextPasso(
+        { step: "documents", passo: 4 },
+        { type: "PASSPORT", correctingTo: { step: "documents", passo: 4 } },
+      ),
+    ).toEqual({ step: "documents", passo: 5 });
   });
 });

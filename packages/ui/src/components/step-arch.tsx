@@ -16,6 +16,8 @@ type StepArchProps = Omit<ComponentProps<"div">, "children"> & {
   states: readonly StepState[];
   /** What is counted: "etapas prontas". */
   caption: string;
+  /** The count under the arch; without it, the arch alone (the words come under it). */
+  showCount?: boolean;
 };
 
 /**
@@ -23,7 +25,7 @@ type StepArchProps = Omit<ComponentProps<"div">, "children"> & {
  * piece lights up, the current one breathes, a light runs along the one on its way, and the one that
  * asks for an answer or went wrong takes its color. Whole, it says so with a check. Name it with aria-label.
  */
-function StepArch({ states, caption, className, ...props }: StepArchProps) {
+function StepArch({ states, caption, showCount = true, className, ...props }: StepArchProps) {
   const strokeId = useId();
   const total = states.length;
   const done = states.filter((state) => state === "done").length;
@@ -98,14 +100,14 @@ function StepArch({ states, caption, className, ...props }: StepArchProps) {
           <svg viewBox="0 0 24 24" data-piece="check" className="mb-2 size-16">
             <path d="M20 6 9 17l-5-5" pathLength={1} />
           </svg>
-        ) : (
+        ) : showCount ? (
           <>
             <span className="type-heading-h2 whitespace-nowrap tabular-nums">
               {done} de {total}
             </span>
             <span className="type-body-s text-text-secondary">{caption}</span>
           </>
-        )}
+        ) : null}
       </span>
     </div>
   );

@@ -6,26 +6,24 @@ import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 
 import { createTermsSession } from "../../../_lib/api/onboarding";
-import { receivingRoot, receivingSteps } from "../../../_lib/producer/receiving-flow";
+import { receivingRoot } from "../../../_lib/producer/receiving-flow";
 import { isTermsUrl, termsRedirectUrl } from "../../../_lib/producer/terms";
 import { useSession } from "../../../_lib/session";
-import { useProducer } from "../ProducerContext";
-import { StepCard, StepPage } from "./ReceivingFrame";
+import { FormFrame } from "./FormFrame";
 import { useReceiving } from "./ReceivingProvider";
+import { Registration } from "./Registration";
 import { useStepRoute } from "./useStepRoute";
 
 const description =
-  "A BlindPay processa os pagamentos dos seus ingressos: o Pix de quem compra vira saldo na sua conta de recebimento. Para receber, aceite os termos dela.";
+  "É a empresa que processa o Pix das suas vendas e entrega o dinheiro na sua conta de recebimento.";
 const retryDescription =
   "Cada verificação pede um novo aceite dos termos da BlindPay. Depois do aceite, seus dados voltam preenchidos para você corrigir, e os documentos são enviados de novo.";
 
 /**
- * Figma: Recebimento · Termos (301:2818, 302:4201), Falha ao abrir (520:9000, 519:9557), Sem aceite
- * (520:9102, 519:9623) and Nova tentativa (499:4710, 501:5493). BlindPay's terms open on its site
- * and come back to Seus dados with the acceptance (SPEC-015 §6).
+ * Figma: Recebimento · Termos (706:20868, 708:26882) and Falha ao abrir (706:21123, 708:26971); Sem aceite
+ * and Nova tentativa are the same screen with their words. BlindPay's terms open on its site
  */
 export function TermsScreen() {
-  const { producer, account } = useProducer();
   const { getToken } = useSession();
   const flow = useReceiving();
   const route = useStepRoute("terms");
@@ -35,8 +33,6 @@ export function TermsScreen() {
   if (route.passo === null) {
     return null;
   }
-
-  const back = (): void => flow.back(route.href, receivingRoot);
 
   const open = async (): Promise<void> => {
     flow.setTermsNotAccepted(false);
@@ -83,35 +79,22 @@ export function TermsScreen() {
   }
 
   return (
-    <StepPage
-      step="terms"
-      items={receivingSteps(producer, flow.progress, {
-        shown: "terms",
-        detail: "Agora",
-        retry: flow.stage.retry,
-        accountStopped: account.stopped,
-      })}
+    <FormFrame
+      href={route.href}
+      stage="Termos"
+      title="Primeiro, os termos da BlindPay"
+      help={flow.stage.retry ? retryDescription : description}
       notice={notice}
-      onBack={back}
-    >
-      <StepCard
-        title="Termos da BlindPay"
-        description={flow.stage.retry ? retryDescription : description}
-        action={
-          <Button
-            variant="inverse"
-            size="l"
-            className="w-full md:w-auto"
-            iconRight={<ExternalLink aria-hidden />}
-            loading={opening}
-            onClick={() => void open()}
-          >
-            Ler e aceitar os termos
-          </Button>
-        }
-        onBack={back}
-        note="Os termos abrem no site da BlindPay. Depois do aceite, você volta para cá."
-      />
-    </StepPage>
+      action="Ler e aceitar os termos"
+      actionIcon={<ExternalLink aria-hidden />}
+      loading={opening}
+      note="Os termos abrem no site da BlindPay. Depois do aceite, você volta para cá."
+      onSubmit={() => {
+        void open();
+        return undefined;
+      }}
+      onBack={() => flow.back(receivingRoot)}
+      aside={<Registration />}
+    />
   );
 }

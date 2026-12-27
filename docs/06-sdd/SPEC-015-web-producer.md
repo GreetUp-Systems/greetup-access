@@ -224,96 +224,87 @@ real (§11). O resto da SPEC-016 vem depois da validação.
 
 ### 5.2 Criar perfil, Recebimento e Evento (página "Produtor")
 
-| Tela                                                    | Rota                                    | Celular     | Desktop              |
-| ------------------------------------------------------- | --------------------------------------- | ----------- | -------------------- |
-| Criar perfil (focado)                                   | `/producer/start`                       | `305:5771`  | `303:4779`           |
-| Criar perfil · Nome vazio                               | `/producer/start`                       | `519:9493`  | `498:3443`           |
-| Criar perfil · Falha                                    | `/producer/start`                       | `501:4639`  | `498:3500`           |
-| Criar perfil · Nome com e-mail                          | `/producer/start`                       | `656:13682` | `656:13621`          |
-| Recebimento · Configuração (raiz, etapa Termos)         | `/producer/receiving`                   | `501:5529`  | `698:20292`          |
-| Recebimento · Configuração · Seus dados (raiz)          | `/producer/receiving`                   | `520:5646`  | `698:20470`          |
-| Recebimento · Configuração · Documentos (raiz)          | `/producer/receiving`                   | `520:5797`  | `698:20648`          |
-| Recebimento · Nova tentativa · Seus dados (raiz)        | `/producer/receiving`                   | `520:5949`  | `698:20828`          |
-| Recebimento · Termos                                    | `/producer/receiving/terms`             | `302:4201`  | `301:2818`           |
-| Termos · Falha ao abrir                                 | `/producer/receiving/terms`             | `519:9557`  | `520:9000`           |
-| Termos · Sem aceite                                     | `/producer/receiving/terms`             | `519:9623`  | `520:9102`           |
-| Termos · Nova tentativa                                 | `/producer/receiving/terms`             | `501:5493`  | `499:4710`           |
-| Seus dados · 1 Quem é você                              | `/producer/receiving/data`              | `550:13465` | `550:15088`          |
-| Seus dados · 1 Quem é você · Erros                      | `/producer/receiving/data`              | `550:13631` | `550:15338`          |
-| Seus dados · 1 Quem é você · Nova tentativa             | `/producer/receiving/data`              | `550:13844` | `550:15627`          |
-| Seus dados · 1 Quem é você · Sem os dados anteriores    | `/producer/receiving/data`              | `550:14017` | `550:15880`          |
-| Seus dados · 2 Telefone                                 | `/producer/receiving/data?passo=2`      | `550:14222` | `550:16161`          |
-| Seus dados · 3 Endereço · Só o CEP                      | `/producer/receiving/data?passo=3`      | `550:14359` | `550:16378`          |
-| Seus dados · 3 Endereço · Consultando o CEP             | `/producer/receiving/data?passo=3`      | `550:14510` | —                    |
-| Seus dados · 3 Endereço · Preenchido pelo CEP           | `/producer/receiving/data?passo=3`      | `550:14647` | `550:16605`          |
-| Seus dados · 3 Endereço · CEP não encontrado            | `/producer/receiving/data?passo=3`      | `550:14843` | `550:16885`          |
-| Seus dados · 4 Ocupação e renda                         | `/producer/receiving/data?passo=4`      | `604:12540` | `604:12613`          |
-| Seus dados · 5 O dinheiro da conta                      | `/producer/receiving/data?passo=5`      | `604:12797` | `604:12879`          |
-| Documentos · 1 Escolher o documento, com o número (15E) | `/producer/receiving/documents`         | `604:13076` | `604:13163`          |
-| Documentos · 5 Comprovante de endereço                  | `/producer/receiving/documents?passo=5` | `604:13349` | `604:13422`          |
-| Documentos · 6 Conferir e enviar (15E)                  | `/producer/receiving/documents?passo=6` | `604:13597` | `604:13698`          |
-| Documentos · 1 Escolher o documento                     | `/producer/receiving/documents`         | `547:10342` | `547:10491`          |
-| Documentos · 2 Frente · Vazio                           | `/producer/receiving/documents?passo=2` | `545:10251` | `545:10365`          |
-| Documentos · 2 Frente · Enviando                        | `/producer/receiving/documents?passo=2` | `547:10705` | `547:10797`          |
-| Documentos · 2 Frente · Enviada                         | `/producer/receiving/documents?passo=2` | `547:10987` | `547:11099`          |
-| Documentos · 2 Frente · Erro no arquivo                 | `/producer/receiving/documents?passo=2` | `548:13394` | `548:13508`          |
-| Documentos · 2 Frente · Falha no arquivo                | `/producer/receiving/documents?passo=2` | `548:14010` | `548:14112`          |
-| Documentos · 3 Verso · Enviado                          | `/producer/receiving/documents?passo=3` | `547:11297` | `547:11401`          |
-| Documentos · 4 Selfie · Vazio                           | `/producer/receiving/documents?passo=4` | `547:11599` | `547:11705`          |
-| Documentos · 4 Selfie · Tipo de arquivo                 | `/producer/receiving/documents?passo=4` | `548:13712` | `548:13814`          |
-| Documentos · 5 Conferir e enviar                        | `/producer/receiving/documents?passo=5` | `547:11901` | `547:12037`          |
-| Documentos · 5 Conferir · Falha no envio                | `/producer/receiving/documents?passo=5` | `548:14308` | `548:14468`          |
-| Documentos · 5 Conferir · Envio em processamento        | `/producer/receiving/documents?passo=5` | `548:14714` | `548:14862`          |
-| Documentos · 5 Conferir · Envio recusado                | `/producer/receiving/documents?passo=5` | `548:15104` | `548:15256`          |
-| Documentos · Passaporte · 2 Página com a foto           | `/producer/receiving/documents?passo=2` | `548:15502` | `548:15606`          |
-| Documentos · Passaporte · 4 Conferir e enviar           | `/producer/receiving/documents?passo=4` | `548:15804` | `548:15924`          |
-| Recebimento · Em análise                                | `/producer/receiving`                   | `302:4594`  | `301:3623`           |
-| Em análise · Conta com erro                             | `/producer/receiving`                   | `520:8833`  | `520:9204`           |
-| Recebimento · Pendência (aviso com Responder)           | `/producer/receiving`                   | `545:10102` | `698:21006`          |
-| Pendência · Carregando                                  | `/producer/receiving`                   | `520:10861` | `520:10688` (`/rfi`) |
-| Pendência · Falha ao carregar                           | `/producer/receiving`                   | `520:11193` | `520:11010` (`/rfi`) |
-| Pendência · Pergunta 1 de 3                             | `/producer/receiving/rfi`               | `543:9892`  | `548:11301`          |
-| Pendência · Pergunta 2 de 3                             | `/producer/receiving/rfi?passo=2`       | `544:9916`  | `548:11614`          |
-| Pendência · Pergunta 3 de 3                             | `/producer/receiving/rfi?passo=3`       | `544:10082` | `548:11967`          |
-| Pendência · Pergunta 1 · Campo vazio                    | `/producer/receiving/rfi`               | `544:10219` | `548:12295`          |
-| Pendência · Pergunta 3 · Formato                        | `/producer/receiving/rfi?passo=3`       | `544:10360` | `548:12618`          |
-| Pendência · Pergunta 3 · Falha ao enviar                | `/producer/receiving/rfi?passo=3`       | `544:10487` | `548:12936`          |
-| Pendência · Respondida                                  | `/producer/receiving`                   | `501:5183`  | `499:4447`           |
-| Pendência · Prazo encerrado                             | `/producer/receiving`                   | `520:11501` | `520:11360`          |
-| Recebimento · Recusado                                  | `/producer/receiving`                   | `302:4856`  | `301:4010`           |
-| Recusado · Vários motivos                               | `/producer/receiving`                   | `501:5276`  | `499:4574`           |
-| Recusado · Sem motivo                                   | `/producer/receiving`                   | `520:11765` | `520:11627`          |
-| Recusado · Falha ao carregar o motivo                   | `/producer/receiving`                   | `520:12063` | `520:11888`          |
-| Recebimento · Liberando                                 | `/producer/receiving`                   | `302:4981`  | `301:4205`           |
-| Liberando · Falha                                       | `/producer/receiving`                   | `501:5323`  | `498:4144`           |
-| Aprovada · Conta a caminho                              | `/producer/receiving`                   | `501:5385`  | `498:4248`           |
-| Recebimento · Pronto                                    | `/producer/receiving`                   | `302:5084`  | `301:4372`           |
-| Recebimento · Conta com erro                            | `/producer/receiving`                   | `302:5193`  | `301:4545`           |
-| Evento · Novo · 1 Nome                                  | `/producer/events/new`                  | `681:15339` | `681:13662`          |
-| Novo · 1 Nome · Erros                                   | `/producer/events/new`                  | `681:15505` | `681:13937`          |
-| Evento · Novo · 2 Quando                                | `/producer/events/new?passo=2`          | `681:15677` | `681:14192`          |
-| Novo · 2 Quando · Início no passado                     | `/producer/events/new?passo=2`          | `681:15955` | `681:14593`          |
-| Evento · Novo · 3 Onde                                  | `/producer/events/new?passo=3`          | `681:16164` | `681:14921`          |
-| Novo · 3 Onde · Buscando a cidade                       | `/producer/events/new?passo=3`          | `681:16284` | `681:15126`          |
-| Evento · Novo · 4 Capa                                  | `/producer/events/[id]/details`         | `682:17335` | `682:15780`          |
-| Novo · 4 Capa · Enviando                                | `/producer/events/[id]/details`         | `682:17415` | `682:15940`          |
-| Novo · 4 Capa · Enviada                                 | `/producer/events/[id]/details`         | `682:17488` | `682:16081`          |
-| Novo · 4 Capa · Erro no arquivo                         | `/producer/events/[id]/details`         | `682:17593` | `682:16254`          |
-| Evento · Novo · 5 Ingressos · Vazio                     | `/producer/events/[id]/details?passo=2` | `682:17673` | `682:16402`          |
-| Evento · Novo · 5 Ingressos                             | `/producer/events/[id]/details?passo=2` | `682:17734` | `682:16547`          |
-| Evento · Tipo de ingresso                               | sobreposição                            | `682:17827` | `682:16722`          |
-| Tipo de ingresso · Erros                                | sobreposição                            | `682:17959` | `682:16954`          |
-| Evento · Novo · 6 Sobre                                 | `/producer/events/[id]/details?passo=3` | `682:18101` | `682:17184`          |
-| Evento · Rascunho incompleto                            | `/producer/events/[id]`                 | `683:18916` | `683:17371`          |
-| Rascunho incompleto · O que falta                       | `/producer/events/[id]`                 | `686:26681` | no cartão            |
-| Evento · Rascunho                                       | `/producer/events/[id]`                 | `683:19071` | `683:17623`          |
-| Evento · Verificação em análise                         | `/producer/events/[id]`                 | `683:19210` | `683:17811`          |
-| Evento · Editar uma parte (Data e horário)              | `/producer/events/[id]?editar=data`     | `683:19349` | `683:18008`          |
-| Evento · Publicar (confirmação)                         | sobreposição                            | `683:19669` | `683:18397`          |
-| Evento · Publicando                                     | sobreposição                            | `683:19828` | `683:18611`          |
-| Evento · No ar                                          | sobreposição                            | `683:19867` | `683:18637`          |
-| Evento · Publicado                                      | `/producer/events/[id]`                 | `683:19939` | `683:18704`          |
-| Página do evento com a capa (Compra e Site público)     | `/e/[slug]`                             | `600:3351`  | `387:4114`           |
+| Tela                                                                         | Rota                                    | Celular     | Desktop              |
+| ---------------------------------------------------------------------------- | --------------------------------------- | ----------- | -------------------- |
+| Criar perfil (focado)                                                        | `/producer/start`                       | `305:5771`  | `303:4779`           |
+| Criar perfil · Nome vazio                                                    | `/producer/start`                       | `519:9493`  | `498:3443`           |
+| Criar perfil · Falha                                                         | `/producer/start`                       | `501:4639`  | `498:3500`           |
+| Criar perfil · Nome com e-mail                                               | `/producer/start`                       | `656:13682` | `656:13621`          |
+| Recebimento · Configuração (raiz, etapa Termos)                              | `/producer/receiving`                   | `501:5529`  | `698:20292`          |
+| Recebimento · Configuração · Seus dados (raiz)                               | `/producer/receiving`                   | `520:5646`  | `698:20470`          |
+| Recebimento · Configuração · Documentos (raiz)                               | `/producer/receiving`                   | `520:5797`  | `698:20648`          |
+| Recebimento · Nova tentativa · Seus dados (raiz)                             | `/producer/receiving`                   | `520:5949`  | `698:20828`          |
+| Recebimento · Termos                                                         | `/producer/receiving/terms`             | `708:26882` | `706:20868`          |
+| Termos · Falha ao abrir (e Sem aceite)                                       | `/producer/receiving/terms`             | `708:26971` | `706:21123`          |
+| Seus dados · 1 Quem é você                                                   | `/producer/receiving/data`              | `708:27067` | `706:21404`          |
+| Seus dados · 1 Quem é você · Erros                                           | `/producer/receiving/data`              | `708:27197` | `706:21710`          |
+| Seus dados · 1 Quem é você · Nova tentativa (e Sem os dados anteriores)      | `/producer/receiving/data`              | `708:27357` | `706:22032`          |
+| Seus dados · 2 Celular                                                       | `/producer/receiving/data?passo=2`      | `708:27498` | `706:22367`          |
+| Seus dados · 3 Endereço                                                      | `/producer/receiving/data?passo=3`      | `708:27588` | `706:22623`          |
+| Seus dados · 3 Endereço · CEP não encontrado                                 | `/producer/receiving/data?passo=3`      | `708:27701` | `706:22917`          |
+| Seus dados · 4 Ocupação                                                      | `/producer/receiving/data?passo=4`      | `708:27832` | `706:23245`          |
+| Seus dados · 5 Renda por ano                                                 | `/producer/receiving/data?passo=5`      | `708:27968` | `706:23571`          |
+| Seus dados · 6 Vendas por mês                                                | `/producer/receiving/data?passo=6`      | `708:28077` | `706:23864`          |
+| Seus dados · 7 Origem do dinheiro                                            | `/producer/receiving/data?passo=7`      | `708:28193` | `706:24146`          |
+| Seus dados · 8 Patrimônio                                                    | `/producer/receiving/data?passo=8`      | `708:28308` | `706:24427`          |
+| Documentos · 1 Documento, com o número                                       | `/producer/receiving/documents`         | `708:28418` | `708:22701`          |
+| Documentos · 2 Frente · Vazio                                                | `/producer/receiving/documents?passo=2` | `708:28531` | `708:23008`          |
+| Documentos · 2 Frente · Enviando                                             | `/producer/receiving/documents?passo=2` | `708:28636` | `708:23278`          |
+| Documentos · 2 Frente · Enviado                                              | `/producer/receiving/documents?passo=2` | `708:28731` | `708:23543`          |
+| Documentos · 2 Frente · Erro no arquivo                                      | `/producer/receiving/documents?passo=2` | `708:28832` | `708:23817`          |
+| Documentos · 3 Verso                                                         | `/producer/receiving/documents?passo=3` | `708:28943` | `708:24096`          |
+| Documentos · 4 Selfie · Vazio                                                | `/producer/receiving/documents?passo=4` | `708:29045` | `708:24368`          |
+| Documentos · 4 Selfie · Enviado                                              | `/producer/receiving/documents?passo=4` | `708:29147` | `708:24635`          |
+| Documentos · 5 Comprovante de endereço                                       | `/producer/receiving/documents?passo=5` | `708:29249` | `708:24910`          |
+| Documentos · 6 Confira e envie                                               | `/producer/receiving/documents?passo=6` | `708:29364` | `708:25190`          |
+| Documentos · 6 Confira e envie · Falha no envio (em processamento, recusado) | `/producer/receiving/documents?passo=6` | `708:29479` | `708:25475`          |
+| Documentos · Passaporte · 5 Confira e envie                                  | `/producer/receiving/documents?passo=5` | `708:29608` | `708:25794`          |
+| Enviado para verificação                                                     | `/producer/receiving`                   | `708:30060` | `708:26804`          |
+| Recebimento · Em análise                                                     | `/producer/receiving`                   | `302:4594`  | `301:3623`           |
+| Em análise · Conta com erro                                                  | `/producer/receiving`                   | `520:8833`  | `520:9204`           |
+| Recebimento · Pendência (aviso com Responder)                                | `/producer/receiving`                   | `545:10102` | `698:21006`          |
+| Pendência · Carregando                                                       | `/producer/receiving`                   | `520:10861` | `520:10688` (`/rfi`) |
+| Pendência · Falha ao carregar                                                | `/producer/receiving`                   | `520:11193` | `520:11010` (`/rfi`) |
+| Pedido da BlindPay · Pergunta 1                                              | `/producer/receiving/rfi`               | `708:29721` | `708:26077`          |
+| Pedido da BlindPay · Pergunta 1 · Erros                                      | `/producer/receiving/rfi`               | `708:29830` | `708:26309`          |
+| Pedido da BlindPay · Pergunta 3 · Falha ao enviar                            | `/producer/receiving/rfi?passo=3`       | `708:29949` | `708:26553`          |
+| Resposta enviada                                                             | `/producer/receiving`                   | `708:30090` | `708:26838`          |
+| Pendência · Respondida                                                       | `/producer/receiving`                   | `501:5183`  | `499:4447`           |
+| Pendência · Prazo encerrado                                                  | `/producer/receiving`                   | `520:11501` | `520:11360`          |
+| Recebimento · Recusado                                                       | `/producer/receiving`                   | `302:4856`  | `301:4010`           |
+| Recusado · Vários motivos                                                    | `/producer/receiving`                   | `501:5276`  | `499:4574`           |
+| Recusado · Sem motivo                                                        | `/producer/receiving`                   | `520:11765` | `520:11627`          |
+| Recusado · Falha ao carregar o motivo                                        | `/producer/receiving`                   | `520:12063` | `520:11888`          |
+| Recebimento · Liberando                                                      | `/producer/receiving`                   | `302:4981`  | `301:4205`           |
+| Liberando · Falha                                                            | `/producer/receiving`                   | `501:5323`  | `498:4144`           |
+| Aprovada · Conta a caminho                                                   | `/producer/receiving`                   | `501:5385`  | `498:4248`           |
+| Recebimento · Pronto                                                         | `/producer/receiving`                   | `302:5084`  | `301:4372`           |
+| Recebimento · Conta com erro                                                 | `/producer/receiving`                   | `302:5193`  | `301:4545`           |
+| Evento · Novo · 1 Nome                                                       | `/producer/events/new`                  | `681:15339` | `681:13662`          |
+| Novo · 1 Nome · Erros                                                        | `/producer/events/new`                  | `681:15505` | `681:13937`          |
+| Evento · Novo · 2 Quando                                                     | `/producer/events/new?passo=2`          | `681:15677` | `681:14192`          |
+| Novo · 2 Quando · Início no passado                                          | `/producer/events/new?passo=2`          | `681:15955` | `681:14593`          |
+| Evento · Novo · 3 Onde                                                       | `/producer/events/new?passo=3`          | `681:16164` | `681:14921`          |
+| Novo · 3 Onde · Buscando a cidade                                            | `/producer/events/new?passo=3`          | `681:16284` | `681:15126`          |
+| Evento · Novo · 4 Capa                                                       | `/producer/events/[id]/details`         | `682:17335` | `682:15780`          |
+| Novo · 4 Capa · Enviando                                                     | `/producer/events/[id]/details`         | `682:17415` | `682:15940`          |
+| Novo · 4 Capa · Enviada                                                      | `/producer/events/[id]/details`         | `682:17488` | `682:16081`          |
+| Novo · 4 Capa · Erro no arquivo                                              | `/producer/events/[id]/details`         | `682:17593` | `682:16254`          |
+| Evento · Novo · 5 Ingressos · Vazio                                          | `/producer/events/[id]/details?passo=2` | `682:17673` | `682:16402`          |
+| Evento · Novo · 5 Ingressos                                                  | `/producer/events/[id]/details?passo=2` | `682:17734` | `682:16547`          |
+| Evento · Tipo de ingresso                                                    | sobreposição                            | `682:17827` | `682:16722`          |
+| Tipo de ingresso · Erros                                                     | sobreposição                            | `682:17959` | `682:16954`          |
+| Evento · Novo · 6 Sobre                                                      | `/producer/events/[id]/details?passo=3` | `682:18101` | `682:17184`          |
+| Evento · Rascunho incompleto                                                 | `/producer/events/[id]`                 | `683:18916` | `683:17371`          |
+| Rascunho incompleto · O que falta                                            | `/producer/events/[id]`                 | `686:26681` | no cartão            |
+| Evento · Rascunho                                                            | `/producer/events/[id]`                 | `683:19071` | `683:17623`          |
+| Evento · Verificação em análise                                              | `/producer/events/[id]`                 | `683:19210` | `683:17811`          |
+| Evento · Editar uma parte (Data e horário)                                   | `/producer/events/[id]?editar=data`     | `683:19349` | `683:18008`          |
+| Evento · Publicar (confirmação)                                              | sobreposição                            | `683:19669` | `683:18397`          |
+| Evento · Publicando                                                          | sobreposição                            | `683:19828` | `683:18611`          |
+| Evento · No ar                                                               | sobreposição                            | `683:19867` | `683:18637`          |
+| Evento · Publicado                                                           | `/producer/events/[id]`                 | `683:19939` | `683:18704`          |
+| Página do evento com a capa (Compra e Site público)                          | `/e/[slug]`                             | `600:3351`  | `387:4114`           |
 
 ### 5.3 Componentes
 
@@ -781,8 +772,8 @@ a ponta da SPEC-005.
 
 ## 13. Definição de pronto
 
-- [ ] 15H: Recebimento, a tela principal e os formulários, com testes e conferência visual em 360/1440,
-      claro e escuro.
+- [x] 15H: Recebimento, a tela principal e os formulários, com testes e conferência visual em 360/1440,
+      claro e escuro (26/12/2026).
 - [x] 15G: criar evento em seis perguntas, a página do evento e a publicação, com testes e conferência
       visual em 360/1440, claro e escuro (26/12/2026).
 - [x] 15F: Painel ao vivo, com testes e conferência visual em 360/1440, claro e escuro (26/12/2026).

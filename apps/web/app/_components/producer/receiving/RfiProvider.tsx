@@ -12,26 +12,13 @@ import {
   useState,
 } from "react";
 
-import {
-  getOpenRfi,
-  type OpenRfi,
-  submitRfi,
-  uploadOnboardingFile,
-} from "../../../_lib/api/onboarding";
+import { getOpenRfi, type OpenRfi, submitRfi } from "../../../_lib/api/onboarding";
 import { PRODUCER_POLL_MS } from "../../../_lib/producer/gate";
-import { fileFingerprint, keyFor, type RequestKey } from "../../../_lib/producer/idempotency";
-import { prepareOnboardingFile } from "../../../_lib/producer/onboarding-files";
-import type { SentFile } from "../../../_lib/producer/receiving-data";
-import {
-  fileProblemFromCheck,
-  fileProblemFromUpload,
-  fileProblemMessage,
-  rfiSubmissionProblem,
-} from "../../../_lib/producer/receiving-errors";
+import { keyFor, type RequestKey } from "../../../_lib/producer/idempotency";
+import { rfiSubmissionProblem } from "../../../_lib/producer/receiving-errors";
 import { receivingRoot } from "../../../_lib/producer/receiving-flow";
 import { type RfiRead, rfiOpen } from "../../../_lib/producer/receiving-result";
 import {
-  emptyRfiDraft,
   rfiAnswersBody,
   type RfiDraft,
   rfiHref,
@@ -41,7 +28,8 @@ import {
 } from "../../../_lib/producer/rfi";
 import { useSession } from "../../../_lib/session";
 import { useProducer } from "../ProducerContext";
-import type { FileRow } from "./ReceivingProvider";
+import { useReceiving } from "./ReceivingProvider";
+import { type FileRow, useOnboardingFiles } from "./useOnboardingFiles";
 
 export type RfiErrors = Readonly<Partial<Record<string, RfiProblem>>>;
 
@@ -95,32 +83,29 @@ export function RfiProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const tokenRef = useRef(getToken);
   tokenRef.current = getToken;
+  const { go, setJustSent } = useReceiving();
   const open = rfiOpen(producer);
 
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading", rfi: null });
   const [attempt, setAttempt] = useState(0);
   const [answeredId, setAnsweredId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<RfiDraft>(emptyRfiDraft);
-  const [rows, setRows] = useState<Partial<Record<string, FileRow>>>({});
+  const [values, setValues] = useState<Readonly<Record<string, string>>>({});
+  const { rows, files, choose, clear: clearFiles } = useOnboardingFiles();
+  const draft = useMemo<RfiDraft>(() => ({ values, files }), [values, files]);
   const [errors, setErrorState] = useState<RfiErrors>({});
   const [confirmed, setConfirmed] = useState(0);
   const [submission, setSubmission] = useState({ sending: false, failed: false });
   // Not state: they change what is sent, never what is shown.
   const submissionKey = useRef<RequestKey | null>(null);
-  const fileKeys = useRef<Partial<Record<string, RequestKey>>>({});
-  // A newer choice for a field, or answers cleared, make an older upload's answer stale.
-  const fileRuns = useRef<Partial<Record<string, number>>>({});
 
   const clearAnswers = useCallback(() => {
-    setDraft(emptyRfiDraft);
-    setRows({});
+    setValues({});
+    clearFiles();
     setErrorState({});
     setConfirmed(0);
     setSubmission({ sending: false, failed: false });
     submissionKey.current = null;
-    fileKeys.current = {};
-    fileRuns.current = {};
-  }, []);
+  }, [clearFiles]);
 
   // Read while a request is open; leaving it (BlindPay moved the verification on) clears it all.
   const wasOpen = useRef(false);
@@ -168,7 +153,7 @@ export function RfiProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
   const setValue = useCallback((key: string, value: string) => {
-    setDraft((current) => ({ ...current, values: { ...current.values, [key]: value } }));
+    setValues((current) => ({ ...current, [key]: value }));
   }, []);
 
   const setErrors = useCallback((updates: Readonly<Record<string, RfiProblem | null>>) => {
@@ -185,61 +170,12 @@ export function RfiProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setFile = useCallback((key: string, file: SentFile | null) => {
-    setDraft((current) => {
-      const files = { ...current.files };
-      if (file === null) {
-        delete files[key];
-      } else {
-        files[key] = file;
-      }
-      return { ...current, files };
-    });
-  }, []);
-
   const chooseFile = useCallback(
     (key: string, file: File) => {
-      const run = (fileRuns.current[key] ?? 0) + 1;
-      fileRuns.current[key] = run;
-      const current = (): boolean => fileRuns.current[key] === run;
-      const fail = (message: string): void =>
-        setRows((all) => ({ ...all, [key]: { state: "error", fileName: null, error: message } }));
-
-      // The file sent before stops counting while another one is on its way.
-      setFile(key, null);
       setErrors({ [key]: null });
-      setRows((all) => ({ ...all, [key]: { state: "uploading", fileName: null, error: null } }));
-      void (async () => {
-        const checked = await prepareOnboardingFile(file, "document");
-        if (!current()) {
-          return;
-        }
-        if (checked.status === "rejected") {
-          fail(fileProblemMessage(fileProblemFromCheck(checked.reason), "document"));
-          return;
-        }
-        const request = keyFor(fileKeys.current[key], fileFingerprint(key, file));
-        fileKeys.current[key] = request;
-        try {
-          const sent = await uploadOnboardingFile(
-            await tokenRef.current(),
-            checked.file,
-            request.key,
-          );
-          if (!current()) {
-            return;
-          }
-          const name = checked.file.name;
-          setFile(key, { name, fileUrl: sent.fileUrl });
-          setRows((all) => ({ ...all, [key]: { state: "sent", fileName: name, error: null } }));
-        } catch (error) {
-          if (current()) {
-            fail(fileProblemMessage(fileProblemFromUpload(error), "document"));
-          }
-        }
-      })();
+      choose(key, file, "document");
     },
-    [setFile, setErrors],
+    [choose, setErrors],
   );
 
   const confirm = useCallback((passo: number) => {
@@ -256,7 +192,7 @@ export function RfiProvider({ children }: { children: ReactNode }) {
       }
       const show = (question: number): void => {
         if (question !== passo) {
-          router.push(rfiHref(question));
+          go(rfiHref(question));
         }
       };
       // Every question again: one answered before may have changed since.
@@ -295,10 +231,11 @@ export function RfiProvider({ children }: { children: ReactNode }) {
       // Answered: nothing typed stays in the page, and BlindPay's decision comes with the producer.
       setAnsweredId(rfi.id);
       clearAnswers();
+      setJustSent("answer");
       router.replace(receivingRoot);
       void reloadProducer();
     },
-    [rfi, submission.sending, draft, router, clearAnswers, reloadProducer],
+    [rfi, submission.sending, draft, router, clearAnswers, reloadProducer, go, setJustSent],
   );
 
   const value = useMemo<RfiContextValue>(

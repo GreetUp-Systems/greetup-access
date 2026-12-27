@@ -130,8 +130,10 @@ describe("rfiFieldProblem", () => {
   });
 
   it("says how to correct each problem", () => {
-    expect(rfiProblemMessage("required")).toBe("Preencha este campo.");
-    expect(rfiProblemMessage("format")).toBe("Confira o formato pedido na mensagem acima.");
+    expect(rfiProblemMessage("required", "text")).toBe("Preencha este campo.");
+    expect(rfiProblemMessage("required", "list")).toBe("Escolha uma opção.");
+    expect(rfiProblemMessage("required", "file")).toBe("Escolha um arquivo.");
+    expect(rfiProblemMessage("format", "text")).toBe("Confira o formato pedido na mensagem acima.");
   });
 });
 

@@ -2,40 +2,61 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert";
 import { Button } from "@access/ui/components/button";
-import { FileField } from "@access/ui/components/file-field";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from "@access/ui/components/item";
-import { Check } from "lucide-react";
-import type { ReactNode } from "react";
+import { DocumentField } from "@access/ui/components/document-field";
+import { Car, FileText, Globe, IdCard, MapPin } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useState } from "react";
 
 import type { IdDocumentType } from "../../../_lib/api/onboarding";
 import { onboardingFileAccept } from "../../../_lib/producer/onboarding-files";
-import { type DocumentSlot, documentSlots } from "../../../_lib/producer/receiving-data";
 import {
+  dataQuestions,
+  type DocumentSlot,
+  fieldMessages,
+} from "../../../_lib/producer/receiving-data";
+import {
+  correctionOf,
   documentFileTitle,
   documentsPassos,
+  documentsQuestions,
+  nextPasso,
   receivingRoot,
-  receivingSteps,
+  type ReviewTopic,
   stepHref,
 } from "../../../_lib/producer/receiving-flow";
-import { proofOfAddressOptions } from "../../../_lib/producer/receiving-options";
-import { useProducer } from "../ProducerContext";
-import { StepCard, StepPage } from "./ReceivingFrame";
+import { type Option, proofOfAddressOptions } from "../../../_lib/producer/receiving-options";
+import { AnswerField } from "./AnswerField";
+import { FormFrame } from "./FormFrame";
 import { useReceiving } from "./ReceivingProvider";
-import { SelectField } from "./SelectField";
+import { Registration } from "./Registration";
 import { TextField } from "./TextField";
 import { useStepRoute } from "./useStepRoute";
 
-const documentOptions: ReadonlyArray<{ type: IdDocumentType; title: string; detail: string }> = [
-  { type: "ID_CARD", title: "RG", detail: "Frente e verso" },
-  { type: "DRIVERS", title: "CNH", detail: "Frente e verso" },
-  { type: "PASSPORT", title: "Passaporte brasileiro", detail: "A página com a foto" },
+/** What every question of Documentos has around it. */
+interface QuestionProps {
+  frame: {
+    href: string;
+    stage: string;
+    questions: readonly string[];
+    current: number;
+    onQuestion: (question: number) => void;
+    onBack: () => void;
+    aside: ReactNode;
+  };
+  onContinue: () => void;
+}
+
+const documentOptions: ReadonlyArray<Option<IdDocumentType>> = [
+  { value: "ID_CARD", label: "RG" },
+  { value: "DRIVERS", label: "CNH" },
+  { value: "PASSPORT", label: "Passaporte" },
 ];
+
+const documentIcons: Record<IdDocumentType, ReactNode> = {
+  ID_CARD: <IdCard aria-hidden />,
+  DRIVERS: <Car aria-hidden />,
+  PASSPORT: <Globe aria-hidden />,
+};
 
 /** What the number is called on each document. */
 const numberLabels: Record<IdDocumentType, string> = {
@@ -44,234 +65,320 @@ const numberLabels: Record<IdDocumentType, string> = {
   PASSPORT: "Número do passaporte",
 };
 
-const formats = {
-  document: "Fotos em JPG ou PNG; PDF até 3 MB.",
-  selfie: "Fotos em JPG ou PNG.",
-} as const;
+/** The formats of a document's file, over the button (R5, R8). */
+export const documentFormats = "JPG, PNG ou PDF até 3 MB";
 
-const continueButton = (disabled: boolean, onClick: () => void): ReactNode => (
-  <Button
-    variant="inverse"
-    size="l"
-    className="w-full md:w-auto"
-    disabled={disabled}
-    onClick={onClick}
-  >
-    Continuar
-  </Button>
-);
+/** 1 Documento: only Brazilian documents, and the number printed on the one chosen (R8, R13). */
+function ChooseQuestion({ frame, onContinue }: QuestionProps) {
+  const flow = useReceiving();
+  const [checked, setChecked] = useState(false);
+  const { documentType: type } = flow;
+  const numbered = flow.form.documentNumber.trim() !== "";
+  return (
+    <FormFrame
+      {...frame}
+      title="Qual documento você vai usar?"
+      help="Só documentos brasileiros, dentro da validade."
+      action="Continuar"
+      onSubmit={() => {
+        setChecked(true);
+        if (type === null || !numbered) {
+          return false;
+        }
+        onContinue();
+        return true;
+      }}
+    >
+      <AnswerField
+        id="document-type"
+        label="Documento"
+        format="tile"
+        options={documentOptions}
+        icons={documentIcons}
+        value={type ?? ""}
+        error={checked && type === null ? fieldMessages.option : null}
+        onChange={(chosen) => {
+          flow.chooseDocument(chosen);
+          setChecked(false);
+        }}
+      />
+      {type === null ? null : (
+        <div key={type} className="born">
+          <TextField
+            id="document-number"
+            label={numberLabels[type]}
+            size="l"
+            autoComplete="off"
+            maxLength={64}
+            value={flow.form.documentNumber}
+            error={checked && !numbered ? fieldMessages.required : null}
+            onChange={(event) => flow.setDocumentNumber(event.target.value)}
+          />
+        </div>
+      )}
+    </FormFrame>
+  );
+}
 
-/** One file row of the verification, as the provider keeps it. */
-function FileRowField({ slot, type }: { slot: DocumentSlot; type: IdDocumentType }) {
+/** What "Continuar" says of a file that is not in yet. */
+function useMissingFile(slot: DocumentSlot) {
+  const { rows } = useReceiving();
+  const [checked, setChecked] = useState(false);
+  const { state } = rows[slot];
+  let missing: string | null = null;
+  if (state === "uploading") {
+    missing = fieldMessages.uploading;
+  } else if (state !== "sent") {
+    missing = fieldMessages.file;
+  }
+  return {
+    sent: state === "sent",
+    check: () => setChecked(true),
+    missing: checked ? missing : null,
+  };
+}
+
+/** A file of the verification in its frame, as the provider keeps it. */
+function DocumentFile({
+  type,
+  slot,
+  missing,
+}: {
+  type: IdDocumentType;
+  slot: DocumentSlot;
+  missing: string | null;
+}) {
   const flow = useReceiving();
   const row = flow.rows[slot];
-  const kind = slot === "selfie" ? "selfie" : "document";
+  const selfie = slot === "selfie";
+  const error = row.error ?? missing;
   return (
-    <FileField
-      state={row.state}
-      title={documentFileTitle(type, slot)}
-      detail={formats[kind]}
+    <DocumentField
+      // Missing, the frame is in error; while it is on its way, only the words say to wait.
+      state={row.state === "empty" && missing !== null ? "error" : row.state}
+      shape={selfie || slot === "proof" ? slot : "document"}
+      {...(slot === "front" || slot === "back" ? { guide: slot } : {})}
+      label={documentFileTitle(type, slot)}
+      {...(selfie ? {} : { formats: documentFormats })}
+      previewUrl={row.previewUrl}
       fileName={row.fileName}
-      error={row.error}
-      accept={onboardingFileAccept[kind]}
+      progress={row.progress}
+      error={error}
+      accept={onboardingFileAccept[selfie ? "selfie" : "document"]}
       onFileSelect={(file) => flow.chooseFile(slot, file)}
     />
   );
 }
 
-/**
- * Figma: Documentos · 1 Escolher o documento, com o número (604:13076, 604:13163): only Brazilian
- * documents, as a list of options on the screen (R8, Item de lista with Selecionado), and the number
- * printed on the one chosen (R13).
- */
-function ChoosePasso({
-  total,
-  onContinue,
-  onBack,
-}: {
-  total: number;
-  onContinue: () => void;
-  onBack: () => void;
-}) {
-  const flow = useReceiving();
-  return (
-    <StepCard
-      eyebrow={`Documentos · 1 de ${total}`}
-      title="Qual documento você vai usar?"
-      description="Só documentos brasileiros, dentro da validade."
-      action={continueButton(
-        flow.documentType === null || !flow.progress.documentNumbered,
-        onContinue,
-      )}
-      onBack={onBack}
-    >
-      <div role="radiogroup" aria-label="Documento" className="flex flex-col">
-        {documentOptions.map((option, index) => {
-          const selected = flow.documentType === option.type;
-          return (
-            <Item
-              key={option.type}
-              asChild
-              selected={selected}
-              divider={index < documentOptions.length - 1}
-              className="has-focus-visible:inset-ring-2 has-focus-visible:inset-ring-border-accent"
-            >
-              <label>
-                <input
-                  type="radio"
-                  name="document-type"
-                  value={option.type}
-                  checked={selected}
-                  className="sr-only"
-                  onChange={() => flow.chooseDocument(option.type)}
-                />
-                <ItemContent>
-                  <ItemTitle>{option.title}</ItemTitle>
-                  <ItemDescription>{option.detail}</ItemDescription>
-                </ItemContent>
-                {selected ? (
-                  <ItemActions>
-                    <Check aria-hidden />
-                  </ItemActions>
-                ) : null}
-              </label>
-            </Item>
-          );
-        })}
-      </div>
-      {flow.documentType === null ? null : (
-        <div className="grid gap-4 md:grid-cols-2">
-          <TextField
-            id="document-number"
-            label={numberLabels[flow.documentType]}
-            autoComplete="off"
-            maxLength={64}
-            value={flow.form.documentNumber}
-            onChange={(event) => flow.setDocumentNumber(event.target.value)}
-          />
-        </div>
-      )}
-    </StepCard>
-  );
-}
+const sideTitles: Record<IdDocumentType, string> = {
+  ID_CARD: "A frente do RG",
+  DRIVERS: "A frente da CNH",
+  PASSPORT: "A página com a foto",
+};
 
-/** Figma: Documentos · 2 Frente, 3 Verso and 4 Selfie, with Envio de arquivo in its states. */
-function FilePasso({
+/** 2 to 4, the document's sides and the selfie: one picture each. */
+function FileQuestion({
+  frame,
+  onContinue,
   type,
   slot,
-  passo,
-  total,
-  onContinue,
-  onBack,
-}: {
-  type: IdDocumentType;
-  slot: DocumentSlot;
-  passo: number;
-  total: number;
-  onContinue: () => void;
-  onBack: () => void;
-}) {
-  const flow = useReceiving();
+}: QuestionProps & { type: IdDocumentType; slot: "front" | "back" | "selfie" }) {
+  const file = useMissingFile(slot);
+  const titles = {
+    front: sideTitles[type],
+    back: "Agora, o verso",
+    selfie: "Uma selfie sua",
+  };
   return (
-    <StepCard
-      eyebrow={`Documentos · ${passo} de ${total}`}
-      title={documentFileTitle(type, slot)}
-      description={
+    <FormFrame
+      {...frame}
+      title={titles[slot]}
+      help={
         slot === "selfie"
           ? "Seu rosto de frente, com boa luz. Só foto, em JPG ou PNG."
           : "Foto nítida, sem reflexo e com o documento inteiro."
       }
-      onBack={onBack}
-      action={continueButton(!flow.progress.sent[slot], onContinue)}
+      action="Continuar"
+      onSubmit={() => {
+        file.check();
+        if (!file.sent) {
+          return false;
+        }
+        onContinue();
+        return true;
+      }}
     >
-      <FileRowField slot={slot} type={type} />
-    </StepCard>
+      <DocumentFile type={type} slot={slot} missing={file.missing} />
+    </FormFrame>
   );
 }
 
-/** Figma: Documentos · 5 Comprovante de endereço (604:13349, 604:13422): what it is and its file (R13). */
-function ProofPasso({
-  type,
-  passo,
-  total,
-  onContinue,
-  onBack,
-}: {
-  type: IdDocumentType;
-  passo: number;
-  total: number;
-  onContinue: () => void;
-  onBack: () => void;
-}) {
+/** 5 Comprovante de endereço: what it is and its file (R13). */
+function ProofQuestion({ frame, onContinue, type }: QuestionProps & { type: IdDocumentType }) {
   const flow = useReceiving();
+  const file = useMissingFile("proof");
+  const [checked, setChecked] = useState(false);
+  const { proofType } = flow.form;
   return (
-    <StepCard
-      eyebrow={`Documentos · ${passo} de ${total}`}
-      title="Comprovante de endereço"
-      description="No seu nome, dos últimos 90 dias e com o endereço que você informou."
-      onBack={onBack}
-      action={continueButton(!flow.progress.sent.proof, onContinue)}
+    <FormFrame
+      {...frame}
+      title="Um comprovante de endereço"
+      help="No seu nome, dos últimos 90 dias e com o endereço que você informou."
+      action="Continuar"
+      onSubmit={() => {
+        setChecked(true);
+        if (proofType === "") {
+          return false;
+        }
+        file.check();
+        if (!file.sent) {
+          return false;
+        }
+        onContinue();
+        return true;
+      }}
     >
-      <div className="grid gap-4 md:grid-cols-2">
-        <SelectField
-          id="proof-type"
-          label="Tipo de comprovante"
-          options={proofOfAddressOptions}
-          value={flow.form.proofType}
-          onChange={flow.setProofType}
-        />
-      </div>
-      <FileRowField slot="proof" type={type} />
-    </StepCard>
+      <AnswerField
+        id="proof-type"
+        label="Tipo de comprovante"
+        format="pill"
+        options={proofOfAddressOptions}
+        value={proofType}
+        error={checked && proofType === "" ? fieldMessages.option : null}
+        onChange={flow.setProofType}
+      />
+      {proofType === "" ? null : (
+        <div className="born">
+          <DocumentFile type={type} slot="proof" missing={file.missing} />
+        </div>
+      )}
+    </FormFrame>
   );
 }
 
-/** Figma: Documentos · 6 Conferir e enviar (604:13597, 604:13698; passport 548:15804, 548:15924). */
-function ReviewPasso({
-  type,
-  passo,
-  total,
-  onBack,
+/** A line of Confira e envie: what goes, and the way to correct it. */
+function ReviewRow({
+  previewUrl,
+  icon,
+  title,
+  detail,
+  onCorrect,
 }: {
-  type: IdDocumentType;
-  passo: number;
-  total: number;
-  onBack: () => void;
+  previewUrl: string | null;
+  /** Without a picture of it. */
+  icon: ReactNode;
+  title: string;
+  detail: ReactNode;
+  onCorrect: () => void;
 }) {
-  const flow = useReceiving();
-  const slots = documentSlots(type);
-  const allSent = slots.every((slot) => flow.progress.sent[slot]);
   return (
-    <StepCard
-      eyebrow={`Documentos · ${passo} de ${total}`}
+    <li className="border-t border-border-subtle first:border-t-0">
+      <button
+        type="button"
+        className="review-row flex cursor-pointer items-center gap-4 rounded-md p-3 text-left outline-none hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-border-accent focus-visible:outline-solid"
+        onClick={onCorrect}
+      >
+        <span className="flex h-control-lg w-bar shrink-0 items-center justify-center overflow-hidden rounded-sm bg-bg-subtle [&_svg]:size-icon-md [&_svg]:text-icon-secondary">
+          {previewUrl === null ? (
+            icon
+          ) : (
+            <img src={previewUrl} alt="" draggable={false} className="size-full object-cover" />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="line-clamp-2 type-body-m-strong wrap-anywhere text-text-primary">
+            {title}
+          </span>
+          <span className="line-clamp-2 type-body-s wrap-anywhere text-text-secondary">
+            {detail}
+          </span>
+        </span>
+        <span className="type-body-m-strong text-text-accent">Corrigir</span>
+      </button>
+    </li>
+  );
+}
+
+/** 6 Confira e envie: what goes to the verification in four lines (F13). */
+function ReviewQuestion({
+  frame,
+  type,
+}: Omit<QuestionProps, "onContinue"> & { type: IdDocumentType }) {
+  const flow = useReceiving();
+  const { form, rows, setCorrectingTo } = flow;
+  const { personal, address } = form;
+
+  // Here again, the correction is over.
+  useEffect(() => setCorrectingTo(null), [setCorrectingTo]);
+
+  const correct = (topic: ReviewTopic) => (): void => {
+    const { from, to } = correctionOf(topic, type);
+    setCorrectingTo(to);
+    flow.go(stepHref(from.step, from.passo));
+  };
+  const documentName = documentOptions.find((option) => option.value === type)?.label ?? "";
+  const proofName =
+    proofOfAddressOptions.find((option) => option.value === form.proofType)?.label ?? "";
+  return (
+    <FormFrame
+      {...frame}
       title="Confira e envie"
-      onBack={onBack}
-      action={
-        <Button
-          variant="inverse"
-          size="l"
-          className="w-full md:w-auto"
-          disabled={!allSent}
-          loading={flow.submission.sending}
-          onClick={() => void flow.submit()}
-        >
-          Enviar para verificação
-        </Button>
-      }
+      help="Toque no que quiser corrigir."
+      notice={<SubmissionNotice />}
+      action="Enviar para verificação"
+      loading={flow.submission.sending}
       note="Ao enviar, você confirma que tem nacionalidade brasileira, que os dados e os documentos são seus e que a conta é para receber pelas suas vendas."
       // After a submission that did not go, the producer has already confirmed it.
       noteOnPhone={flow.submission.problem === null}
+      onSubmit={() => {
+        void flow.submit();
+        return undefined;
+      }}
     >
-      <div className="flex flex-col gap-2 md:gap-3">
-        {slots.map((slot) => (
-          <FileRowField key={slot} slot={slot} type={type} />
-        ))}
-      </div>
-    </StepCard>
+      <ul className="flex flex-col">
+        <ReviewRow
+          previewUrl={rows.selfie.previewUrl}
+          icon={<IdCard aria-hidden />}
+          title={`${personal.firstName.trim()} ${personal.lastName.trim()}`}
+          detail={
+            <>
+              <span className="whitespace-nowrap">{personal.cpf}</span> · {personal.birthDate}
+            </>
+          }
+          onCorrect={correct("person")}
+        />
+        <ReviewRow
+          previewUrl={null}
+          icon={<MapPin aria-hidden />}
+          title={`${address.street.trim()}, ${address.number.trim()}`}
+          detail={
+            <>
+              {address.city.trim()}, {address.uf} ·{" "}
+              <span className="whitespace-nowrap">{form.phone}</span>
+            </>
+          }
+          onCorrect={correct("address")}
+        />
+        <ReviewRow
+          previewUrl={rows.front.previewUrl}
+          icon={<FileText aria-hidden />}
+          title={documentName}
+          detail={type === "PASSPORT" ? "Página com a foto" : "Frente e verso"}
+          onCorrect={correct("document")}
+        />
+        <ReviewRow
+          previewUrl={rows.proof.previewUrl}
+          icon={<FileText aria-hidden />}
+          title="Comprovante de endereço"
+          detail={proofName}
+          onCorrect={correct("proof")}
+        />
+      </ul>
+    </FormFrame>
   );
 }
 
-/** The notice of a submission that did not go (SPEC-015 §6), above the step. */
+/** The notice of a submission that did not go (SPEC-015 §6), over the lines. */
 function SubmissionNotice() {
   const flow = useReceiving();
   switch (flow.submission.problem) {
@@ -327,61 +434,55 @@ function SubmissionNotice() {
 }
 
 /**
- * Figma: Documentos, one screen per item (SPEC-015 R10, §6), at
+ * Figma: Documentos, one screen per item (708:22701 to 708:25794; SPEC-015 R10, F12, F13), at
  * `/producer/receiving/documents?passo=N`: choose the document, its front, its back (RG and CNH),
  * the selfie, the proof of address, and check and send. Each file goes to BlindPay as soon as it is chosen.
  */
 export function DocumentsScreen() {
-  const { producer, account } = useProducer();
   const flow = useReceiving();
+  const router = useRouter();
   const route = useStepRoute("documents");
+
+  useEffect(() => router.prefetch(receivingRoot), [router]);
 
   if (route.passo === null) {
     return null;
   }
 
-  const passo = route.passo;
+  const { passo } = route;
   const type = flow.documentType;
-  const passos = documentsPassos(type);
-  const total = passos.length;
-  const kind = passos[passo - 1] ?? "choose";
-  const back = (): void =>
-    flow.back(route.href, passo > 1 ? stepHref("documents", passo - 1) : receivingRoot);
-  const next = (): void => flow.go(stepHref("documents", passo + 1));
+  const kind = documentsPassos(type)[passo - 1] ?? "choose";
+  const props: QuestionProps = {
+    frame: {
+      href: route.href,
+      stage: "Documentos",
+      questions: documentsQuestions(type),
+      current: passo,
+      onQuestion: (question) => flow.go(stepHref("documents", question)),
+      onBack: () =>
+        flow.back(
+          passo > 1 ? stepHref("documents", passo - 1) : stepHref("data", dataQuestions.length),
+        ),
+      aside: <Registration />,
+    },
+    onContinue: () => {
+      const next = nextPasso(
+        { step: "documents", passo },
+        { type, correctingTo: flow.correctingTo },
+      );
+      flow.go(stepHref(next.step, next.passo));
+    },
+  };
 
-  let card: ReactNode;
   if (kind === "choose" || type === null) {
-    card = <ChoosePasso total={total} onContinue={next} onBack={back} />;
-  } else if (kind === "review") {
-    card = <ReviewPasso type={type} passo={passo} total={total} onBack={back} />;
-  } else if (kind === "proof") {
-    card = <ProofPasso type={type} passo={passo} total={total} onContinue={next} onBack={back} />;
-  } else {
-    card = (
-      <FilePasso
-        type={type}
-        slot={kind}
-        passo={passo}
-        total={total}
-        onContinue={next}
-        onBack={back}
-      />
-    );
+    return <ChooseQuestion {...props} />;
   }
-
-  return (
-    <StepPage
-      step="documents"
-      items={receivingSteps(producer, flow.progress, {
-        shown: "documents",
-        detail: `${passo} de ${total}`,
-        retry: flow.stage.retry,
-        accountStopped: account.stopped,
-      })}
-      notice={kind === "review" ? <SubmissionNotice /> : null}
-      onBack={back}
-    >
-      {card}
-    </StepPage>
+  if (kind === "review") {
+    return <ReviewQuestion {...props} type={type} />;
+  }
+  return kind === "proof" ? (
+    <ProofQuestion {...props} type={type} />
+  ) : (
+    <FileQuestion key={kind} {...props} type={type} slot={kind} />
   );
 }
