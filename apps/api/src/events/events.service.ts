@@ -27,6 +27,7 @@ import {
   isAcceptedCover,
   newCoverKey,
 } from "./event-cover";
+import { eventDoor } from "./event-door";
 import { publicSlugPattern, slugCandidates, slugify } from "./event-slug";
 import {
   type EventRecord,
@@ -674,6 +675,7 @@ export class EventsService {
   }
 
   private toSummaryView(event: EventSummaryRecord): EventSummaryView {
+    const door = eventDoor(event);
     return {
       id: event.id,
       slug: event.slug,
@@ -689,6 +691,10 @@ export class EventsService {
       capacity: event.capacity,
       refundPolicy: event.refundPolicy,
       status: event.status.toLowerCase() as EventSummaryView["status"],
+      door:
+        door === null
+          ? null
+          : { opensAt: door.opensAt.toISOString(), closesAt: door.closesAt.toISOString() },
       publishedAt: event.publishedAt?.toISOString() ?? null,
       cancelledAt: event.cancelledAt?.toISOString() ?? null,
       createdAt: event.createdAt.toISOString(),

@@ -4,6 +4,7 @@ import { type AuthenticatedPrincipal } from "../auth/auth.types";
 import { toCityView } from "../cities/cities.types";
 import { COVER_STORAGE, type CoverStorage } from "../common/storage/cover-storage.types";
 import { UsersRepository } from "../users/users.repository";
+import { ticketCode } from "./ticket-code";
 import { TicketQrService } from "./ticket-qr.service";
 import { type OwnedTicketRecord, TicketsRepository } from "./tickets.repository";
 import {
@@ -13,11 +14,6 @@ import {
   type TicketsConfig,
   type TicketView,
 } from "./tickets.types";
-
-/** AX- plus the token id with at least 4 digits: unique on the contract (SPEC-008 v1.3). */
-export function ticketCode(tokenId: number): string {
-  return `AX-${String(tokenId).padStart(4, "0")}`;
-}
 
 @Injectable()
 export class TicketsService {
