@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma, TenantContextService } from "@access/database";
 import { Injectable } from "@nestjs/common";
 
+import { lockTicketHolder } from "../holders/holder-records";
 import { EventNotFoundError } from "../events/events.repository";
 import { recentEntriesLimit } from "./check-ins.types";
 
@@ -27,6 +28,24 @@ export type EntryTicketRecord = Prisma.TicketGetPayload<{ select: typeof ticketS
   tokenId: number;
 };
 
+/** What the door may know of a holder: event_ticket_holders() never returns a whole CPF. */
+export interface EntryHolderRecord {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  documentMasked: string | null;
+}
+
+interface EntryHolderRow {
+  holder_ticket_id: string;
+  holder_id: string;
+  holder_first_name: string;
+  holder_last_name: string;
+  holder_email: string;
+  holder_document_masked: string | null;
+}
+
 export interface TicketTypeEntriesRecord {
   id: string;
   name: string;
@@ -38,7 +57,12 @@ export interface EntriesRecord {
   ticketTypes: TicketTypeEntriesRecord[];
   firstEntryAt: Date | null;
   lastEntryAt: Date | null;
-  recent: Array<{ tokenId: number; ticketTypeName: string; checkedInAt: Date }>;
+  recent: Array<{
+    tokenId: number;
+    ticketTypeName: string;
+    holder: EntryHolderRecord | null;
+    checkedInAt: Date;
+  }>;
 }
 
 export interface NewCheckIn {
@@ -52,9 +76,11 @@ export interface EntryScope {
   readonly event: EntryEventRecord;
   /** An issued ticket of this producer, whatever the event; null for anyone else's. */
   findTicket(by: { id: string } | { tokenId: number }): Promise<EntryTicketRecord | null>;
+  /** The current holder, who cannot change again before this reading ends. */
+  holdHolder(ticketId: string): Promise<EntryHolderRecord | null>;
   /** `admitted` is false when another reading had already used the ticket. */
   admit(input: NewCheckIn): Promise<{ admitted: boolean; checkedInAt: Date }>;
-  findHolder(ticketId: string): Promise<{ email: string; checkedInAt: Date | null }>;
+  findBuyer(ticketId: string): Promise<{ email: string; checkedInAt: Date | null }>;
   countEntered(): Promise<number>;
   entries(): Promise<EntriesRecord>;
 }
@@ -84,6 +110,27 @@ export class CheckInsRepository {
     });
   }
 
+  private async holders(
+    transaction: Prisma.TransactionClient,
+    ticketIds: string[],
+  ): Promise<Map<string, EntryHolderRecord>> {
+    const rows = await transaction.$queryRaw<EntryHolderRow[]>`
+      SELECT * FROM "event_ticket_holders"(${ticketIds}::uuid[])
+    `;
+    return new Map(
+      rows.map((row) => [
+        row.holder_ticket_id,
+        {
+          id: row.holder_id,
+          firstName: row.holder_first_name,
+          lastName: row.holder_last_name,
+          email: row.holder_email,
+          documentMasked: row.holder_document_masked,
+        },
+      ]),
+    );
+  }
+
   private scopeFor(
     transaction: Prisma.TransactionClient,
     producerId: string,
@@ -101,6 +148,10 @@ export class CheckInsRepository {
         return ticket === null || ticket.tokenId === null
           ? null
           : { ...ticket, tokenId: ticket.tokenId };
+      },
+      holdHolder: async (ticketId) => {
+        await lockTicketHolder(transaction, ticketId);
+        return (await this.holders(transaction, [ticketId])).get(ticketId) ?? null;
       },
       // The unique ticket_id decides between concurrent readings; the entry and its event are
       // written in one transaction (D-14).
@@ -134,7 +185,7 @@ export class CheckInsRepository {
         });
         return { admitted: true, checkedInAt };
       },
-      findHolder: async (ticketId) => {
+      findBuyer: async (ticketId) => {
         const ticket = await transaction.ticket.findFirstOrThrow({
           where: { id: ticketId, producerId },
           select: {
@@ -171,11 +222,16 @@ export class CheckInsRepository {
           where: { eventId, producerId },
           select: {
             checkedInAt: true,
+            ticketId: true,
             ticket: { select: { tokenId: true, ticketType: { select: { name: true } } } },
           },
           orderBy: [{ checkedInAt: "desc" }, { id: "desc" }],
           take: recentEntriesLimit,
         });
+        const holders = await this.holders(
+          transaction,
+          recent.map((entry) => entry.ticketId),
+        );
         return {
           ticketTypes: ticketTypes.map((row) => ({
             id: row.id,
@@ -189,6 +245,7 @@ export class CheckInsRepository {
             // Only an issued ticket enters, and issuing sets its token.
             tokenId: entry.ticket.tokenId!,
             ticketTypeName: entry.ticket.ticketType.name,
+            holder: holders.get(entry.ticketId) ?? null,
             checkedInAt: entry.checkedInAt,
           })),
         };

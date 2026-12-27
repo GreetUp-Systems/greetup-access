@@ -9,6 +9,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Sse,
 } from "@nestjs/common";
 import { type Observable } from "rxjs";
@@ -41,6 +42,15 @@ export class PurchasesController {
     @Param("id", new ParseUUIDPipe({ version: "4" })) purchaseId: string,
   ): Promise<PurchaseView> {
     return this.purchasesService.get(principal, purchaseId);
+  }
+
+  @Put(":id/holders")
+  saveHolders(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) purchaseId: string,
+    @Body() body: unknown,
+  ): Promise<PurchaseView> {
+    return this.purchasesService.saveHolders(principal, purchaseId, body);
   }
 
   @Post(":id/pix")

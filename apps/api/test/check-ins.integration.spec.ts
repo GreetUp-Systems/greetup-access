@@ -59,6 +59,8 @@ const users = {
 type TestUser = (typeof users)[keyof typeof users];
 
 const hourMs = 60 * 60 * 1_000;
+// Sold before the holders existed; the ones with a holder are in holders.integration.spec.ts.
+const withoutHolder = { holderName: null, holderDocumentMasked: null };
 
 const notUsed = (): never => {
   throw new Error("not used");
@@ -188,7 +190,7 @@ describe("event entry integration", () => {
       id: ticket.id,
       ownerUserId,
       code: `AX-${String(tokenId).padStart(4, "0")}`,
-      qrToken: qr.sign(ticket.id, ownerUserId),
+      qrToken: qr.sign(ticket.id, ownerUserId, null),
     };
   }
 
@@ -235,7 +237,7 @@ describe("event entry integration", () => {
     expect(first.status).toBe(200);
     expect(first.body).toEqual({
       result: "admitted",
-      ticket: { code: ticket.code, ticketType: "Pista" },
+      ticket: { code: ticket.code, ticketType: "Pista", ...withoutHolder },
       checkedInAt: expect.any(String),
       entered: 1,
     });
@@ -243,7 +245,7 @@ describe("event entry integration", () => {
     const second = await read(users.host, seeded.tonight.id, { qrToken: ticket.qrToken });
     expect(second.body).toEqual({
       result: "already_used",
-      ticket: { code: ticket.code, ticketType: "Pista" },
+      ticket: { code: ticket.code, ticketType: "Pista", ...withoutHolder },
       checkedInAt: first.body.checkedInAt,
     });
 
@@ -301,7 +303,7 @@ describe("event entry integration", () => {
     const other = await read(users.host, seeded.tonight.id, { qrToken: jazz.qrToken });
     expect(other.body).toEqual({
       result: "other_event",
-      ticket: { code: jazz.code, ticketType: "Pista" },
+      ticket: { code: jazz.code, ticketType: "Pista", ...withoutHolder },
       eventName: "Noite de Jazz",
     });
     for (const { qrToken, code } of [rivals, bought]) {
@@ -324,8 +326,8 @@ describe("event entry integration", () => {
       forged(ticket),
       // The signature comes first: not even that it belongs to another event is told.
       forged(jazz),
-      qr.sign(ticket.id, seeded.rival.id),
-      qr.sign(randomUUID(), seeded.guest.id),
+      qr.sign(ticket.id, seeded.rival.id, null),
+      qr.sign(randomUUID(), seeded.guest.id, null),
       pending.qrToken,
       "https://example.com",
       "x".repeat(5_000),
@@ -346,6 +348,7 @@ describe("event entry integration", () => {
     expect(found.body).toEqual({
       code: ticket.code,
       ticketType: "Pista",
+      ...withoutHolder,
       holderEmailMasked: "doo•••@example.com",
       checkedInAt: null,
     });
@@ -435,8 +438,8 @@ describe("event entry integration", () => {
       firstEntryAt: entries[0],
       lastEntryAt: entries[1],
       recent: [
-        { code: last.code, ticketType: "Camarote", checkedInAt: entries[1] },
-        { code: first.code, ticketType: "Pista", checkedInAt: entries[0] },
+        { code: last.code, ticketType: "Camarote", holderName: null, checkedInAt: entries[1] },
+        { code: first.code, ticketType: "Pista", holderName: null, checkedInAt: entries[0] },
       ],
     });
     const event = await get(users.host, `/api/events/${seeded.tonight.id}`).expect(200);

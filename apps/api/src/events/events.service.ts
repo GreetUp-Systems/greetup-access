@@ -147,6 +147,11 @@ export class EventsService {
           this.assertWithinCapacity(this.totalQuantity(scope.event), capacity);
         }
 
+        const askedDocument = scope.event.requiresHolderDocument;
+        if (input.requiresHolderDocument === true && !askedDocument) {
+          await this.assertNothingCommitted(scope);
+        }
+
         const renamesDraft =
           scope.event.status === "DRAFT" &&
           input.name !== undefined &&
@@ -165,7 +170,11 @@ export class EventsService {
           endsAt,
           capacity: input.capacity,
           refundPolicy: input.refundPolicy,
+          requiresHolderDocument: input.requiresHolderDocument,
         });
+        if (input.requiresHolderDocument === false && askedDocument) {
+          await scope.eraseHolderDocuments();
+        }
         return scope.reload();
       }),
     );
@@ -601,6 +610,19 @@ export class EventsService {
     }
   }
 
+  // Whoever already bought, or is about to pay, was not asked for the CPF (SPEC-019 T6). The locks on
+  // the ticket types keep new reservations out until the choice is stored.
+  private async assertNothingCommitted(scope: LockedEventScope): Promise<void> {
+    for (const { id } of scope.event.ticketTypes) {
+      if ((await scope.lockCommittedQuantity(id)) > 0) {
+        throw new ConflictException({
+          code: "event_has_sales",
+          message: "The CPF can only be asked for before the first ticket is reserved or sold.",
+        });
+      }
+    }
+  }
+
   private requireTicketType(scope: LockedEventScope, ticketTypeId: string): TicketTypeRecord {
     const ticketType = scope.event.ticketTypes.find((candidate) => candidate.id === ticketTypeId);
     if (ticketType === undefined) {
@@ -707,6 +729,7 @@ export class EventsService {
       ...this.toSummaryView(event),
       ticketTypes: event.ticketTypes.map((ticketType) => this.toTicketTypeView(ticketType)),
       ticketMinPriceCents: this.pricing.minPriceCents,
+      requiresHolderDocument: event.requiresHolderDocument,
     };
   }
 

@@ -94,7 +94,7 @@ model ProducerProfile {
   events              Event[]
   purchases           Purchase[]
   tickets             Ticket[]
-  checkIns TicketCheckIn[]
+  checkIns            TicketCheckIn[]
 
   @@map("producer_profiles")
 }
@@ -204,27 +204,29 @@ model City {
 }
 
 model Event {
-  id           String         @id @default(uuid()) @db.Uuid
-  producerId   String         @map("producer_id") @db.Uuid
-  slug         String         @unique @db.VarChar(100)
-  name         String         @db.VarChar(120)
-  description  String?        @db.VarChar(5000)
-  venueName    String?        @map("venue_name") @db.VarChar(120)
-  address      String?        @db.VarChar(200)
-  startsAt     DateTime       @map("starts_at") @db.Timestamptz(3)
-  endsAt       DateTime?      @map("ends_at") @db.Timestamptz(3)
-  capacity     Int
-  refundPolicy String?        @map("refund_policy") @db.VarChar(2000)
+  id                     String         @id @default(uuid()) @db.Uuid
+  producerId             String         @map("producer_id") @db.Uuid
+  slug                   String         @unique @db.VarChar(100)
+  name                   String         @db.VarChar(120)
+  description            String?        @db.VarChar(5000)
+  venueName              String?        @map("venue_name") @db.VarChar(120)
+  address                String?        @db.VarChar(200)
+  startsAt               DateTime       @map("starts_at") @db.Timestamptz(3)
+  endsAt                 DateTime?      @map("ends_at") @db.Timestamptz(3)
+  capacity               Int
+  refundPolicy           String?        @map("refund_policy") @db.VarChar(2000)
   // Required to publish (SPEC-015 E1–E3); optional while the event is a draft.
-  category     EventCategory?
-  cityCode     Int?           @map("city_code")
+  category               EventCategory?
+  cityCode               Int?           @map("city_code")
   // Object key of the cover in Cloudflare R2 (D-30).
-  coverKey     String?        @map("cover_key") @db.VarChar(200)
-  status       EventStatus    @default(DRAFT)
-  publishedAt  DateTime?      @map("published_at")
-  cancelledAt  DateTime?      @map("cancelled_at")
-  createdAt    DateTime       @default(now()) @map("created_at")
-  updatedAt    DateTime       @updatedAt @map("updated_at")
+  coverKey               String?        @map("cover_key") @db.VarChar(200)
+  // The CPF of every ticket's holder, asked before the payment (SPEC-019 T2).
+  requiresHolderDocument Boolean        @default(false) @map("requires_holder_document")
+  status                 EventStatus    @default(DRAFT)
+  publishedAt            DateTime?      @map("published_at")
+  cancelledAt            DateTime?      @map("cancelled_at")
+  createdAt              DateTime       @default(now()) @map("created_at")
+  updatedAt              DateTime       @updatedAt @map("updated_at")
 
   producer    ProducerProfile @relation(fields: [producerId], references: [id], onDelete: Restrict)
   city        City?           @relation(fields: [cityCode], references: [ibgeCode], onDelete: Restrict)
@@ -232,6 +234,7 @@ model Event {
   purchases   Purchase[]
   tickets     Ticket[]
   checkIns    TicketCheckIn[]
+  holders     TicketHolder[]
 
   @@unique([id, producerId])
   @@index([producerId, createdAt])
@@ -308,6 +311,7 @@ model Purchase {
   event      Event           @relation(fields: [eventId], references: [id], onDelete: Restrict)
   ticketType TicketType      @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
   tickets    Ticket[]
+  holders    TicketHolder[]
 
   @@unique([buyerUserId, idempotencyKey])
   @@index([ticketTypeId, status])
@@ -335,11 +339,36 @@ model Ticket {
   ticketType TicketType      @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
   owner      User            @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
   checkIn    TicketCheckIn?
+  holders    TicketHolder[]
 
   @@index([purchaseId])
   @@index([ownerUserId])
   @@index([eventId])
   @@map("tickets")
+}
+
+/// Who uses a ticket (SPEC-019): the current one has no replacedAt, the others are history. Partial
+/// unique indexes keep one current holder per place of the order and per ticket, and a CPF once per event.
+model TicketHolder {
+  id         String    @id @default(uuid()) @db.Uuid
+  purchaseId String    @map("purchase_id") @db.Uuid
+  eventId    String    @map("event_id") @db.Uuid
+  /// From 1 to the quantity of the order; the ticket of the same place takes it when paid.
+  position   Int
+  firstName  String    @map("first_name") @db.VarChar(60)
+  lastName   String    @map("last_name") @db.VarChar(80)
+  email      String    @db.VarChar(320)
+  /// CPF, 11 digits; only while the event asks for it.
+  document   String?   @db.VarChar(11)
+  ticketId   String?   @map("ticket_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  replacedAt DateTime? @map("replaced_at") @db.Timestamptz(3)
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  event    Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticket   Ticket?  @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+
+  @@map("ticket_holders")
 }
 
 enum TicketCheckInMethod {

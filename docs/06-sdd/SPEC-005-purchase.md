@@ -267,7 +267,8 @@ Autenticado, só para o comprador dono (`404 purchase_not_found` caso contrário
 1. compra em `awaiting_payment` ou adiante: devolve a visão atual, sem criar outro Pix;
 2. compra `payment_failed` ou `payment_refunded`: `409 purchase_not_payable`;
 3. compra `initiated` há mais de 10 minutos (reserva vencida, §8): marca `payment_failed`
-   (`reservation_expired`) e responde `409 purchase_expired`;
+   (`reservation_expired`) e responde `409 purchase_expired`; sem todos os titulares, `409
+purchase_holders_missing` (SPEC-019 §6);
 4. quote com menos de 30 segundos de validade: cria uma nova quote e grava os valores;
 5. `totalCents` diferente de `expectedTotalCents`: `409 purchase_total_changed` com a visão atual,
    sem Pix; o comprador vê o novo total e confirma de novo;
@@ -293,7 +294,8 @@ Outros erros da criação: `404 ticket_type_not_available`, `409 producer_not_re
 `GET /api/purchases/:id` devolve a mesma visão para o comprador dono; compra de outro usuário
 responde `404`. A visão traz o evento e o tipo de ingresso (`event`, `ticketType`) para a revisão,
 o Pix e o acompanhamento sobreviverem a um recarregamento ou a outro aparelho (SPEC-014 §5); são
-dados públicos do evento, sem nada do comprador nem do produtor.
+dados públicos do evento, sem nada do comprador nem do produtor. Traz também os titulares e até quando os
+ingressos estão reservados (SPEC-019 §6).
 
 ### Boundary BlindPay
 

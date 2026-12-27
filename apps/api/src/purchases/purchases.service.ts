@@ -19,7 +19,14 @@ import {
   type BlindPayPayinQuote,
   BlindPayProviderError,
 } from "../common/blindpay/blindpay.types";
-import { UsersRepository } from "../users/users.repository";
+import { HolderDocumentRepeatedError } from "../holders/holder-records";
+import { parseHolder, purchaseHoldersSchema } from "../holders/holders.schemas";
+import {
+  type HolderField,
+  type HolderInput,
+  type HolderSuggestionView,
+} from "../holders/holders.types";
+import { type UserWithWallet, UsersRepository } from "../users/users.repository";
 import {
   type CheckoutErrorCode,
   CheckoutError,
@@ -80,6 +87,13 @@ function purchaseNotFound(): NotFoundException {
   return new NotFoundException({
     code: "purchase_not_found",
     message: "The purchase does not exist.",
+  });
+}
+
+function purchaseExpired(): ConflictException {
+  return new ConflictException({
+    code: "purchase_expired",
+    message: "The reservation expired. Start a new purchase.",
   });
 }
 
@@ -146,6 +160,55 @@ export class PurchasesService {
     return this.toView(await this.requirePurchase(userId, purchase.id));
   }
 
+  /** Who uses each ticket, before the payment (SPEC-019 T1): always the whole list. */
+  async saveHolders(
+    principal: AuthenticatedPrincipal,
+    purchaseId: string,
+    body: unknown,
+  ): Promise<PurchaseView> {
+    const input = purchaseHoldersSchema.safeParse(body);
+    if (!input.success) {
+      throw this.invalidHolders([]);
+    }
+    const userId = await this.requireUserId(principal);
+    const current = await this.purchases.find(userId, purchaseId);
+    if (current === null) {
+      throw purchaseNotFound();
+    }
+    if (current.status === "INITIATED" && this.reservationExpired(current)) {
+      await this.purchases.markFailed(userId, current.id, "reservation_expired");
+      throw purchaseExpired();
+    }
+    try {
+      const purchase = await this.purchases.saveHolders(userId, purchaseId, (locked) => {
+        if (locked.status !== "INITIATED") {
+          throw new ConflictException({
+            code: "purchase_holders_locked",
+            message: "The holders can only change here before the Pix is created.",
+          });
+        }
+        return this.readHolders(locked, input.data.holders);
+      });
+      return this.toView(purchase);
+    } catch (error) {
+      if (error instanceof HolderDocumentRepeatedError) {
+        throw new ConflictException({
+          code: "holder_document_repeated",
+          message: "The CPF is already in another ticket of this event.",
+          positions: error.positions,
+        });
+      }
+      throw error;
+    }
+  }
+
+  async holderSuggestion(principal: AuthenticatedPrincipal): Promise<HolderSuggestionView> {
+    const user = await this.requireUser(principal);
+    const email = user.email.toLowerCase();
+    const name = await this.purchases.lastOwnName(user.id, email);
+    return { firstName: name?.firstName ?? null, lastName: name?.lastName ?? null, email };
+  }
+
   /**
    * Step 2 of 2 (SPEC-005 §9): creates the Pix with the quoted total the buyer confirmed. An
    * expired quote is replaced; a different total is refused so nothing is charged unseen.
@@ -178,11 +241,9 @@ export class PurchasesService {
     }
     if (this.reservationExpired(purchase)) {
       await this.purchases.markFailed(userId, purchase.id, "reservation_expired");
-      throw new ConflictException({
-        code: "purchase_expired",
-        message: "The reservation expired. Start a new purchase.",
-      });
+      throw purchaseExpired();
     }
+    this.assertHolders(purchase);
 
     const listing = await this.purchases.listing(userId, purchase.ticketTypeId);
     if (listing === null) {
@@ -250,7 +311,56 @@ export class PurchasesService {
   }
 
   private reservationExpired(purchase: PurchaseRecord): boolean {
-    return Date.now() - purchase.createdAt.getTime() >= initiatedReservationMs;
+    return Date.now() >= this.reservedUntil(purchase).getTime();
+  }
+
+  private reservedUntil(purchase: PurchaseRecord): Date {
+    return new Date(purchase.createdAt.getTime() + initiatedReservationMs);
+  }
+
+  private readHolders(purchase: PurchaseRecord, values: unknown[]): HolderInput[] {
+    if (values.length !== purchase.quantity) {
+      throw this.invalidHolders([]);
+    }
+    const holders: HolderInput[] = [];
+    const errors: Array<{ position: number; field: HolderField }> = [];
+    values.forEach((value, index) => {
+      const read = parseHolder(value, purchase.event.requiresHolderDocument);
+      if ("holder" in read) {
+        holders.push(read.holder);
+      } else {
+        errors.push(...read.wrong.map((field) => ({ position: index + 1, field })));
+      }
+    });
+    if (errors.length > 0) {
+      throw this.invalidHolders(errors);
+    }
+    return holders;
+  }
+
+  private invalidHolders(
+    errors: Array<{ position: number; field: HolderField }>,
+  ): BadRequestException {
+    return new BadRequestException({
+      code: "invalid_holders",
+      message: "Send one valid holder for each ticket of the purchase.",
+      errors,
+    });
+  }
+
+  // No Pix without every holder (SPEC-019 T1). The purchase screen only asks for them in 19B; until
+  // then this holds for the events that ask for the CPF, so the sales of today keep working.
+  private assertHolders(purchase: PurchaseRecord): void {
+    const { requiresHolderDocument } = purchase.event;
+    const complete =
+      purchase.holders.length === purchase.quantity &&
+      (!requiresHolderDocument || purchase.holders.every(({ document }) => document !== null));
+    if (requiresHolderDocument && !complete) {
+      throw new ConflictException({
+        code: "purchase_holders_missing",
+        message: "Inform the holder of every ticket before the payment.",
+      });
+    }
   }
 
   private async requirePurchase(userId: string, purchaseId: string): Promise<PurchaseRecord> {
@@ -325,6 +435,10 @@ export class PurchasesService {
   }
 
   private async requireUserId(principal: AuthenticatedPrincipal): Promise<string> {
+    return (await this.requireUser(principal)).id;
+  }
+
+  private async requireUser(principal: AuthenticatedPrincipal): Promise<UserWithWallet> {
     const user = await this.users.findByPrivyUserId(principal.privyUserId);
     if (user === null || user.wallet === null) {
       throw new NotFoundException({
@@ -332,7 +446,7 @@ export class PurchasesService {
         message: "The authenticated account has not been bootstrapped.",
       });
     }
-    return user.id;
+    return user;
   }
 
   private parseIdempotencyKey(value: string | undefined): string {
@@ -374,6 +488,14 @@ export class PurchasesService {
       pixCode: status === "awaiting_payment" ? purchase.pixCode : null,
       paymentReceived: purchase.paymentReceivedAt !== null,
       createdAt: purchase.createdAt.toISOString(),
+      reservedUntil: status === "initiated" ? this.reservedUntil(purchase).toISOString() : null,
+      requiresHolderDocument: purchase.event.requiresHolderDocument,
+      holders: purchase.holders.map(({ firstName, lastName, email, document }) => ({
+        firstName,
+        lastName,
+        email,
+        document,
+      })),
       tickets: purchase.tickets.map((ticket) => ({
         id: ticket.id,
         status: ticket.status === "ISSUED" ? "issued" : "pending_mint",

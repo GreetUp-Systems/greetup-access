@@ -100,7 +100,9 @@ function purchase(overrides: Partial<PurchaseRecord> = {}): PurchaseRecord {
       endsAt: null,
       venueName: "Casa Fluida",
       address: "Rua Augusta, 1200 · São Paulo",
+      requiresHolderDocument: false,
     },
+    holders: [],
     ticketType: { id: ticketTypeId, name: "Pista" },
     ...overrides,
   };
@@ -412,6 +414,35 @@ describe("PurchasesService", () => {
         "reservation_expired",
       );
       expect(blindPay.createPayin).not.toHaveBeenCalled();
+    });
+
+    it("creates no Pix while a holder is missing in an event that asks for the CPF", async () => {
+      const holder = (position: number, document: string | null) => ({
+        id: randomUUID(),
+        position,
+        firstName: "Marina",
+        lastName: "Alves",
+        email: "marina@example.com",
+        document,
+      });
+      const asking = { ...purchase().event, requiresHolderDocument: true };
+      for (const holders of [
+        [],
+        [holder(1, "52998224725")],
+        [holder(1, "52998224725"), holder(2, null)],
+      ]) {
+        repository.find.mockResolvedValue(purchase({ ...quoted, event: asking, holders }));
+        await expect(
+          service.generatePix(principal, purchaseId, { expectedTotalCents: 16_980 }),
+        ).rejects.toMatchObject({ response: { code: "purchase_holders_missing" } });
+      }
+      expect(blindPay.createPayin).not.toHaveBeenCalled();
+
+      const holders = [holder(1, "52998224725"), holder(2, "11144477735")];
+      repository.find.mockResolvedValue(purchase({ ...quoted, event: asking, holders }));
+      await expect(
+        service.generatePix(principal, purchaseId, { expectedTotalCents: 16_980 }),
+      ).resolves.toMatchObject({ status: "awaiting_payment" });
     });
 
     it("keeps the purchase resumable when the Pix provider is temporarily down", async () => {
