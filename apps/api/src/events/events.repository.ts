@@ -1,6 +1,7 @@
 import { Prisma, PrismaService, TenantContextService } from "@access/database";
 import { Injectable } from "@nestjs/common";
 
+import { lockHolderDocuments } from "../holders/holder-records";
 import { soldPurchaseStatuses } from "../producers/producer-sales.repository";
 import { type ProducerProfileRecord, producerContext } from "../producers/producers.repository";
 
@@ -54,6 +55,7 @@ export interface EventChanges {
   endsAt?: Date | null | undefined;
   capacity?: number | undefined;
   refundPolicy?: string | null | undefined;
+  requiresHolderDocument?: boolean | undefined;
   status?: "PUBLISHED" | "CANCELLED" | undefined;
   publishedAt?: Date | undefined;
   cancelledAt?: Date | undefined;
@@ -89,6 +91,8 @@ export interface LockedEventScope {
   updateTicketType(ticketTypeId: string, changes: TicketTypeChanges): Promise<TicketTypeRecord>;
   deleteTicketType(ticketTypeId: string): Promise<void>;
   lockCommittedQuantity(ticketTypeId: string): Promise<number>;
+  /** After turning off the CPF: the ones already given are erased (SPEC-019 T6). */
+  eraseHolderDocuments(): Promise<void>;
   deleteDraftEvent(): Promise<void>;
   recordCancellation(): Promise<void>;
   reload(): Promise<EventRecord>;
@@ -153,7 +157,8 @@ export class EventsRepository {
   }
 
   // Locks the event row for the whole transaction so publication, capacity checks and
-  // cancellation cannot interleave (SPEC-004 §7).
+  // cancellation cannot interleave (SPEC-004 §7). NO KEY, so the rows that only point at the event
+  // (an order, its holders) never wait for the producer: with FOR UPDATE, the two deadlocked.
   withLockedEvent<T>(
     userId: string,
     eventId: string,
@@ -161,7 +166,7 @@ export class EventsRepository {
   ): Promise<T> {
     return this.tenantContext.withProducerContext(userId, async (transaction, producerId) => {
       const locked = await transaction.$queryRaw<Array<{ id: string }>>`
-        SELECT "id" FROM "events" WHERE "id" = ${eventId}::uuid FOR UPDATE
+        SELECT "id" FROM "events" WHERE "id" = ${eventId}::uuid FOR NO KEY UPDATE
       `;
       if (locked.length === 0) {
         throw new EventNotFoundError();
@@ -235,6 +240,10 @@ export class EventsRepository {
       },
       deleteTicketType: async (ticketTypeId) => {
         await transaction.ticketType.delete({ where: { id: ticketTypeId, eventId } });
+      },
+      eraseHolderDocuments: async () => {
+        await lockHolderDocuments(transaction, eventId, "change_choice");
+        await transaction.$executeRaw`SELECT "erase_event_holder_documents"(${eventId}::uuid)`;
       },
       deleteDraftEvent: async () => {
         await transaction.ticketType.deleteMany({ where: { eventId } });

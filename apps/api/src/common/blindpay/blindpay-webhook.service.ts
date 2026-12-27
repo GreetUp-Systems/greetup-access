@@ -348,9 +348,10 @@ export class BlindPayWebhookService {
       return;
     }
 
+    const ticketIds = Array.from({ length: purchase.quantity }, () => randomUUID());
     await transaction.ticket.createMany({
-      data: Array.from({ length: purchase.quantity }, () => ({
-        id: randomUUID(),
+      data: ticketIds.map((id) => ({
+        id,
         purchaseId: purchase.id,
         producerId: purchase.producerId,
         eventId: purchase.eventId,
@@ -358,6 +359,16 @@ export class BlindPayWebhookService {
         ownerUserId: purchase.buyerUserId,
       })),
     });
+    // Each ticket to the holder of its place in the order (SPEC-019 §5).
+    await transaction.$executeRaw`
+      UPDATE "ticket_holders"
+      SET "ticket_id" = "issued"."id"
+      FROM unnest(${ticketIds}::uuid[]) WITH ORDINALITY AS "issued"("id", "position")
+      WHERE "ticket_holders"."purchase_id" = ${purchase.id}::uuid
+        AND "ticket_holders"."position" = "issued"."position"
+        AND "ticket_holders"."replaced_at" IS NULL
+        AND "ticket_holders"."ticket_id" IS NULL
+    `;
     await transaction.outboxEvent.createMany({
       data: [
         {

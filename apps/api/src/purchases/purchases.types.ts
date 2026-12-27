@@ -1,3 +1,5 @@
+import { type HolderView } from "../holders/holders.types";
+
 export type PurchaseStatusView =
   | "initiated"
   | "awaiting_payment"
@@ -39,6 +41,11 @@ export interface PurchaseView {
   /** BlindPay has the Pix; the tickets wait for the money to reach the producer (SPEC-014 9E). */
   paymentReceived: boolean;
   createdAt: string;
+  /** The end of the reservation, while the order waits for the Pix (SPEC-019 T3). */
+  reservedUntil: string | null;
+  requiresHolderDocument: boolean;
+  /** Who uses each ticket, in their order; empty until informed. */
+  holders: HolderView[];
   tickets: PurchaseTicketView[];
 }
 

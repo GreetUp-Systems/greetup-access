@@ -68,6 +68,8 @@ export interface EventView extends EventSummaryView {
   ticketTypes: TicketTypeView[];
   /** `TICKET_MIN_PRICE_CENTS`, for the ticket type form (SPEC-015 §8). */
   ticketMinPriceCents: number;
+  /** The buyer informs the CPF of each ticket's holder (SPEC-019 T2). */
+  requiresHolderDocument: boolean;
 }
 
 export interface PublicEventView {

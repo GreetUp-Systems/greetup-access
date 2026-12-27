@@ -2,6 +2,7 @@ import { type ApiConfig } from "@access/config";
 import { DynamicModule, Module } from "@nestjs/common";
 
 import { UsersModule } from "../users/users.module";
+import { HolderSuggestionController } from "./holder-suggestion.controller";
 import { PurchaseStreamService } from "./purchase-stream.service";
 import { PurchasesController } from "./purchases.controller";
 import { PurchasesRepository } from "./purchases.repository";
@@ -19,7 +20,7 @@ export class PurchasesModule {
     return {
       module: PurchasesModule,
       imports: [UsersModule],
-      controllers: [PurchasesController],
+      controllers: [PurchasesController, HolderSuggestionController],
       providers: [
         PurchasesRepository,
         PurchasesService,

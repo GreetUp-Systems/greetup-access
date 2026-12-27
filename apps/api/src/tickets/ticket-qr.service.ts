@@ -12,8 +12,9 @@ export interface ParsedTicketQr {
 }
 
 /**
- * Signs the ticket QR token (SPEC-008 §6). The signature covers the ticket and its current owner,
- * so a change of owner invalidates the previous token without extra state.
+ * Signs the ticket QR token (SPEC-008 §6). The signature covers the ticket, its current owner and its
+ * current holder, so a change of either invalidates the previous token without extra state. A ticket
+ * sold before the holders existed has none, and keeps the token it had (SPEC-019 §6).
  */
 @Injectable()
 export class TicketQrService {
@@ -23,8 +24,8 @@ export class TicketQrService {
     this.key = Buffer.from(config.qrSecret, "base64url");
   }
 
-  sign(ticketId: string, ownerUserId: string): string {
-    const signature = this.mac(ticketId, ownerUserId).toString("base64url");
+  sign(ticketId: string, ownerUserId: string, holderId: string | null): string {
+    const signature = this.mac(ticketId, ownerUserId, holderId).toString("base64url");
     return `AT1.${ticketId.replaceAll("-", "")}.${signature}`;
   }
 
@@ -50,20 +51,24 @@ export class TicketQrService {
     return { ticketId, signature };
   }
 
-  verify(token: string, ownerUserId: string): boolean {
+  verify(token: string, ownerUserId: string, holderId: string | null): boolean {
     const parsed = this.parse(token);
     if (parsed === null) {
       return false;
     }
-    const expected = this.mac(parsed.ticketId, ownerUserId);
+    const expected = this.mac(parsed.ticketId, ownerUserId, holderId);
     return (
       parsed.signature.length === expected.length && timingSafeEqual(parsed.signature, expected)
     );
   }
 
-  private mac(ticketId: string, ownerUserId: string): Buffer {
+  private mac(ticketId: string, ownerUserId: string, holderId: string | null): Buffer {
+    const content =
+      holderId === null
+        ? `v1:${ticketId}:${ownerUserId}`
+        : `v2:${ticketId}:${ownerUserId}:${holderId}`;
     return createHmac("sha256", this.key)
-      .update(`access-ticket-qr:v1:${ticketId.toLowerCase()}:${ownerUserId.toLowerCase()}`)
+      .update(`access-ticket-qr:${content.toLowerCase()}`)
       .digest();
   }
 }

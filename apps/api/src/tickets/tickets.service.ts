@@ -1,12 +1,25 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 
 import { type AuthenticatedPrincipal } from "../auth/auth.types";
 import { toCityView } from "../cities/cities.types";
 import { COVER_STORAGE, type CoverStorage } from "../common/storage/cover-storage.types";
+import { HolderDocumentRepeatedError } from "../holders/holder-records";
+import { parseHolder } from "../holders/holders.schemas";
+import { holderName } from "../holders/holders.types";
 import { UsersRepository } from "../users/users.repository";
 import { ticketCode } from "./ticket-code";
 import { TicketQrService } from "./ticket-qr.service";
-import { type OwnedTicketRecord, TicketsRepository } from "./tickets.repository";
+import {
+  HolderChangeRefusedError,
+  type OwnedTicketRecord,
+  TicketsRepository,
+} from "./tickets.repository";
 import {
   TICKETS_CONFIG,
   type TicketDetailView,
@@ -36,14 +49,70 @@ export class TicketsService {
     // RLS hides another user's ticket, so it is indistinguishable from a missing one.
     const ticket = await this.tickets.findOwned(userId, ticketId);
     if (ticket === null) {
-      throw new NotFoundException({
-        code: "ticket_not_found",
-        message: "The ticket does not exist.",
-      });
+      throw this.ticketNotFound();
     }
+    return this.toDetailView(ticket);
+  }
+
+  /** Free and unlimited until the entry; the previous QR Code stops working (SPEC-019 T8). */
+  async changeHolder(
+    principal: AuthenticatedPrincipal,
+    ticketId: string,
+    body: unknown,
+  ): Promise<TicketDetailView> {
+    const userId = await this.requireUserId(principal);
+    try {
+      const ticket = await this.tickets.changeHolder(userId, ticketId, ({ event }) => {
+        const read = parseHolder(body, event.requiresHolderDocument);
+        if ("wrong" in read) {
+          throw new BadRequestException({
+            code: "invalid_holder",
+            message: "The holder is invalid.",
+            fields: read.wrong,
+          });
+        }
+        return read.holder;
+      });
+      if (ticket === null) {
+        throw this.ticketNotFound();
+      }
+      return this.toDetailView(ticket);
+    } catch (error) {
+      if (error instanceof HolderDocumentRepeatedError) {
+        throw new ConflictException({
+          code: "holder_document_repeated",
+          message: "The CPF is already in another ticket of this event.",
+        });
+      }
+      if (error instanceof HolderChangeRefusedError) {
+        throw error.reason === "already_used"
+          ? new ConflictException({
+              code: "ticket_already_used",
+              message: "The ticket already entered the event.",
+            })
+          : new ConflictException({
+              code: "ticket_without_holder",
+              message: "The ticket was sold without a holder.",
+            });
+      }
+      throw error;
+    }
+  }
+
+  private ticketNotFound(): NotFoundException {
+    return new NotFoundException({
+      code: "ticket_not_found",
+      message: "The ticket does not exist.",
+    });
+  }
+
+  private toDetailView(ticket: OwnedTicketRecord): TicketDetailView {
     return {
       ...this.toView(ticket),
-      qrToken: ticket.status === "ISSUED" ? this.qr.sign(ticket.id, ticket.ownerUserId) : null,
+      qrToken:
+        ticket.status === "ISSUED"
+          ? this.qr.sign(ticket.id, ticket.ownerUserId, ticket.holders[0]?.id ?? null)
+          : null,
     };
   }
 
@@ -67,8 +136,10 @@ export class TicketsService {
             ? null
             : this.coverStorage.publicUrl(ticket.event.coverKey),
         city: toCityView(ticket.event.city),
+        requiresHolderDocument: ticket.event.requiresHolderDocument,
       },
       ticketType: { id: ticket.ticketType.id, name: ticket.ticketType.name },
+      holderName: ticket.holders[0] === undefined ? null : holderName(ticket.holders[0]),
       purchaseId: ticket.purchaseId,
       issuedAt: ticket.issuedAt?.toISOString() ?? null,
       onchain: issued

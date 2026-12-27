@@ -9,10 +9,12 @@ import {
 import { type AuthenticatedPrincipal } from "../auth/auth.types";
 import { type DoorState, doorState, type EventDoor, eventDoor } from "../events/event-door";
 import { EventNotFoundError } from "../events/events.repository";
+import { holderName } from "../holders/holders.types";
 import { UsersRepository } from "../users/users.repository";
 import {
   CheckInsRepository,
   type EntryEventRecord,
+  type EntryHolderRecord,
   type EntryScope,
   type EntryTicketRecord,
 } from "./check-ins.repository";
@@ -53,6 +55,7 @@ export class CheckInsService {
         recent: entries.recent.map((entry) => ({
           code: ticketCode(entry.tokenId),
           ticketType: entry.ticketTypeName,
+          holderName: entry.holder === null ? null : holderName(entry.holder),
           checkedInAt: entry.checkedInAt.toISOString(),
         })),
       };
@@ -69,14 +72,15 @@ export class CheckInsService {
       const now = new Date();
       this.assertDoorOpen(scope.event, now);
 
-      const ticket = await this.readTicket(scope, input);
-      if (ticket === null) {
+      const read = await this.readTicket(scope, input);
+      if (read === null) {
         return { result: "invalid" };
       }
+      const { ticket, holder } = read;
       if (ticket.eventId !== eventId) {
         return {
           result: "other_event",
-          ticket: this.toReadTicket(ticket),
+          ticket: this.toReadTicket(ticket, holder),
           eventName: ticket.event.name,
         };
       }
@@ -87,7 +91,10 @@ export class CheckInsService {
         method: "qrToken" in input ? "QR" : "CODE",
         checkedInAt: now,
       });
-      const used = { ticket: this.toReadTicket(ticket), checkedInAt: checkedInAt.toISOString() };
+      const used = {
+        ticket: this.toReadTicket(ticket, holder),
+        checkedInAt: checkedInAt.toISOString(),
+      };
       return admitted
         ? { result: "admitted", ...used, entered: await scope.countEntered() }
         : { result: "already_used", ...used };
@@ -109,28 +116,37 @@ export class CheckInsService {
           message: "The event has no ticket with this code.",
         });
       }
-      const holder = await scope.findHolder(ticket.id);
+      const holder = await scope.holdHolder(ticket.id);
+      const buyer = await scope.findBuyer(ticket.id);
       return {
-        ...this.toReadTicket(ticket),
-        holderEmailMasked: maskEmail(holder.email),
-        checkedInAt: holder.checkedInAt?.toISOString() ?? null,
+        ...this.toReadTicket(ticket, holder),
+        holderEmailMasked: maskEmail(holder?.email ?? buyer.email),
+        checkedInAt: buyer.checkedInAt?.toISOString() ?? null,
       };
     });
   }
 
   // The signature is checked before anything about the ticket is told, so a forged token never
-  // reveals that a ticket exists.
+  // reveals that a ticket exists. The holder is held first: a QR Code replaced by a change of holder
+  // is refused even when both arrive together (SPEC-019 §8).
   private async readTicket(
     scope: EntryScope,
     input: CheckInInput,
-  ): Promise<EntryTicketRecord | null> {
+  ): Promise<{ ticket: EntryTicketRecord; holder: EntryHolderRecord | null } | null> {
     if ("code" in input) {
       const tokenId = parseTicketCode(input.code);
-      return tokenId === null ? null : scope.findTicket({ tokenId });
+      const ticket = tokenId === null ? null : await scope.findTicket({ tokenId });
+      return ticket === null ? null : { ticket, holder: await scope.holdHolder(ticket.id) };
     }
     const parsed = this.qr.parse(input.qrToken);
     const ticket = parsed === null ? null : await scope.findTicket({ id: parsed.ticketId });
-    return ticket !== null && this.qr.verify(input.qrToken, ticket.ownerUserId) ? ticket : null;
+    if (ticket === null) {
+      return null;
+    }
+    const holder = await scope.holdHolder(ticket.id);
+    return this.qr.verify(input.qrToken, ticket.ownerUserId, holder?.id ?? null)
+      ? { ticket, holder }
+      : null;
   }
 
   private assertDoorOpen(event: EntryEventRecord, now: Date): void {
@@ -161,8 +177,16 @@ export class CheckInsService {
     };
   }
 
-  private toReadTicket(ticket: EntryTicketRecord): ReadTicketView {
-    return { code: ticketCode(ticket.tokenId), ticketType: ticket.ticketType.name };
+  private toReadTicket(
+    ticket: EntryTicketRecord,
+    holder: EntryHolderRecord | null,
+  ): ReadTicketView {
+    return {
+      code: ticketCode(ticket.tokenId),
+      ticketType: ticket.ticketType.name,
+      holderName: holder === null ? null : holderName(holder),
+      holderDocumentMasked: holder?.documentMasked ?? null,
+    };
   }
 
   private parse(body: unknown): CheckInInput {

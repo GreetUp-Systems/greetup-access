@@ -77,6 +77,7 @@ function event(overrides: Partial<EventRecord> = {}): EventRecord {
     startsAt: future,
     capacity: 300,
     refundPolicy: null,
+    requiresHolderDocument: false,
     status: "DRAFT",
     publishedAt: null,
     cancelledAt: null,
@@ -167,6 +168,7 @@ describe("EventsService", () => {
         ),
       deleteTicketType: jest.fn().mockResolvedValue(undefined),
       deleteDraftEvent: jest.fn().mockResolvedValue(undefined),
+      eraseHolderDocuments: jest.fn().mockResolvedValue(undefined),
       lockCommittedQuantity: jest.fn().mockResolvedValue(0),
       recordCancellation: jest.fn().mockResolvedValue(undefined),
       reload: jest.fn().mockResolvedValue(current),
@@ -357,6 +359,50 @@ describe("EventsService", () => {
       await expect(service.publish(principal, eventId)).rejects.toMatchObject({
         response: { code: "event_cancelled" },
       });
+    });
+  });
+
+  describe("the CPF of the holders (SPEC-019 T6)", () => {
+    const ask = (requiresHolderDocument: boolean) =>
+      service.update(principal, eventId, { requiresHolderDocument });
+
+    it("is asked for while nothing is reserved or sold", async () => {
+      lock(event({ status: "PUBLISHED" }));
+
+      await ask(true);
+
+      expect(scope.lockCommittedQuantity).toHaveBeenCalledWith(ticketType().id);
+      expect(scope.updateEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ requiresHolderDocument: true }),
+      );
+      expect(scope.eraseHolderDocuments).not.toHaveBeenCalled();
+    });
+
+    it("is not asked for after the first one", async () => {
+      lock(event({ status: "PUBLISHED" }));
+      scope.lockCommittedQuantity.mockResolvedValue(1);
+
+      await expect(ask(true)).rejects.toMatchObject({ response: { code: "event_has_sales" } });
+      expect(scope.updateEvent).not.toHaveBeenCalled();
+    });
+
+    it("stops being asked for at any time, erasing the ones given", async () => {
+      lock(event({ status: "PUBLISHED", requiresHolderDocument: true }));
+      scope.lockCommittedQuantity.mockResolvedValue(1);
+
+      await ask(false);
+
+      expect(scope.eraseHolderDocuments).toHaveBeenCalledTimes(1);
+    });
+
+    it("changes nothing when the choice is the same", async () => {
+      lock(event({ status: "PUBLISHED", requiresHolderDocument: true }));
+      scope.lockCommittedQuantity.mockResolvedValue(1);
+
+      await ask(true);
+      await service.update(principal, eventId, { capacity: 400 });
+
+      expect(scope.eraseHolderDocuments).not.toHaveBeenCalled();
     });
   });
 

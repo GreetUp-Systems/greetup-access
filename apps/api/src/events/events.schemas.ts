@@ -45,6 +45,7 @@ export const updateEventSchema = z
     endsAt: endsAt.nullable().optional(),
     capacity: positiveInteger.optional(),
     refundPolicy: text(2_000).nullable().optional(),
+    requiresHolderDocument: z.boolean().optional(),
   })
   .strict()
   .refine(hasAtLeastOneField);

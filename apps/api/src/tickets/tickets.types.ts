@@ -31,8 +31,12 @@ export interface TicketView {
     address: string | null;
     coverUrl: string | null;
     city: CityView | null;
+    /** A change of holder also informs the CPF (SPEC-019 T2). */
+    requiresHolderDocument: boolean;
   };
   ticketType: { id: string; name: string };
+  /** Who uses it (SPEC-019); null for a ticket sold before the holders existed. */
+  holderName: string | null;
   purchaseId: string;
   issuedAt: string | null;
   onchain: TicketOnchainView | null;

@@ -2,6 +2,8 @@ import { Prisma, TenantContextService } from "@access/database";
 import { Injectable } from "@nestjs/common";
 
 import { type BlindPayPayin, type BlindPayPayinQuote } from "../common/blindpay/blindpay.types";
+import { currentHolders, insertHolders, lockHolderDocuments } from "../holders/holder-records";
+import { type HolderInput, type HolderSuggestionView } from "../holders/holders.types";
 
 const purchaseInclude = {
   tickets: { orderBy: { createdAt: "asc" } },
@@ -14,9 +16,11 @@ const purchaseInclude = {
       endsAt: true,
       venueName: true,
       address: true,
+      requiresHolderDocument: true,
     },
   },
   ticketType: { select: { id: true, name: true } },
+  holders: currentHolders,
 } satisfies Prisma.PurchaseInclude;
 
 export type PurchaseRecord = Prisma.PurchaseGetPayload<{ include: typeof purchaseInclude }>;
@@ -117,6 +121,52 @@ export class PurchasesRepository {
       transaction.purchase.findFirst({
         where: { id: purchaseId, buyerUserId: userId },
         include: purchaseInclude,
+      }),
+    );
+  }
+
+  /**
+   * Replaces the whole list of holders (SPEC-019 §6). `read` gets the order as it is while locked,
+   * and whatever it throws leaves the previous list in place.
+   */
+  saveHolders(
+    userId: string,
+    purchaseId: string,
+    read: (purchase: PurchaseRecord) => HolderInput[],
+  ): Promise<PurchaseRecord> {
+    const order = {
+      where: { id: purchaseId, buyerUserId: userId },
+      include: purchaseInclude,
+    } satisfies Prisma.PurchaseFindFirstOrThrowArgs;
+    return this.tenantContext.withUserContext(userId, async (transaction) => {
+      await transaction.$queryRaw`
+        SELECT "id" FROM "purchases"
+        WHERE "id" = ${purchaseId}::uuid AND "buyer_user_id" = ${userId}::uuid
+        FOR UPDATE
+      `;
+      const { eventId } = await transaction.purchase.findFirstOrThrow(order);
+      await lockHolderDocuments(transaction, eventId, "write_holders");
+      const holders = read(await transaction.purchase.findFirstOrThrow(order));
+      await transaction.ticketHolder.deleteMany({ where: { purchaseId, ticketId: null } });
+      await insertHolders(
+        transaction,
+        { purchaseId, eventId },
+        holders.map((holder, index) => ({ ...holder, position: index + 1 })),
+      );
+      return transaction.purchase.findFirstOrThrow(order);
+    });
+  }
+
+  /** The name last given to a holder with the account's own e-mail, in any order of the user. */
+  lastOwnName(
+    userId: string,
+    email: string,
+  ): Promise<Pick<HolderSuggestionView, "firstName" | "lastName"> | null> {
+    return this.tenantContext.withUserContext(userId, (transaction) =>
+      transaction.ticketHolder.findFirst({
+        where: { purchase: { buyerUserId: userId }, email },
+        select: { firstName: true, lastName: true },
+        orderBy: { createdAt: "desc" },
       }),
     );
   }

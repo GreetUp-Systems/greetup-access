@@ -267,6 +267,7 @@ describe("buyer tickets integration", () => {
       status: "pending_mint",
       event: { id: seeded.sooner.id, name: "Sooner", coverUrl: null, city: null },
       ticketType: { name: "Pista" },
+      holderName: null,
       onchain: null,
     });
     expect(response.body.tickets[1]).toMatchObject({
@@ -295,7 +296,7 @@ describe("buyer tickets integration", () => {
   it("returns the signed QR only for an issued ticket of the owner", async () => {
     const issued = await get(users.a, `/api/me/tickets/${seeded.issued.id}`).expect(200);
     const qr = app.get(TicketQrService);
-    expect(qr.verify(issued.body.qrToken as string, seeded.buyerA.id)).toBe(true);
+    expect(qr.verify(issued.body.qrToken as string, seeded.buyerA.id, null)).toBe(true);
     expect(issued.body.event.city).toEqual(saoPaulo);
 
     const pending = await get(users.a, `/api/me/tickets/${seeded.pending.id}`).expect(200);
