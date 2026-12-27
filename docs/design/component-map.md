@@ -516,6 +516,21 @@ entrou e "Usar outra conta". Um e-mail longo quebra a linha, sem corte, porque �
 `<CheckoutHeaderView email onSignIn onAccount>`: o cabeçalho focado do checkout no desktop
 (Navegação de `150:2242`), o logo e a conta ("Entrar" ou o e-mail, Fantasma M) (SPEC-016 S20).
 
+### Titulares · `holder-ticket.tsx`, `switch.tsx`, `reservation-time.tsx` e `styles/holders.css`
+
+| Figma                 | Nó       | Código                                                                                    |
+| --------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| Ingresso do titular   | `722:45` | `<HolderTicket state number name named detail openLabel onOpen>`, os campos no `children` |
+| Estado                |          | `state="empty" \| "open" \| "ready"` (Vazio, Preenchendo, Pronto)                         |
+| Linha de titular      | `722:51` | `<HolderRow number name detail action>`; a divisória vem sozinha a partir da segunda      |
+| Interruptor           | `722:7`  | dentro de `<SwitchOption>` (shadcn/ui Switch): 48 x 28, o botão de 20                     |
+| Opção com interruptor | `722:19` | Tipo = Interruptor é `<SwitchOption label description>`; Tipo = Fixa, `<FixedOption>`     |
+| Tempo da reserva      | `722:46` | `<ReservationTime seconds total>`; no pedido, `<OrderTime purchase>`                      |
+
+Quem usa cada ingresso (SPEC-019 19B). As telas são `HoldersView.tsx` (`724:3346`, `725:3899`) e
+`ReviewView.tsx` (`724:3998`, `725:4397`), com `<OrderSummary>` ao lado no desktop. Na opção com interruptor, a
+linha inteira é o botão.
+
 ### Etapa · `step.tsx` (composição com o Button)
 
 `<Steps>` com `<Step state number title detail action showLine>` (`294:71`):

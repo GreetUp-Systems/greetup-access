@@ -3,12 +3,12 @@
 > **Status:** 9A a 9E implementadas (9D no PR #34, 12/10/2026; 9E em 24/12/2026). A compra foi validada
 > no staging em 24/12/2026, antes da 9E; falta ver a 9E num Pix do staging (§11)
 >
-> **Versão:** 1.9 (9F: Meus ingressos no desenho aprovado, M20 a M27, aprovada em 26/12/2026); 1.8 (9E: a compra em movimento e o "Pagamento recebido", M14 a M19, aprovada em 24/12/2026);
+> **Versão:** 1.10 (os titulares entre a escolha e a revisão, SPEC-019 19B); 1.9 (9F: Meus ingressos no desenho aprovado, M20 a M27, aprovada em 26/12/2026); 1.8 (9E: a compra em movimento e o "Pagamento recebido", M14 a M19, aprovada em 24/12/2026);
 > 1.7 (a ativação da conta espera o ingresso sair); 1.6 (cópia recusada pelo navegador e a cidade na página do evento, achados na validação real);
 > 1.5 (decisões da 9D que o Figma não fechava, M7–M13); 1.4 (decisões da 9D, M1–M6); 1.3
 > (o "Entrar" fica na página; a capa no cartaz passa à SPEC-015 15D; 9D na moldura da SPEC-016 16A)
 >
-> **Atualizada em:** 26/12/2026
+> **Atualizada em:** 27/12/2026
 >
 > **Aprovada em:** 04/10/2026
 >
@@ -125,6 +125,7 @@ PR, em quatro checkpoints: 9D.0, a cidade no ingresso (SPEC-008 v1.5); 9D.1, as 
 | Escolher ingresso           | `/e/[slug]` (folha de vidro no celular, cartão lateral no desktop) | `139:928`  | `140:931`  |
 | Identificação · e-mail      | sobreposição (tela cheia no celular, janela no desktop)            | `145:1422` | `148:1945` |
 | Identificação · código      | idem                                                               | `145:1506` | `148:2183` |
+| Quem vai usar (SPEC-019)    | `/checkout/[purchaseId]`                                           | `724:3423` | `725:3900` |
 | Revisar pedido              | `/checkout/[purchaseId]`                                           | `145:1592` | `150:2242` |
 | Pix                         | `/checkout/[purchaseId]`                                           | `146:2348` | `150:2370` |
 | Pagamento confirmado        | `/checkout/[purchaseId]`                                           | `146:2411` | `150:2645` |
@@ -311,7 +312,7 @@ Tiradas da tabela "Regras de negócio em cada etapa" do FigJam, com a origem.
 | Escolha       | Tipo sem disponibilidade aparece "Esgotado" e não pode ser escolhido                                             | SPEC-004 v2.2 |
 | Pedido        | O preço mínimo do ingresso cobre o mínimo do Pix; se o câmbio passar da folga, a escolha mostra "Valor mínimo"   | D-26          |
 | Identificação | Código por e-mail antes do Pix; não há conta de convidado                                                        | D-21          |
-| Revisão       | Uma única linha "Taxa de serviço", paga pelo comprador; sem CPF                                                  | SPEC-005      |
+| Revisão       | Uma única linha "Taxa de serviço", paga pelo comprador; os titulares (SPEC-019)                                  | SPEC-005      |
 | Revisão       | O total exibido é o que será cobrado; se a cotação mudar, o novo total é mostrado antes de gerar o Pix           | A1            |
 | Estoque       | A reserva vale enquanto o Pix puder ser pago; pedido sem Pix libera o estoque em 10 min                          | SPEC-005      |
 | Pagamento     | A confirmação vem do webhook da BlindPay; falha ou devolução libera o estoque e mostra "Pagamento não concluído" | SPEC-005      |
