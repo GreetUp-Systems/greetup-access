@@ -42,6 +42,10 @@ class FakeTicketContract implements TicketContractGateway {
     this.events.set(eventId, { ...event, minted: event.minted + 1 });
     return { tokenId, transactionHash: tokenId.toString(16).padStart(64, "0") };
   }
+
+  checkIn(): never {
+    throw new Error("not used");
+  }
 }
 
 describe("MintTicketWorker integration", () => {

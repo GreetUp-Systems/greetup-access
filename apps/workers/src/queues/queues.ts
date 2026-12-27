@@ -7,6 +7,14 @@ export interface MintTicketJobData {
   outboxEventId: string;
 }
 
+// Same queue as the mint: one platform account signs both, one transaction at a time (SPEC-009 §7).
+export const RECORD_CHECK_IN_JOB = "RecordCheckInJob";
+
+export interface RecordCheckInJobData {
+  ticketId: string;
+  outboxEventId: string;
+}
+
 export const NOTIFICATIONS_QUEUE = "notifications";
 export const SEND_TICKETS_READY_JOB = "SendTicketsReadyJob";
 
@@ -15,9 +23,20 @@ export interface SendTicketsReadyJobData {
   outboxEventId: string;
 }
 
+export interface PublishOptions {
+  /** BullMQ priority: jobs without one go first, then from the lowest number up. */
+  priority?: number | undefined;
+}
+
 export interface QueuePublisher {
   /** Publishing twice with the same jobId must not create a second job. */
-  publish(queue: string, jobName: string, data: object, jobId: string): Promise<void>;
+  publish(
+    queue: string,
+    jobName: string,
+    data: object,
+    jobId: string,
+    options?: PublishOptions,
+  ): Promise<void>;
 }
 
 export const QUEUE_PUBLISHER = Symbol("QUEUE_PUBLISHER");

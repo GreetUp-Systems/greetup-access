@@ -1,7 +1,7 @@
 import { Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { type JobsOptions, Queue } from "bullmq";
 
-import { type QueuePublisher } from "./queues";
+import { type PublishOptions, type QueuePublisher } from "./queues";
 
 // Retries cover transient failures; exhausted jobs stay in the failed set as the alert (D-15).
 // Completed jobs are kept for a day so a republished jobId is still recognized.
@@ -18,8 +18,18 @@ export class BullMqPublisher implements QueuePublisher, OnModuleDestroy {
 
   constructor(private readonly redisUrl: string) {}
 
-  async publish(queue: string, jobName: string, data: object, jobId: string): Promise<void> {
-    await this.queueFor(queue).add(jobName, data, { ...defaultJobOptions, jobId });
+  async publish(
+    queue: string,
+    jobName: string,
+    data: object,
+    jobId: string,
+    { priority }: PublishOptions = {},
+  ): Promise<void> {
+    await this.queueFor(queue).add(jobName, data, {
+      ...defaultJobOptions,
+      jobId,
+      ...(priority === undefined ? {} : { priority }),
+    });
   }
 
   async onModuleDestroy(): Promise<void> {

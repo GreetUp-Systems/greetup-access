@@ -3,7 +3,11 @@ import { join } from "node:path";
 
 import { Spec } from "@stellar/stellar-sdk/contract";
 
-import { SorobanTicketContractGateway, uuidToBytes } from "./ticket-contract.gateway";
+import {
+  SorobanTicketContractGateway,
+  TicketContractError,
+  uuidToBytes,
+} from "./ticket-contract.gateway";
 
 const repositoryRoot = join(__dirname, "..", "..", "..", "..");
 const contractsDir = join(repositoryRoot, "packages", "contracts");
@@ -66,6 +70,74 @@ describe("TicketContract gateway", () => {
     expect(signature(spec, "mint")).toBe(
       "ticket_id:scSpecTypeBytesN,event_id:scSpecTypeBytesN,to:scSpecTypeAddress->scSpecTypeResult",
     );
+    expect(signature(spec, "ticket")).toBe("token_id:scSpecTypeU32->scSpecTypeResult");
+    expect(signature(spec, "check_in")).toBe("token_id:scSpecTypeU32->scSpecTypeResult");
+  });
+
+  describe("checkIn", () => {
+    const ok = <T>(value: T) => ({ isOk: () => true, unwrap: () => value });
+    const refused = (code: number) => ({ isOk: () => false, unwrapErr: () => ({ code }) });
+
+    function gatewayWith(methods: Record<string, jest.Mock>): SorobanTicketContractGateway {
+      const gateway = new SorobanTicketContractGateway({
+        contractId: `C${"A".repeat(55)}`,
+        rpcUrl: "https://soroban-testnet.stellar.org",
+        networkPassphrase: "Test SDF Network ; September 2015",
+        signerSecretKey: "",
+      });
+      (gateway as unknown as { client: Promise<unknown> }).client = Promise.resolve(methods);
+      return gateway;
+    }
+
+    const ticket = (checkedIn: boolean) =>
+      jest.fn().mockResolvedValue({ result: ok({ checked_in: checkedIn }) });
+
+    it("sends the check-in of a ticket still out", async () => {
+      const signAndSend = jest
+        .fn()
+        .mockResolvedValue({ result: ok(null), sendTransactionResponse: { hash: "h" } });
+      const checkIn = jest.fn().mockResolvedValue({ result: ok(null), signAndSend });
+
+      await expect(
+        gatewayWith({ ticket: ticket(false), check_in: checkIn }).checkIn(7),
+      ).resolves.toEqual({ transactionHash: "h" });
+      expect(checkIn).toHaveBeenCalledWith({ token_id: 7 }, { fee: "100000" });
+      expect(signAndSend).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends nothing for a ticket the contract already let in", async () => {
+      const checkIn = jest.fn();
+
+      await expect(
+        gatewayWith({ ticket: ticket(true), check_in: checkIn }).checkIn(7),
+      ).resolves.toEqual({ transactionHash: null });
+      expect(checkIn).not.toHaveBeenCalled();
+    });
+
+    it("takes AlreadyCheckedIn as done and any other refusal as an error", async () => {
+      const refusing = (code: number) =>
+        gatewayWith({
+          ticket: ticket(false),
+          check_in: jest.fn().mockResolvedValue({ result: refused(code) }),
+        });
+
+      await expect(refusing(1005).checkIn(7)).resolves.toEqual({ transactionHash: null });
+      await expect(refusing(1004).checkIn(7)).rejects.toEqual(
+        new TicketContractError("check_in", 1004),
+      );
+    });
+
+    it("lets a network failure through, to be retried", async () => {
+      const failure = new Error("socket hang up");
+      const signAndSend = jest.fn().mockRejectedValue(failure);
+
+      await expect(
+        gatewayWith({
+          ticket: ticket(false),
+          check_in: jest.fn().mockResolvedValue({ result: ok(null), signAndSend }),
+        }).checkIn(7),
+      ).rejects.toBe(failure);
+    });
   });
 
   it("points the workers at the contract recorded by Caatinga", () => {

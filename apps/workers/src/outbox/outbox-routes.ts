@@ -2,6 +2,8 @@ import {
   MINT_TICKET_JOB,
   type MintTicketJobData,
   NOTIFICATIONS_QUEUE,
+  RECORD_CHECK_IN_JOB,
+  type RecordCheckInJobData,
   SEND_TICKETS_READY_JOB,
   type SendTicketsReadyJobData,
   TICKETS_QUEUE,
@@ -10,6 +12,8 @@ import {
 export interface OutboxRoute {
   queue: string;
   job: string;
+  /** Only for jobs that can wait for the others of the queue. */
+  priority?: number;
   data(eventId: string, payload: unknown): object | undefined;
 }
 
@@ -37,6 +41,16 @@ export function buildOutboxRoutes(options: { notifications: boolean }): OutboxRo
       data: (outboxEventId, payload): MintTicketJobData | undefined => {
         const purchaseId = stringField(payload, "purchaseId");
         return purchaseId === undefined ? undefined : { purchaseId, outboxEventId };
+      },
+    },
+    // Whoever buys during the event does not wait for the door's queue (SPEC-009 C4).
+    "checkin.registered": {
+      queue: TICKETS_QUEUE,
+      job: RECORD_CHECK_IN_JOB,
+      priority: 10,
+      data: (outboxEventId, payload): RecordCheckInJobData | undefined => {
+        const ticketId = stringField(payload, "ticketId");
+        return ticketId === undefined ? undefined : { ticketId, outboxEventId };
       },
     },
   };
