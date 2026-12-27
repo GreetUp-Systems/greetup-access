@@ -229,6 +229,9 @@ Cria o evento em `draft` e gera o slug. Não exige `ready`. Retorna `201` com a 
 
 Lista os eventos do produtor autenticado, mais recentes primeiro, sem paginação.
 
+Cada evento traz `door`, com a hora em que a entrada abre e fecha, `null` em rascunho e cancelado
+(SPEC-009 C2).
+
 ### `GET /api/events/:id`
 
 Visão privada do evento com seus tipos. Evento de outro produtor responde `404`.
