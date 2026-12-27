@@ -2,11 +2,14 @@ import {
   brasiliaDay,
   formatAmount,
   formatAvailability,
+  formatClock,
   formatDayMonth,
   formatDaysUntil,
   formatEventDay,
   formatEventEnd,
   formatEventStart,
+  formatHour,
+  formatNearDay,
   formatPrice,
   formatReais,
   formatShortDate,
@@ -22,6 +25,27 @@ describe("formatPrice", () => {
     expect(formatPrice(4_000)).toBe("R$ 40,00");
     expect(formatPrice(123_456)).toBe("R$ 1.234,56");
     expect(formatPrice(5)).toBe("R$ 0,05");
+  });
+});
+
+describe("the door's times", () => {
+  // 21h05 of October 12 in Brasília, already the 13th in UTC.
+  const start = "2026-10-13T00:05:00.000Z";
+
+  it("writes the hour of the door and the minute of an entry", () => {
+    expect(formatHour("2026-10-12T12:00:00.000Z")).toBe("9h");
+    expect(formatHour(start)).toBe("21h05");
+    expect(formatClock(start)).toBe("21:05");
+    expect(formatClock("2026-10-13T03:18:00.000Z")).toBe("0:18");
+  });
+
+  it("names the day as seen from now, by Brasília's calendar", () => {
+    const at = (iso: string): string => formatNearDay(start, new Date(iso));
+    expect(at("2026-10-12T03:00:00.000Z")).toBe("Hoje");
+    expect(at("2026-10-13T02:59:00.000Z")).toBe("Hoje");
+    expect(at("2026-10-13T03:00:00.000Z")).toBe("Ontem");
+    expect(at("2026-10-12T02:59:00.000Z")).toBe("Amanhã");
+    expect(at("2026-10-01T12:00:00.000Z")).toBe("Seg, 12 out");
   });
 });
 

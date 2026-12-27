@@ -144,6 +144,23 @@ export function formatDaysUntil(startsAt: string, now: Date): string {
   return days === 1 ? "Amanhã" : `Em ${days} dias`;
 }
 
+/** "21h", "21h30": a time of the day, in Brasília. */
+export function formatHour(iso: string): string {
+  return time(parts(iso));
+}
+
+/** "21:41": the moment of an entry, in Brasília. */
+export function formatClock(iso: string): string {
+  const p = parts(iso);
+  return `${p.hour}:${p.minute}`;
+}
+
+/** "Hoje", "Ontem", "Amanhã" or "Seg, 12 out": the day of an event as seen from now, in Brasília. */
+export function formatNearDay(iso: string, now: Date): string {
+  const days = Math.round((calendarDay(iso) - calendarDay(now.toISOString())) / 86_400_000);
+  return { "-1": "Ontem", 0: "Hoje", 1: "Amanhã" }[days] ?? formatShortDate(iso);
+}
+
 /** "Seg, 12 out · 21h": the start on an event card (Figma: Cartão de evento, 154:601). */
 export function formatShortDateTime(startsAt: string): string {
   return `${formatShortDate(startsAt)} · ${time(parts(startsAt))}`;
