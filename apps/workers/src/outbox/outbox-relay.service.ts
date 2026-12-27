@@ -55,7 +55,9 @@ export class OutboxRelayService {
           }
 
           try {
-            await this.publisher.publish(route.queue, route.job, data, event.id);
+            await this.publisher.publish(route.queue, route.job, data, event.id, {
+              priority: route.priority,
+            });
             await transaction.outboxEvent.update({
               where: { id: event.id },
               data: { status: "PROCESSED", processedAt: new Date(), lastError: null },

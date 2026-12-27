@@ -49,6 +49,8 @@ export interface EventSummaryView {
   capacity: number;
   refundPolicy: string | null;
   status: EventStatusView;
+  /** When its tickets are read at the entrance (SPEC-009 C2); null for a draft or cancelled event. */
+  door: { opensAt: string; closesAt: string } | null;
   publishedAt: string | null;
   cancelledAt: string | null;
   createdAt: string;

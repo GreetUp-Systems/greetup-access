@@ -2,6 +2,9 @@ import { type ApiConfig } from "@access/config";
 import { DynamicModule, Module } from "@nestjs/common";
 
 import { UsersModule } from "../users/users.module";
+import { CheckInsController } from "./check-ins.controller";
+import { CheckInsRepository } from "./check-ins.repository";
+import { CheckInsService } from "./check-ins.service";
 import { TicketQrService } from "./ticket-qr.service";
 import { TicketsController } from "./tickets.controller";
 import { TicketsRepository } from "./tickets.repository";
@@ -14,11 +17,13 @@ export class TicketsModule {
     return {
       module: TicketsModule,
       imports: [UsersModule],
-      controllers: [TicketsController],
+      controllers: [TicketsController, CheckInsController],
       providers: [
         TicketsRepository,
         TicketsService,
         TicketQrService,
+        CheckInsRepository,
+        CheckInsService,
         {
           provide: TICKETS_CONFIG,
           useValue: {

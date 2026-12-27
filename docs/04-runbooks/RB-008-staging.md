@@ -165,3 +165,18 @@ Sintoma: conta patrocinadora ou contrato inexistente, e toda ativação ou emiss
 | Capa não envia                                         | CORS do bucket sem o endereço do `web`.                                                   |
 | Pagamento não confirma                                 | Webhook da BlindPay com endereço ou segredo errado: veja as respostas 401 no painel dela. |
 | Tudo fora do ar de repente                             | Teto de gasto atingido no Railway.                                                        |
+| Entrada registrada no app e ausente na Stellar         | Fila atrasada ou `RecordCheckInJob` esgotado: consulte as pendentes, abaixo.              |
+
+Entradas que ainda não chegaram à Stellar (SPEC-009 §7). A pessoa entrou do mesmo jeito; o que falta é o
+registro na rede:
+
+```sql
+SELECT "ticket_id", "checked_in_at"
+FROM "ticket_check_ins"
+WHERE "chain_recorded_at" IS NULL
+ORDER BY "checked_in_at";
+```
+
+Linhas de poucos minutos são a fila andando, uma transação por vez. As mais antigas têm um `RecordCheckInJob`
+falho na fila `tickets`; depois de corrigir a causa, repetir o job é seguro, porque ele consulta o contrato
+antes de enviar.

@@ -1,8 +1,9 @@
 # SPEC-009 — Entrada no evento (check-in online)
 
-> **Status:** aprovada; 9A em implementação
+> **Status:** aprovada; 9A implementada, 9B e 9C a seguir
 >
-> **Versão:** 2.0 (reescrita para a fase 1, só online)
+> **Versão:** 2.1 (ajustes da 9A: nomes na API, evento sem porta e o que fica fora do log); 2.0 (reescrita para a
+> fase 1, só online)
 >
 > **Atualizada em:** 27/12/2026
 >
@@ -100,7 +101,7 @@ fonte do horário da porta para as telas.
 
 ```json
 {
-  "door": { "state": "not_open | open | closed", "opensAt": "ISO-8601", "closesAt": "ISO-8601" },
+  "door": { "state": "not_open | open | closed", "opensAt": "ISO-8601", "closesAt": "ISO-8601" } | null,
   "sold": 120,
   "entered": 38,
   "ticketTypes": [{ "id": "uuid", "name": "Pista", "sold": 90, "entered": 29 }],
@@ -125,19 +126,22 @@ exatamente um dos dois. Toda leitura entendida responde `200` com o resultado:
 | `invalid`      | Formato, assinatura ou código que não vale nesta entrada (C7) | nada                               |
 
 `ticket` é `{ code, ticketType }`. Porta fora do horário responde `409 door_not_open` ou `409 door_closed`,
-com `opensAt` e `closesAt`. Corpo malformado responde `400`.
+com `opensAt` e `closesAt`; rascunho e evento cancelado respondem `409 event_without_door`. Corpo malformado
+responde `400 invalid_check_in`.
 
 Ordem: porta, formato do token, ingresso do produtor, assinatura (`TicketQrService.verify` com o dono
 atual), evento, entrada. A assinatura vem antes do evento, para um token forjado nunca revelar nada. Só a
 entrada inserida grava `checkin.registered` (`{ ticketId, checkInId }`,
-`deduplicationKey = checkin.registered:<ticketId>`). O horário é o do servidor.
+`deduplicationKey = ticket:<ticketId>:checked_in:v1`). O horário é o do servidor.
 
-O token e o código nunca vão para o log.
+O token e o e-mail nunca vão para o log. O código pode aparecer no endereço de uma requisição: sozinho ele
+não prova nada (C5).
 
 ### `GET /api/events/:id/entry/tickets/:code`
 
-Para o código digitado: `{ code, ticketType, buyerEmailMasked, checkedInAt | null }`, ou
-`404 ticket_not_found`. Vale só com a porta aberta. A máscara mostra até 3 letras do nome do e-mail (1,
+Para o código digitado: `{ code, ticketType, holderEmailMasked, checkedInAt | null }`, ou
+`404 ticket_not_found`. O e-mail é o do dono atual do ingresso, hoje sempre quem comprou. Vale só com a porta
+aberta. A máscara mostra até 3 letras do nome do e-mail (1,
 quando ele tem 3 ou menos) e o domínio inteiro; o e-mail completo não sai da API.
 
 ## 7. Registro na Stellar (9A)
@@ -151,7 +155,8 @@ quando ele tem 3 ou menos) e o domínio inteiro; o e-mail completo não sai da A
   `AlreadyCheckedIn` (1005) também é sucesso.
 - O serviço lê a entrada; com `chainRecordedAt` preenchido, termina. Depois grava hash e horário.
 - Falha de rede segue as 8 tentativas com espera crescente. Falha definitiva deixa `chain_recorded_at`
-  vazio e um erro no log; a entrada continua valendo. O runbook traz a consulta das pendentes.
+  vazio e um erro no log; a entrada continua valendo. O [RB-008](../04-runbooks/RB-008-staging.md) §8 traz a
+  consulta das pendentes.
 
 ## 8. Telas do produtor (9B)
 
@@ -240,7 +245,7 @@ participantes com busca (SPEC-012), leitores USB e transferência entre pessoas.
 - [ ] 9A, 9B e 9C em PRs próprios, com os testes do §11 passando
 - [ ] Nenhum ingresso entra duas vezes em nenhum teste de concorrência
 - [ ] Entrada registrada na Testnet, com o hash no banco
-- [ ] Token, código e e-mail fora dos logs
+- [ ] Token e e-mail fora dos logs
 - [ ] Telas no Figma e no mapa de componentes, comparadas em 360 e 1440
 - [ ] Validação real no staging com dois celulares
 - [ ] OVERVIEW, SPEC-008, SPEC-014, SPEC-015 e runbook atualizados

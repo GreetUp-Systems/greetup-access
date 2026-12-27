@@ -1,12 +1,19 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { type Job, UnrecoverableError, Worker } from "bullmq";
 
-import { MINT_TICKET_JOB, type MintTicketJobData, TICKETS_QUEUE } from "../queues/queues";
+import {
+  MINT_TICKET_JOB,
+  type MintTicketJobData,
+  RECORD_CHECK_IN_JOB,
+  type RecordCheckInJobData,
+  TICKETS_QUEUE,
+} from "../queues/queues";
 import { MintTicketsService } from "./mint-tickets.service";
+import { RecordCheckInService } from "./record-check-in.service";
 
 /**
- * Consumes the tickets queue. Concurrency 1: every mint is signed by the same platform account,
- * so serial submissions avoid sequence-number conflicts.
+ * Consumes the tickets queue: mints and check-ins. Concurrency 1: the same platform account signs
+ * both, so serial submissions avoid sequence-number conflicts.
  */
 @Injectable()
 export class MintTicketWorker implements OnModuleInit, OnModuleDestroy {
@@ -16,6 +23,7 @@ export class MintTicketWorker implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly redisUrl: string,
     private readonly mintTickets: MintTicketsService,
+    private readonly recordCheckIns: RecordCheckInService,
   ) {}
 
   onModuleInit(): void {
@@ -35,13 +43,24 @@ export class MintTicketWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   async process(job: Job): Promise<string> {
-    if (job.name !== MINT_TICKET_JOB) {
-      throw new UnrecoverableError(`unknown_job:${job.name}`);
+    switch (job.name) {
+      case MINT_TICKET_JOB: {
+        const { purchaseId } = job.data as Partial<MintTicketJobData>;
+        return this.mintTickets.mintPurchase(this.requireId(purchaseId));
+      }
+      case RECORD_CHECK_IN_JOB: {
+        const { ticketId } = job.data as Partial<RecordCheckInJobData>;
+        return this.recordCheckIns.record(this.requireId(ticketId));
+      }
+      default:
+        throw new UnrecoverableError(`unknown_job:${job.name}`);
     }
-    const data = job.data as Partial<MintTicketJobData>;
-    if (typeof data.purchaseId !== "string") {
+  }
+
+  private requireId(id: unknown): string {
+    if (typeof id !== "string") {
       throw new UnrecoverableError("invalid_job_data");
     }
-    return this.mintTickets.mintPurchase(data.purchaseId);
+    return id;
   }
 }

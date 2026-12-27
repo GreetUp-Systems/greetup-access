@@ -9,6 +9,8 @@ import {
 import { MintTicketWorker } from "./mint-ticket.worker";
 import { MintTicketsRepository } from "./mint-tickets.repository";
 import { MintTicketsService } from "./mint-tickets.service";
+import { RecordCheckInRepository } from "./record-check-in.repository";
+import { RecordCheckInService } from "./record-check-in.service";
 
 @Module({})
 export class TicketsModule {
@@ -33,11 +35,13 @@ export class TicketsModule {
         },
         MintTicketsRepository,
         MintTicketsService,
+        RecordCheckInRepository,
+        RecordCheckInService,
         {
           provide: MintTicketWorker,
-          useFactory: (service: MintTicketsService) =>
-            new MintTicketWorker(config.redisUrl, service),
-          inject: [MintTicketsService],
+          useFactory: (mintTickets: MintTicketsService, recordCheckIns: RecordCheckInService) =>
+            new MintTicketWorker(config.redisUrl, mintTickets, recordCheckIns),
+          inject: [MintTicketsService, RecordCheckInService],
         },
       ],
     };

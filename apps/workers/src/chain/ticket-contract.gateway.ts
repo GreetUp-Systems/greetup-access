@@ -13,11 +13,19 @@ export interface MintResult {
   transactionHash: string | null;
 }
 
-/** The three TicketContract calls the MintTicketWorker needs (SPEC-006 §5). */
+export interface CheckInResult {
+  /** Null when the contract already had the check-in and no transaction was sent. */
+  transactionHash: string | null;
+}
+
+const alreadyCheckedIn = 1005;
+
+/** The TicketContract calls of the tickets queue (SPEC-006 §5, SPEC-009 §7). */
 export interface TicketContractGateway {
   event(eventId: string): Promise<OnChainEvent | null>;
   setEventCapacity(eventId: string, capacity: number): Promise<void>;
   mint(ticketId: string, eventId: string, to: string): Promise<MintResult>;
+  checkIn(tokenId: number): Promise<CheckInResult>;
 }
 
 export const TICKET_CONTRACT_GATEWAY = Symbol("TICKET_CONTRACT_GATEWAY");
@@ -126,6 +134,29 @@ export class SorobanTicketContractGateway implements TicketContractGateway {
       tokenId: this.unwrap("mint", sent.result),
       transactionHash: sent.sendTransactionResponse?.hash ?? null,
     };
+  }
+
+  // Like the mint, a retried job finds out by a free read that the previous attempt got through.
+  async checkIn(tokenId: number): Promise<CheckInResult> {
+    const read = await this.method<ContractResult<{ checked_in?: unknown }>>("ticket")({
+      token_id: tokenId,
+    });
+    if (this.unwrap("ticket", read.result).checked_in === true) {
+      return { transactionHash: null };
+    }
+
+    try {
+      const call = await this.method<ContractResult<null>>("check_in")({ token_id: tokenId });
+      this.unwrap("check_in", call.result);
+      const sent = await call.signAndSend();
+      this.unwrap("check_in", sent.result);
+      return { transactionHash: sent.sendTransactionResponse?.hash ?? null };
+    } catch (error) {
+      if (error instanceof TicketContractError && error.contractCode === alreadyCheckedIn) {
+        return { transactionHash: null };
+      }
+      throw error;
+    }
   }
 
   private method<T>(name: string): DynamicMethod<T> {

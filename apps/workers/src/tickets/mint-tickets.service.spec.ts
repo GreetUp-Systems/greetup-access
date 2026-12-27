@@ -81,6 +81,7 @@ describe("MintTicketsService", () => {
         .mockImplementation(() =>
           Promise.resolve({ tokenId: (nextToken += 1), transactionHash: "h".repeat(64) }),
         ),
+      checkIn: jest.fn(),
     };
     service = new MintTicketsService(repository as unknown as MintTicketsRepository, contract);
   });

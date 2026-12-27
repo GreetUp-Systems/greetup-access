@@ -12,9 +12,14 @@ import {
   MINT_TICKET_JOB,
   NOTIFICATIONS_QUEUE,
   type QueuePublisher,
+  RECORD_CHECK_IN_JOB,
   SEND_TICKETS_READY_JOB,
   TICKETS_QUEUE,
 } from "../src/queues/queues";
+
+import { MintTicketWorker } from "../src/tickets/mint-ticket.worker";
+import { type MintTicketsService } from "../src/tickets/mint-tickets.service";
+import { type RecordCheckInService } from "../src/tickets/record-check-in.service";
 
 const ownerDatabaseUrl = "postgresql://test:test@localhost:5433/access_test";
 const workerDatabaseUrl = "postgresql://access_worker_login:test_worker@localhost:5433/access_test";
@@ -79,6 +84,39 @@ describe("OutboxRelay integration", () => {
     await expect(
       ownerPrisma.outboxEvent.findUniqueOrThrow({ where: { id: unrouted.id } }),
     ).resolves.toMatchObject({ status: "PENDING" });
+  });
+
+  it("publishes checkin.registered for the contract, behind every mint", async () => {
+    const ticketId = randomUUID();
+    const entered = await outboxEvent("checkin.registered", {
+      ticketId,
+      checkInId: randomUUID(),
+    });
+    const bought = await outboxEvent("payment.confirmed", { purchaseId: randomUUID() });
+    await expect(relay.relayOnce()).resolves.toBe(2);
+
+    const job = await ticketsQueue.getJob(entered.id);
+    expect(job?.name).toBe(RECORD_CHECK_IN_JOB);
+    expect(job?.data).toEqual({ ticketId, outboxEventId: entered.id });
+
+    // The entry was queued first, and the purchase made during the event still goes ahead of it.
+    const order: string[] = [];
+    const worker = new MintTicketWorker(
+      redisUrl,
+      { mintPurchase: async () => order.push("mint") } as unknown as MintTicketsService,
+      { record: async () => order.push("check-in") } as unknown as RecordCheckInService,
+    );
+    worker.onModuleInit();
+    try {
+      const deadline = Date.now() + 5_000;
+      while (order.length < 2 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    } finally {
+      await worker.onModuleDestroy();
+    }
+    expect(order).toEqual(["mint", "check-in"]);
+    await expect(ticketsQueue.getJob(bought.id)).resolves.toBeDefined();
   });
 
   it("routes ticket.issued to the notifications queue only while e-mail is on", async () => {
