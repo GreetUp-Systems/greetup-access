@@ -1,0 +1,60 @@
+/*
+ * Who uses each ticket (SPEC-019 19B): the ticket that opens for its fields, its perforation, and the
+ * ring of the reservation.
+ */
+
+/* The ticket being filled in has the light of the cover on its stub, fading over the fields. */
+@utility holder-ticket {
+  & > .cover-tint {
+    mask-image: linear-gradient(var(--color-bg-canvas), transparent 70%);
+  }
+}
+
+/* The stub is torn from the ticket along it. */
+@utility holder-perforation {
+  align-self: stretch;
+  flex-shrink: 0;
+  border-inline-start: var(--stroke-focus) dashed var(--color-border-strong);
+  opacity: 0.6;
+}
+
+/* The fields come from under the stub as the ticket opens. */
+@keyframes holder-fields {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@utility holder-fields {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: holder-fields var(--duration-entrada) var(--easing-entrada);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holder-fields {
+    animation: none;
+  }
+}
+
+@utility reservation-ring {
+  fill: none;
+  stroke-width: 2.8;
+  transform: rotate(-90deg);
+
+  & > circle {
+    stroke: var(--color-border-subtle);
+  }
+
+  & > circle + circle {
+    stroke: var(--color-border-accent);
+    stroke-linecap: round;
+    transition: stroke-dasharray 1s linear;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & > circle + circle {
+      transition: none;
+    }
+  }
+}

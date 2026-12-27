@@ -23,7 +23,8 @@ export type EventFormField =
   | "city"
   | "address"
   | "description"
-  | "refundPolicy";
+  | "refundPolicy"
+  | "holderDocument";
 
 export type EventSaveProblem =
   { kind: "field"; field: EventFormField; message: string } | { kind: "gone" } | { kind: "failed" };
@@ -57,6 +58,9 @@ export function eventSaveProblem(error: unknown, seats = 0): EventSaveProblem {
   }
   if (isApiError(error, 422, "ticket_quantity_exceeds_capacity")) {
     return { kind: "field", field: "capacity", message: eventMessages.capacityBelowTypes(seats) };
+  }
+  if (isApiError(error, 409, "event_has_sales")) {
+    return { kind: "field", field: "holderDocument", message: eventMessages.holderDocument };
   }
   if (isApiError(error, 400, "invalid_event")) {
     for (const name of fieldsOf(error)) {

@@ -57,6 +57,7 @@ import {
   UserFill,
   WalletFill,
 } from "@access/ui/components/fill-icons";
+import { HolderRow, HolderTicket } from "@access/ui/components/holder-ticket";
 import { Input, type InputProps } from "@access/ui/components/input";
 import { NumberStepper } from "@access/ui/components/number-stepper";
 import { PublishArch } from "@access/ui/components/publish-arch";
@@ -75,6 +76,7 @@ import { NativeSelect, NativeSelectOption } from "@access/ui/components/native-s
 import { Pix, type PixState } from "@access/ui/components/pix";
 import { Progress } from "@access/ui/components/progress";
 import { QrPlate } from "@access/ui/components/qr-plate";
+import { ReservationTime } from "@access/ui/components/reservation-time";
 import { SegmentedControl, SegmentedControlItem } from "@access/ui/components/segmented-control";
 import {
   Sidebar,
@@ -90,6 +92,7 @@ import {
   SidebarTrigger,
 } from "@access/ui/components/sidebar";
 import { Step, Steps, type StepState } from "@access/ui/components/step";
+import { FixedOption, SwitchOption } from "@access/ui/components/switch";
 import { TabBar, TabBarItem } from "@access/ui/components/tab-bar";
 import { Tabs, TabsList, TabsTrigger } from "@access/ui/components/tabs";
 import { Ticket as TicketCard, type TicketState } from "@access/ui/components/ticket";
@@ -1064,6 +1067,61 @@ export function Catalog({
         <div className="grid gap-6">
           <CheckoutHeaderView email={null} onSignIn={noop} onAccount={noop} />
           <CheckoutHeaderView email="voce@email.com" onSignIn={noop} onAccount={noop} />
+        </div>
+      </Section>
+
+      <Section id="holders" title="Titulares">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid content-start gap-3">
+            {(["empty", "open", "ready"] as const).map((state, index) => (
+              <HolderTicket
+                key={state}
+                state={state}
+                number={index + 1}
+                name={state === "empty" ? "Ingresso 1" : "João Pedro Teixeira"}
+                named={state !== "empty"}
+                detail={state === "ready" ? "joao@email.com" : "Pista"}
+                openLabel={`Ingresso ${index + 1}`}
+                onOpen={noop}
+              >
+                <SwitchOption
+                  label="Este é meu"
+                  description="Usa os dados da sua conta"
+                  defaultChecked
+                />
+              </HolderTicket>
+            ))}
+          </div>
+          <div className="grid content-start gap-3">
+            <FixedOption label="Nome e sobrenome" description="Aparecem na entrada" />
+            {([false, true] as const).map((disabled) => (
+              <SwitchOption
+                key={String(disabled)}
+                label="CPF"
+                description="Para conferir o número na entrada. A compra fica mais longa."
+                disabled={disabled}
+              />
+            ))}
+            <div className="flex gap-3">
+              <ReservationTime seconds={468} total={600} />
+              <ReservationTime seconds={0} total={600} />
+            </div>
+            <ul>
+              {["Marina Alves", "João Pedro Teixeira"].map((name, index) => (
+                <HolderRow
+                  key={name}
+                  number={index + 1}
+                  name={name}
+                  detail="nome@email.com"
+                  action={
+                    <Button variant="ghost" size="s">
+                      Editar
+                    </Button>
+                  }
+                />
+              ))}
+            </ul>
+          </div>
         </div>
       </Section>
 

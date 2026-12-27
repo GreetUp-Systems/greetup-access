@@ -1,5 +1,7 @@
 "use client";
 
+import { FieldError } from "@access/ui/components/field";
+import { FixedOption, SwitchOption } from "@access/ui/components/switch";
 import { useRef, useState } from "react";
 
 import type { EventCategory } from "../../../_lib/api/producer";
@@ -8,6 +10,7 @@ import type { EventFormField } from "../../../_lib/producer/event-errors";
 import {
   capacityProblem,
   draftChanges,
+  eventMessages,
   locationChanges,
   locationFromEvent,
   minimumCapacity,
@@ -33,6 +36,7 @@ const descriptions: Record<EditableSection, string> = {
   nome: "Aparecem no site e na página do evento.",
   data: "Horário de Brasília.",
   capacidade: "Quantas pessoas o evento comporta.",
+  titulares: "O que cada comprador preenche, por ingresso, antes de pagar.",
   local: "Onde o evento acontece.",
   capa: "Aparece no site, na página do evento e no ingresso.",
   descricao: "Aparecem na página do evento, antes da compra.",
@@ -44,6 +48,8 @@ interface EditProps {
   /** Without saving: "Cancelar", the close and the back. */
   onClose: () => void;
   onSaved: () => void;
+  /** Someone already bought. */
+  sold: boolean;
 }
 
 /** Saving an edition: the changes, the field the API points at, or the notice. */
@@ -208,6 +214,56 @@ function EditCapacity(props: EditProps) {
   );
 }
 
+/** The name and the e-mail always; the CPF only before the first sale (SPEC-019 T2 and T6). */
+function EditHolders(props: EditProps) {
+  const { event, onSaved, sold } = props;
+  const [asked, setAsked] = useState(event.requiresHolderDocument);
+  const { errors, settle, set } = useFieldErrors<"holderDocument">();
+  const { save, saving, notice } = useSave(event, onSaved, (field, message) => {
+    if (field === "holderDocument") {
+      set(field, message);
+      setAsked(false);
+    }
+  });
+  const locked = sold && !event.requiresHolderDocument;
+  const note = locked
+    ? eventMessages.holderDocument
+    : event.requiresHolderDocument && !asked
+      ? "Ao salvar, os CPFs que já foram informados são apagados."
+      : "Depois da primeira venda, o CPF não pode mais ser ligado: quem já comprou não informou.";
+  return (
+    <PartWindow
+      {...windowOf("titulares", props)}
+      descriptionShown
+      saving={saving}
+      onSubmit={() =>
+        save(asked === event.requiresHolderDocument ? {} : { requiresHolderDocument: asked })
+      }
+    >
+      {notice}
+      <div className="flex flex-col gap-2">
+        <FixedOption label="Nome e sobrenome" description="Aparecem na entrada" />
+        <FixedOption label="E-mail" description="O contato do titular" />
+        <SwitchOption
+          label="CPF"
+          description="Para conferir o número na entrada. A compra fica mais longa."
+          checked={asked}
+          disabled={locked}
+          onCheckedChange={(next) => {
+            setAsked(next);
+            settle({});
+          }}
+        />
+      </div>
+      {errors.holderDocument === undefined ? (
+        <p className="type-body-s text-text-tertiary">{note}</p>
+      ) : (
+        <FieldError>{errors.holderDocument}</FieldError>
+      )}
+    </PartWindow>
+  );
+}
+
 function EditLocation(props: EditProps) {
   const { event, onSaved } = props;
   const [form, setForm] = useState(() => locationFromEvent(event));
@@ -273,6 +329,8 @@ export function EditPart({ section, ...props }: EditProps & { section: EditableS
       return <EditSchedule {...props} />;
     case "capacidade":
       return <EditCapacity {...props} />;
+    case "titulares":
+      return <EditHolders {...props} />;
     case "local":
       return <EditLocation {...props} />;
     case "descricao":

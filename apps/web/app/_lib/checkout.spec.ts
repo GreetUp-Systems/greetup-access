@@ -40,6 +40,9 @@ const purchase: PurchaseView = {
   pixCode: null,
   paymentReceived: false,
   createdAt: "2026-10-05T12:00:00.000Z",
+  reservedUntil: "2026-10-05T12:10:00.000Z",
+  requiresHolderDocument: false,
+  holders: [],
   tickets: [],
 };
 
@@ -106,13 +109,25 @@ describe("activationDue", () => {
 describe("purchaseScene", () => {
   const scene = (
     status: PurchaseView["status"],
-    { paymentReceived = false, generating = false, ticket = undefined as unknown } = {},
+    {
+      paymentReceived = false,
+      generating = false,
+      ticket = undefined as unknown,
+      holdersReady = true,
+    } = {},
   ) =>
     purchaseScene(
       { status, paymentReceived },
       generating,
       ticket as { status: string } | null | undefined,
+      holdersReady,
     );
+
+  it("asks who uses each ticket before the review, and never after the Pix", () => {
+    expect(scene("initiated", { holdersReady: false })).toBe("holders");
+    expect(scene("awaiting_payment", { holdersReady: false })).toBe("waiting");
+    expect(scene("payment_failed", { holdersReady: false })).toBe("failed");
+  });
 
   it("follows the order from the review to the issue", () => {
     expect(scene("initiated")).toBe("review");

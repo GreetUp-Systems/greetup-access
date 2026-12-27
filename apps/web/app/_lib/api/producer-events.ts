@@ -18,6 +18,8 @@ export interface EventDetail extends EventSummary {
   ticketTypes: TicketType[];
   /** `TICKET_MIN_PRICE_CENTS`, shown by the ticket type form. */
   ticketMinPriceCents: number;
+  /** Each ticket's holder also gives the CPF (SPEC-019 T2). */
+  requiresHolderDocument: boolean;
 }
 
 /** The draft's three questions (SPEC-015 C1); the rest is added later. */
@@ -47,6 +49,7 @@ export interface UpdateEventInput {
   address?: string | null;
   description?: string | null;
   refundPolicy?: string | null;
+  requiresHolderDocument?: boolean;
 }
 
 export interface CreateTicketTypeInput {
@@ -86,7 +89,8 @@ export function getEvent(token: string, eventId: string): Promise<EventDetail> {
 
 /**
  * 422 `event_starts_in_past`, `event_ends_before_start` or `ticket_quantity_exceeds_capacity`; 400
- * `invalid_event` with the `fields`; 409 `event_cancelled`.
+ * `invalid_event` with the `fields`; 409 `event_cancelled`, or `event_has_sales` when the CPF is asked
+ * for after a ticket is reserved or sold.
  */
 export function updateEvent(
   token: string,

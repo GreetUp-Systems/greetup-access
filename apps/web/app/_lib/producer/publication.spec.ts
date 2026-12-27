@@ -43,6 +43,7 @@ const event: EventDetail = {
     { id: "t2", name: "Camarote", description: null, priceCents: 24000, quantity: 30 },
   ],
   ticketMinPriceCents: 6000,
+  requiresHolderDocument: false,
 };
 
 describe("verificationRequirement (E6), in the order of the table", () => {

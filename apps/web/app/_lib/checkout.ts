@@ -30,7 +30,13 @@ export function creationNotice(error: unknown): CreationNotice {
  * with its Pix range notice.
  */
 export type PixNotice =
-  "total_changed" | "connection" | "expired" | "not_completed" | "below_minimum" | "above_maximum";
+  | "total_changed"
+  | "connection"
+  | "expired"
+  | "holders_missing"
+  | "not_completed"
+  | "below_minimum"
+  | "above_maximum";
 
 export function pixNotice(error: unknown): PixNotice {
   if (error instanceof ApiError) {
@@ -39,6 +45,8 @@ export function pixNotice(error: unknown): PixNotice {
         return "total_changed";
       case "purchase_expired":
         return "expired";
+      case "purchase_holders_missing":
+        return "holders_missing";
       case "payment_rejected":
       case "purchase_not_payable":
         return "not_completed";
@@ -79,12 +87,16 @@ export function activationDue(status: PurchaseView["status"] | undefined): boole
   return status === "ticket_issued";
 }
 
-/** What the checkout shows (SPEC-014 9E): the review, and then one card from the Pix to the ticket. */
+/**
+ * What the checkout shows (SPEC-014 9E, SPEC-019 §7): who uses each ticket, the review, and then one
+ * card from the Pix to the ticket.
+ */
 export type PurchaseScene =
-  "review" | "generating" | "waiting" | "received" | "issuing" | "ready" | "failed";
+  "holders" | "review" | "generating" | "waiting" | "received" | "issuing" | "ready" | "failed";
 
 /**
- * The scene of an order. `generating` is the Pix being created, and `ticket` the first ticket:
+ * The scene of an order. `holdersReady` is every ticket with its name and none being edited,
+ * `generating` is the Pix being created, and `ticket` the first ticket:
  * undefined while it is read, null when it could not be. Null keeps what is on the screen, so an
  * order opened already issued does not pass through the issue again.
  */
@@ -92,13 +104,14 @@ export function purchaseScene(
   purchase: Pick<PurchaseView, "status" | "paymentReceived">,
   generating: boolean,
   ticket: { status: string } | null | undefined,
+  holdersReady = true,
 ): PurchaseScene | null {
   if (generating) {
     return "generating";
   }
   switch (purchase.status) {
     case "initiated":
-      return "review";
+      return holdersReady ? "review" : "holders";
     case "awaiting_payment":
       return purchase.paymentReceived ? "received" : "waiting";
     case "payment_confirmed":
@@ -131,6 +144,7 @@ export const sceneMinimumMs: Partial<Record<PurchaseScene, number>> = {
 /** What a screen reader hears, once, when a scene comes in. */
 export function sceneAnnouncement(scene: PurchaseScene, quantity: number): string {
   switch (scene) {
+    case "holders":
     case "review":
       return "";
     case "generating":

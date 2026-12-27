@@ -1,5 +1,12 @@
 import type { EventDetail } from "../api/producer-events";
-import { capacityPart, namePart, parseSection, placePart, whenPart } from "./event-sections";
+import {
+  capacityPart,
+  holdersPart,
+  namePart,
+  parseSection,
+  placePart,
+  whenPart,
+} from "./event-sections";
 
 const now = new Date("2026-10-05T12:00:00.000Z");
 
@@ -28,6 +35,7 @@ const event: EventDetail = {
     { id: "t2", name: "Camarote", description: null, priceCents: 24000, quantity: 30 },
   ],
   ticketMinPriceCents: 6000,
+  requiresHolderDocument: false,
 };
 
 describe("the parts of the event page (683:17623)", () => {
@@ -67,6 +75,15 @@ describe("the parts of the event page (683:17623)", () => {
     expect(placePart({ ...event, venueName: null, address: null }).detail).toBe(
       "Sem local nem endereço",
     );
+  });
+
+  it("say what each buyer fills in", () => {
+    expect(holdersPart(event).value).toBe("Nome, sobrenome e e-mail");
+    expect(holdersPart({ requiresHolderDocument: true })).toEqual({
+      value: "Nome, sobrenome, e-mail e CPF",
+      detail: "Dados de quem vai",
+      missing: false,
+    });
   });
 
   it("say when it starts, when it ends and how far it is", () => {

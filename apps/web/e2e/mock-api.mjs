@@ -44,7 +44,20 @@ const scenarioTypes = [
     recreate: "sold_out",
   },
   { id: "nao-conclui", name: "Lote 7", priceCents: 12000, pix: ["rejected"] },
+  // Who uses each ticket (SPEC-019): the event's CPF, and what the list may be answered with.
+  { id: "cpf", name: "Com CPF", priceCents: 12000, requiresHolderDocument: true },
+  { id: "titular-expira", name: "Setor A", priceCents: 12000, holders: ["expired"] },
+  {
+    id: "titular-esgota",
+    name: "Setor B",
+    priceCents: 12000,
+    holders: ["expired"],
+    recreate: "sold_out",
+  },
+  { id: "titular-conexao", name: "Setor C", priceCents: 12000, holders: ["connection"] },
+  { id: "titular-venceu", name: "Setor D", priceCents: 12000, lapsed: true },
 ];
+const takenCpf = "11144477735";
 const soldOut = new Set();
 
 function event(slug) {
@@ -371,6 +384,7 @@ function view(record) {
   const purchase = { ...record };
   delete purchase.pixPlan;
   delete purchase.pixAttempts;
+  delete purchase.holdersPlan;
   return purchase;
 }
 
@@ -403,6 +417,10 @@ function newPurchase(ticketTypeId, type, quantity) {
     paymentReceived: false,
     createdAt: new Date().toISOString(),
     tickets: [],
+    reservedUntil: new Date(Date.now() + (type.lapsed === true ? 0 : 600_000)).toISOString(),
+    requiresHolderDocument: type.requiresHolderDocument === true,
+    holders: [],
+    holdersPlan: first ? [...(type.holders ?? [])] : [],
     pixPlan: first ? (type.pix ?? []) : [],
     pixAttempts: 0,
   };
@@ -435,7 +453,57 @@ function createPurchase(body, key) {
   return [201, view(record)];
 }
 
+/** The whole list, checked as the API does (SPEC-019 §6). */
+function saveHolders(record, body) {
+  if (record.status !== "initiated") {
+    return [409, { code: "purchase_holders_locked", message: "" }];
+  }
+  const outcome = record.holdersPlan.shift();
+  if (outcome === "expired") {
+    record.status = "payment_failed";
+    return [409, { code: "purchase_expired", message: "" }];
+  }
+  if (outcome === "connection") {
+    return [503, { code: "unavailable", message: "" }];
+  }
+  const holders = Array.isArray(body.holders) ? body.holders : [];
+  const errors = holders.flatMap((holder, index) =>
+    ["firstName", "lastName", "email"]
+      .concat(record.requiresHolderDocument ? ["document"] : [])
+      .filter((field) => typeof holder[field] !== "string" || holder[field].trim().length < 2)
+      .map((field) => ({ position: index + 1, field })),
+  );
+  if (holders.length !== record.quantity || errors.length > 0) {
+    return [400, { code: "invalid_holders", message: "", errors }];
+  }
+  // One CPF already has a ticket of the event, in someone else's order.
+  const positions = holders.flatMap((holder, index) =>
+    record.requiresHolderDocument && holder.document === takenCpf ? [index + 1] : [],
+  );
+  if (positions.length > 0) {
+    return [409, { code: "holder_document_repeated", message: "", positions }];
+  }
+  record.holders = holders.map(({ firstName, lastName, email, document }) => ({
+    firstName,
+    lastName,
+    email,
+    document: record.requiresHolderDocument ? document : null,
+  }));
+  return [200, view(record)];
+}
+
+// The "Este é meu": the account's e-mail, and the name it last used.
+const holderSuggestion = {
+  firstName: "Marina",
+  lastName: "Alves",
+  email: "comprador@example.com",
+};
+
 function createPix(record, body) {
+  // No Pix without every holder, whatever the screen did (SPEC-019 T1).
+  if (record.holders.length !== record.quantity) {
+    return [409, { code: "purchase_holders_missing", message: "" }];
+  }
   record.pixAttempts += 1;
   const outcome = record.pixPlan[record.pixAttempts - 1];
   if (outcome === "total_changed") {
@@ -2092,6 +2160,7 @@ function summaryView(record) {
   delete view.coverKey;
   delete view.soldTickets;
   delete view.salesCents;
+  delete view.requiresHolderDocument;
   return { ...view, door: doorOf(record) };
 }
 
@@ -2107,6 +2176,7 @@ const eventView = (record) => ({
   ...summaryView(record),
   ticketTypes: record.ticketTypes.map(typeView),
   ticketMinPriceCents: minPriceCents,
+  requiresHolderDocument: record.requiresHolderDocument === true,
 });
 
 /** GET /api/events of a scenario with its own events: the examples and the ones it created. */
@@ -2153,6 +2223,7 @@ function eventFieldsProblem(body, creating) {
     "startsAt",
     "endsAt",
     "capacity",
+    ...(creating ? [] : ["requiresHolderDocument"]),
   ];
   const fields = Object.keys(body).filter((key) => !allowed.includes(key));
   for (const [key, max] of Object.entries(eventTexts)) {
@@ -2164,6 +2235,12 @@ function eventFieldsProblem(body, creating) {
   }
   if (body.category !== undefined && !eventCategoriesList.includes(body.category)) {
     fields.push("category");
+  }
+  if (
+    body.requiresHolderDocument !== undefined &&
+    typeof body.requiresHolderDocument !== "boolean"
+  ) {
+    fields.push("requiresHolderDocument");
   }
   if (body.cityCode !== undefined && !Number.isInteger(body.cityCode)) {
     fields.push("cityCode");
@@ -2260,6 +2337,7 @@ function updateEvent(record, body) {
   if (endsAt !== null && Date.parse(endsAt) <= Date.parse(startsAt)) {
     return unprocessable("event_ends_before_start");
   }
+  record.requiresHolderDocument = body.requiresHolderDocument ?? record.requiresHolderDocument;
   const capacity = body.capacity ?? record.capacity;
   if (record.status === "published" && seatsOf(record) > capacity) {
     return unprocessable("ticket_quantity_exceeds_capacity");
@@ -2708,6 +2786,15 @@ createServer(async (request, response) => {
     return;
   }
 
+  if (url === "/api/me/holder-suggestion") {
+    if (request.headers.authorization !== `Bearer ${token}`) {
+      send(response, 401, { code: "invalid_auth_token", message: "" });
+    } else {
+      send(response, 200, holderSuggestion);
+    }
+    return;
+  }
+
   if (url.startsWith("/api/purchases")) {
     if (request.headers.authorization !== `Bearer ${token}`) {
       send(response, 401, { code: "invalid_auth_token", message: "" });
@@ -2719,10 +2806,14 @@ createServer(async (request, response) => {
       send(response, status, payload);
       return;
     }
-    const match = /^\/api\/purchases\/([^/?]+)(\/pix|\/stream)?$/.exec(url);
+    const match = /^\/api\/purchases\/([^/?]+)(\/pix|\/stream|\/holders)?$/.exec(url);
     const record = match === null ? undefined : purchases.get(match[1]);
     if (record === undefined) {
       send(response, 404, { code: "purchase_not_found", message: "" });
+      return;
+    }
+    if (request.method === "PUT" && match[2] === "/holders") {
+      send(response, ...saveHolders(record, body ?? {}));
       return;
     }
     if (request.method === "POST" && match[2] === "/pix") {
