@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 /**
  * Figma: the filled icons of the Barra de abas (page "Ícones": Ícone/layout-grid-fill 313:173,
- * calendar-fill 80:33, wallet-fill 313:182; and, for the Barra de abas do site, SPEC-016 16A,
+ * calendar-fill 80:33, qr-code-fill 80:39, wallet-fill 313:182; and, for the Barra de abas do site, SPEC-016 16A,
  * house-fill 313:161, ticket-fill 80:28, user-fill 80:43), exported from Figma at 24 with the
  * fill on currentColor, so the tab gives the color (icon/current). Lucide has no filled versions.
  */
@@ -61,6 +61,24 @@ function WalletFill(props: FillIconProps) {
   );
 }
 
+function QrCodeFill(props: FillIconProps) {
+  return (
+    <FillIcon {...props}>
+      <path d="M7.8 3H4.2C3.53726 3 3 3.53726 3 4.2V7.8C3 8.46274 3.53726 9 4.2 9H7.8C8.46274 9 9 8.46274 9 7.8V4.2C9 3.53726 8.46274 3 7.8 3Z" />
+      <path d="M19.8 3H16.2C15.5373 3 15 3.53726 15 4.2V7.8C15 8.46274 15.5373 9 16.2 9H19.8C20.4627 9 21 8.46274 21 7.8V4.2C21 3.53726 20.4627 3 19.8 3Z" />
+      <path d="M7.8 15H4.2C3.53726 15 3 15.5373 3 16.2V19.8C3 20.4627 3.53726 21 4.2 21H7.8C8.46274 21 9 20.4627 9 19.8V16.2C9 15.5373 8.46274 15 7.8 15Z" />
+      <path
+        d="M21 16H18C17.4696 16 16.9609 16.2107 16.5858 16.5858C16.2107 16.9609 16 17.4696 16 18V21M21 21V21.01M12 7V10C12 10.5304 11.7893 11.0391 11.4142 11.4142C11.0391 11.7893 10.5304 12 10 12H7M3 12H3.01M12 3H12.01M12 16V16.01M16 12H17M21 12V12.01M12 21V20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </FillIcon>
+  );
+}
+
 function HouseFill(props: FillIconProps) {
   return (
     <FillIcon {...props}>
@@ -99,6 +117,7 @@ export {
   type FillIconProps,
   HouseFill,
   LayoutGridFill,
+  QrCodeFill,
   TicketFill,
   UserFill,
   WalletFill,
