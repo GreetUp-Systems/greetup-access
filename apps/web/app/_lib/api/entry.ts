@@ -5,6 +5,10 @@ import { apiRequest } from "./client";
 export interface EntryTicket {
   code: string;
   ticketType: string;
+  /** Who uses it (SPEC-019 T7); null for a ticket sold before the holders existed. */
+  holderName: string | null;
+  /** "•••.982.247-••", when the event asks for the CPF. */
+  holderDocumentMasked: string | null;
 }
 
 export interface EventEntry {
@@ -13,7 +17,7 @@ export interface EventEntry {
   ticketTypes: Array<{ id: string; name: string; sold: number; entered: number }>;
   firstEntryAt: string | null;
   lastEntryAt: string | null;
-  recent: Array<EntryTicket & { checkedInAt: string }>;
+  recent: Array<Omit<EntryTicket, "holderDocumentMasked"> & { checkedInAt: string }>;
 }
 
 export interface AdmittedTicket {
@@ -29,8 +33,9 @@ export type CheckInResult =
   | { result: "other_event"; ticket: EntryTicket; eventName: string }
   | { result: "invalid" };
 
-/** A ticket found by its code: the e-mail is checked with the person at the door (C5). */
+/** A ticket found by its code: the person is checked at the door before going in (C5). */
 export interface FoundTicket extends EntryTicket {
+  /** The holder's, or the buyer's without one. */
   holderEmailMasked: string;
   checkedInAt: string | null;
 }

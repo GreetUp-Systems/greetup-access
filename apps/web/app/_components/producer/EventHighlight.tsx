@@ -11,26 +11,38 @@ import type { ReactNode } from "react";
 import type { ProducerEvent } from "../../_lib/api/producer";
 import { copyLinkLabels, useCopy } from "../../_lib/copy";
 import {
+  formatClock,
   formatDaysUntil,
   formatReais,
   formatShortDateTime,
   formatShortPrice,
 } from "../../_lib/format";
+import {
+  doorPath,
+  enteredPercent,
+  type EventWithDoor,
+  readerPath,
+} from "../../_lib/producer/entry";
 import { soldPercent } from "../../_lib/producer/events";
 import { useCountUp } from "../../_lib/use-count-up";
 import { DashboardCard } from "./DashboardCard";
+import { DoorOpen } from "./entry/EventDoor";
+import { useEntry } from "./entry/useEntry";
 
 const newEventHref = "/producer/events/new";
 
 /** Figma: Próximo evento (643:552): the whole cover, its light around it, and what it is. */
 function HighlightCard({
   label,
+  tag,
   event,
   until,
   className,
   children,
 }: {
   label: string;
+  /** In the label's place, on the screen. */
+  tag?: ReactNode;
   event: ProducerEvent;
   /** "Em 6 dias"; a draft has none. */
   until?: string;
@@ -49,7 +61,7 @@ function HighlightCard({
       <CoverPoster src={event.coverUrl} />
       <div className="flex flex-col gap-1 px-2 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="type-body-m text-text-secondary">{label}</span>
+          {tag ?? <span className="type-body-m text-text-secondary">{label}</span>}
           {until === undefined ? null : (
             <span className="type-body-m-strong text-text-primary">{until}</span>
           )}
@@ -148,6 +160,55 @@ export function NextEventCard({
             Ver página
             <ExternalLink aria-hidden />
           </a>
+        </Button>
+      </div>
+    </HighlightCard>
+  );
+}
+
+/**
+ * Figma: Próximo evento, Estado = Porta aberta (731:1667): on the day, who went in takes the place of
+ * the sales, and the reader is one touch away (SPEC-009 §9).
+ */
+export function OpenDoorCard({ event, now }: { event: EventWithDoor; now: Date }) {
+  const { entry } = useEntry(event.id, true);
+  const percent = entry === null ? 0 : enteredPercent(entry);
+  const percentShown = useCountUp(Math.round(percent));
+  const started = new Date(event.startsAt).getTime() <= now.getTime();
+
+  return (
+    <HighlightCard
+      label="Porta aberta"
+      tag={<DoorOpen open />}
+      event={event}
+      until={started ? "Agora" : formatDaysUntil(event.startsAt, now)}
+    >
+      <div className="mt-auto flex items-center gap-5 px-2 pt-2 pb-4">
+        <ArchProgress
+          value={percent}
+          reading={entry === null ? "" : `${percentShown}%`}
+          caption="entraram"
+          aria-label="Entraram"
+        />
+        <dl className="flex min-w-0 flex-1 flex-col gap-2-5">
+          <Figure label="Entraram">
+            {entry === null ? "…" : `${entry.entered} de ${entry.sold}`}
+          </Figure>
+          <Figure label="Última entrada">
+            {entry === null
+              ? "…"
+              : entry.lastEntryAt === null
+                ? "Ninguém ainda"
+                : formatClock(entry.lastEntryAt)}
+          </Figure>
+        </dl>
+      </div>
+      <div className="flex gap-2">
+        <Button asChild variant="inverse" className="min-w-0 flex-1">
+          <Link href={readerPath(event.id)}>Ler ingressos</Link>
+        </Button>
+        <Button asChild variant="ghost" className="min-w-0 flex-1">
+          <Link href={doorPath(event.id)}>Ver entrada</Link>
         </Button>
       </div>
     </HighlightCard>

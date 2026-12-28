@@ -138,6 +138,33 @@ const serverMessages: Record<HolderField, string> = {
   document: "CPF inválido. Confira os números.",
 };
 
+/** Why a ticket's holder did not change (SPEC-019 §6). */
+export type ChangeHolderFailure =
+  { kind: "invalid"; errors: HolderErrors } | { kind: "used" } | { kind: "connection" };
+
+export function changeHolderFailure(error: unknown): ChangeHolderFailure {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "invalid_holder": {
+        const { fields } = (error.body ?? {}) as { fields?: unknown };
+        const wrong = Array.isArray(fields) ? fields.filter(isField) : [];
+        if (wrong.length > 0) {
+          return {
+            kind: "invalid",
+            errors: Object.fromEntries(wrong.map((field) => [field, serverMessages[field]])),
+          };
+        }
+        break;
+      }
+      case "holder_document_repeated":
+        return { kind: "invalid", errors: { document: holderMessages.repeated } };
+      case "ticket_already_used":
+        return { kind: "used" };
+    }
+  }
+  return { kind: "connection" };
+}
+
 const isField = (value: unknown): value is HolderField =>
   typeof value === "string" && value in serverMessages;
 

@@ -1,7 +1,7 @@
 import type { TicketMoment } from "@access/ui/components/ticket-pass";
 
 import type { TicketView } from "../api/tickets";
-import { formatDaysUntil, formatEventStart, formatShortDate } from "../format";
+import { formatClock, formatDaysUntil, formatEventStart, formatShortDate } from "../format";
 import { eventPlace, isOver } from "../producer/events";
 
 type TicketEvent = TicketView["event"];
@@ -142,15 +142,39 @@ export function eventMoment(event: TicketEvent, now: Date): { moment: TicketMome
     : { moment: "ahead", when: days };
 }
 
+export type TicketState = "valid" | "issuing" | "used" | "cancelled";
+
 /**
  * The Ingresso's state (M3): a cancelled event cancels the ticket, even one still being issued and
- * even if the API sent a token; past and not cancelled, it stays Válido.
+ * even if the API sent a token; past and not cancelled, it stays Válido until it is used.
  */
-export function ticketState(ticket: TicketView): "valid" | "issuing" | "cancelled" {
+export function ticketState(ticket: TicketView): TicketState {
   if (ticket.event.status === "cancelled") {
     return "cancelled";
   }
-  return ticket.status === "issued" ? "valid" : "issuing";
+  switch (ticket.status) {
+    case "issued":
+      return "valid";
+    case "used":
+      return "used";
+    case "pending_mint":
+      return "issuing";
+  }
+}
+
+/** "Entrou às 21:42". */
+export function enteredAt(ticket: Pick<TicketView, "checkedInAt">): string {
+  return ticket.checkedInAt === null ? "Entrou" : `Entrou às ${formatClock(ticket.checkedInAt)}`;
+}
+
+/** Whoever bought changes the holder until the entry (SPEC-019 T8), while the event is ahead. */
+export function canChangeHolder(ticket: TicketView, now: Date): boolean {
+  const state = ticketState(ticket);
+  return (
+    ticket.holderName !== null &&
+    (state === "valid" || state === "issuing") &&
+    !isPastEvent(ticket.event, now)
+  );
 }
 
 const present = (part: string | null | undefined): part is string =>

@@ -1,7 +1,19 @@
 import { ApiError } from "../api/client";
-import { looksLikeTicket, RepeatGuard, scanFailure, scanMessage, typedCode } from "./scan";
+import {
+  leavesAlone,
+  looksLikeTicket,
+  RepeatGuard,
+  scanFailure,
+  scanMessage,
+  typedCode,
+} from "./scan";
 
-const ticket = { code: "AX-0042", ticketType: "Pista" };
+const ticket = {
+  code: "AX-0042",
+  ticketType: "Pista",
+  holderName: null,
+  holderDocumentMasked: null,
+};
 const checkedInAt = "2026-10-13T00:37:00.000Z";
 
 describe("looksLikeTicket", () => {
@@ -37,6 +49,36 @@ describe("scanFailure", () => {
     ]) {
       expect(scanFailure(error)).toEqual({ result: "offline" });
     }
+  });
+});
+
+describe("a ticket with its holder", () => {
+  const named = { ...ticket, holderName: "Marina Alves" };
+  const withCpf = { ...named, holderDocumentMasked: "•••.982.247-••" };
+  const admitted = { result: "admitted", checkedInAt, entered: 1 } as const;
+
+  it("shows the name to compare with a document, and the CPF when the event asks for it", () => {
+    expect(scanMessage({ ...admitted, ticket: named })).toEqual({
+      title: "Entrada liberada",
+      holderName: "Marina Alves",
+      instruction: "Confira com o documento da pessoa.",
+      ticket: { code: "AX-0042", ticketType: "Pista" },
+      action: "Próximo ingresso",
+    });
+    expect(scanMessage({ ...admitted, ticket: withCpf })).toMatchObject({
+      instruction: "Este evento pede CPF: confira o nome e o número.",
+      ticket: { document: "•••.982.247-••" },
+    });
+    expect(scanMessage({ result: "already_used", ticket: named, checkedInAt })).toMatchObject({
+      holderName: "Marina Alves",
+      description: "Este ingresso já entrou",
+    });
+  });
+
+  it("stays until someone goes on; without a name, it leaves by itself", () => {
+    expect(leavesAlone({ ...admitted, ticket: named })).toBe(false);
+    expect(leavesAlone({ ...admitted, ticket })).toBe(true);
+    expect(leavesAlone({ result: "already_used", ticket, checkedInAt })).toBe(false);
   });
 });
 

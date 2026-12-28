@@ -10,7 +10,7 @@ import { CameraOff, ChevronLeft, Flashlight, Keyboard } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { type EventWithDoor, enteredPercent } from "../../../_lib/producer/entry";
-import { NEXT_TICKET_MS, scanMessage } from "../../../_lib/producer/scan";
+import { leavesAlone, NEXT_TICKET_MS, scanMessage } from "../../../_lib/producer/scan";
 import { useWakeLock } from "../../../_lib/use-wake-lock";
 import { CodeWindow } from "./CodeWindow";
 import { EnteredCount, LastEntries } from "./EntryNumbers";
@@ -126,9 +126,7 @@ function ReaderContent({ event, door, feedback, onClose }: Omit<ReaderProps, "op
               key={`${outcome.result}:${message.ticket?.code ?? ""}`}
               result={outcome.result}
               {...message}
-              ticket={message.ticket}
-              note={message.note}
-              leavesInMs={outcome.result === "admitted" ? NEXT_TICKET_MS : undefined}
+              leavesInMs={leavesAlone(outcome) ? NEXT_TICKET_MS : undefined}
               onAction={
                 outcome.result === "offline" ? retry : outcome.result === "closed" ? onClose : next
               }
@@ -159,7 +157,15 @@ function ReaderContent({ event, door, feedback, onClose }: Omit<ReaderProps, "op
         <p role="status" aria-live="assertive" className="sr-only">
           {message === null
             ? ""
-            : [message.title, message.description, message.note].filter(Boolean).join(". ")}
+            : [
+                message.title,
+                message.holderName,
+                message.description,
+                message.instruction,
+                message.note,
+              ]
+                .filter(Boolean)
+                .join(". ")}
         </p>
       </div>
 

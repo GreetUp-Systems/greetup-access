@@ -67,9 +67,13 @@ interface ScanResultProps {
   /** Figma: Estado. */
   result: ScanResultKind;
   title: string;
-  description: string;
-  /** Figma: Código and Tipo de ingresso; only when a ticket was recognized. */
-  ticket?: { code: string; ticketType: string } | undefined;
+  description?: string | undefined;
+  /** Figma: Titular. Who uses the ticket, to compare with a document: the largest words of the sheet. */
+  holderName?: string | undefined;
+  /** Figma: Instrução, under the name. */
+  instruction?: string | undefined;
+  /** Figma: Código, Tipo de ingresso and CPF (masked); only when a ticket was recognized. */
+  ticket?: { code: string; ticketType: string; document?: string | undefined } | undefined;
   /** Figma: Complemento, "Usado às 21:42". */
   note?: string | undefined;
   action: string;
@@ -87,6 +91,8 @@ function ScanResult({
   result,
   title,
   description,
+  holderName,
+  instruction,
   ticket,
   note,
   action,
@@ -116,13 +122,26 @@ function ScanResult({
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <strong className={cn("type-resultado-titulo", tones[tone].title)}>{title}</strong>
-          <span className="type-body-m text-text-secondary">{description}</span>
+          {description === undefined ? null : (
+            <span className="type-body-m text-text-secondary">{description}</span>
+          )}
         </span>
       </div>
+      {holderName === undefined ? null : (
+        <div className="flex flex-col gap-1">
+          <p className="type-heading-h2 wrap-anywhere text-text-primary">{holderName}</p>
+          {instruction === undefined ? null : (
+            <p className="type-body-m text-text-secondary">{instruction}</p>
+          )}
+        </div>
+      )}
       {ticket === undefined ? null : (
         <div className="flex flex-wrap gap-2">
           <ScanChip className="type-mono-m">{ticket.code}</ScanChip>
           <ScanChip>{ticket.ticketType}</ScanChip>
+          {ticket.document === undefined ? null : (
+            <ScanChip className="tabular-nums">CPF {ticket.document}</ScanChip>
+          )}
           {note === undefined ? null : (
             <ScanChip className="bg-bg-warning-subtle text-text-warning">
               <Clock aria-hidden />

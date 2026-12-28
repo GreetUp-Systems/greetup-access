@@ -4,7 +4,7 @@ import { formatClock, formatHour } from "../format";
 
 /** Without an answer in this time, the reading is "Sem conexão" (SPEC-009 §8). */
 export const READING_TIMEOUT_MS = 8_000;
-/** How long "Entrada liberada" stays before the next ticket (C1). */
+/** How long "Entrada liberada" stays before the next ticket, when there is no name to check (C1). */
 export const NEXT_TICKET_MS = 2_200;
 /** A code out of the viewfinder for this long can be read again. */
 const GONE_MS = 1_500;
@@ -42,15 +42,36 @@ export function scanFailure(error: unknown): ScanOutcome {
   return { result: "offline" };
 }
 
+/**
+ * Whether the result leaves by itself. With the holder's name on it, it stays: whoever is at the door
+ * compares it with a document, and says when to go on (SPEC-019 T7).
+ */
+export const leavesAlone = (outcome: ScanOutcome): boolean =>
+  outcome.result === "admitted" && outcome.ticket.holderName === null;
+
 export interface ScanMessage {
   title: string;
-  description: string;
-  ticket?: EntryTicket;
+  description?: string;
+  holderName?: string;
+  instruction?: string;
+  ticket?: { code: string; ticketType: string; document?: string };
   note?: string;
   action: string;
 }
 
 const next = "Próximo ingresso";
+
+/** The ticket on the result, with who uses it. */
+function onResult({ code, ticketType, holderName, holderDocumentMasked }: EntryTicket) {
+  return {
+    ticket: {
+      code,
+      ticketType,
+      ...(holderDocumentMasked === null ? {} : { document: holderDocumentMasked }),
+    },
+    ...(holderName === null ? {} : { holderName }),
+  };
+}
 
 /** The words of Resultado do leitor (Figma 119:447). */
 export function scanMessage(outcome: ScanOutcome): ScanMessage {
@@ -58,15 +79,22 @@ export function scanMessage(outcome: ScanOutcome): ScanMessage {
     case "admitted":
       return {
         title: "Entrada liberada",
-        description: "Ingresso válido",
-        ticket: outcome.ticket,
+        ...(outcome.ticket.holderName === null
+          ? { description: "Ingresso válido" }
+          : {
+              instruction:
+                outcome.ticket.holderDocumentMasked === null
+                  ? "Confira com o documento da pessoa."
+                  : "Este evento pede CPF: confira o nome e o número.",
+            }),
+        ...onResult(outcome.ticket),
         action: next,
       };
     case "already_used":
       return {
         title: "Já utilizado",
         description: "Este ingresso já entrou",
-        ticket: outcome.ticket,
+        ...onResult(outcome.ticket),
         note: `Usado às ${formatClock(outcome.checkedInAt)}`,
         action: next,
       };
@@ -74,7 +102,7 @@ export function scanMessage(outcome: ScanOutcome): ScanMessage {
       return {
         title: "Outro evento",
         description: `Este ingresso é de ${outcome.eventName}`,
-        ticket: outcome.ticket,
+        ...onResult(outcome.ticket),
         action: next,
       };
     case "invalid":

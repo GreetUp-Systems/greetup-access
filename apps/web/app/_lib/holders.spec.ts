@@ -1,5 +1,6 @@
 import { ApiError } from "./api/client";
 import {
+  changeHolderFailure,
   draftsOf,
   emptyHolder,
   fullName,
@@ -121,5 +122,24 @@ describe("saveHoldersFailure", () => {
     expect(answered(400, "invalid_holders", { errors: [] })).toEqual({ kind: "connection" });
     expect(answered(503, "unavailable")).toEqual({ kind: "connection" });
     expect(saveHoldersFailure(new TypeError("offline"))).toEqual({ kind: "connection" });
+  });
+});
+
+describe("changeHolderFailure", () => {
+  const answered = (status: number, code: string, body: object = {}) =>
+    changeHolderFailure(new ApiError(status, code, code, { code, ...body }));
+
+  it("tells what to correct from a ticket that went in and from no answer", () => {
+    expect(answered(400, "invalid_holder", { fields: ["lastName", "other"] })).toEqual({
+      kind: "invalid",
+      errors: { lastName: "Use só letras, como no documento." },
+    });
+    expect(answered(409, "holder_document_repeated")).toEqual({
+      kind: "invalid",
+      errors: { document: "Este CPF já está em outro ingresso." },
+    });
+    expect(answered(409, "ticket_already_used")).toEqual({ kind: "used" });
+    expect(answered(400, "invalid_holder", {})).toEqual({ kind: "connection" });
+    expect(changeHolderFailure(new TypeError("offline"))).toEqual({ kind: "connection" });
   });
 });

@@ -202,7 +202,9 @@ function NextEvent({ group, now }: { group: EventTickets; now: Date }) {
   useIssuing(tickets);
   const issuing = tickets.every((ticket) => ticketState(ticket) === "issuing");
   const count = ticketCount(tickets.length);
-  const atDoor = moment === "live" && !issuing;
+  // The first one still to enter is what the door opens on.
+  const entering = tickets.findIndex((ticket) => ticketState(ticket) === "valid");
+  const atDoor = moment === "live" && entering >= 0;
 
   const stub = (
     <div className="ticket-stub-row">
@@ -232,7 +234,7 @@ function NextEvent({ group, now }: { group: EventTickets; now: Date }) {
         {atDoor ? (
           <Button
             variant="inverse"
-            onClick={(click) => door.show(click.currentTarget, 0)}
+            onClick={(click) => door.show(click.currentTarget, entering)}
             aria-haspopup="dialog"
           >
             Mostrar na entrada

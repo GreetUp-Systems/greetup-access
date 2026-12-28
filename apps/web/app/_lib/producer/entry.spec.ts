@@ -9,6 +9,7 @@ import {
   entryRoute,
   eventWhenAndWhere,
   type EventWithDoor,
+  receivingEvent,
   withAdmitted,
 } from "./entry";
 
@@ -101,6 +102,23 @@ describe("the door's words", () => {
   });
 });
 
+describe("receivingEvent", () => {
+  const until = (base: ProducerEvent, endsAt: string | null) => ({ ...base, endsAt });
+  const open = until(tonight, null);
+
+  it("is the one with its door open, the first to start among them", () => {
+    const jazz = until(event("jazz", "2026-10-13T01:00:00.000Z"), null);
+    const next = until(event("next", "2026-10-20T00:00:00.000Z"), null);
+    expect(receivingEvent([next, jazz, open], now)).toBe(open);
+    expect(receivingEvent([next], now)).toBeNull();
+  });
+
+  it("gives way once the event ended, even with the door still open", () => {
+    expect(receivingEvent([until(tonight, "2026-10-13T04:00:00.000Z")], now)).not.toBeNull();
+    expect(receivingEvent([until(tonight, "2026-10-13T00:30:00.000Z")], now)).toBeNull();
+  });
+});
+
 describe("who went in", () => {
   const entry: EventEntry = {
     sold: 3,
@@ -111,10 +129,22 @@ describe("who went in", () => {
     ],
     firstEntryAt: "2026-10-13T00:10:00.000Z",
     lastEntryAt: "2026-10-13T00:10:00.000Z",
-    recent: [{ code: "AX-0001", ticketType: "Pista", checkedInAt: "2026-10-13T00:10:00.000Z" }],
+    recent: [
+      {
+        code: "AX-0001",
+        ticketType: "Pista",
+        holderName: null,
+        checkedInAt: "2026-10-13T00:10:00.000Z",
+      },
+    ],
   };
   const admitted = {
-    ticket: { code: "AX-0002", ticketType: "Camarote" },
+    ticket: {
+      code: "AX-0002",
+      ticketType: "Camarote",
+      holderName: "Marina Alves",
+      holderDocumentMasked: null,
+    },
     checkedInAt: now.toISOString(),
     entered: 2,
   };
@@ -124,6 +154,7 @@ describe("who went in", () => {
     expect(after).toMatchObject({ entered: 2, lastEntryAt: admitted.checkedInAt });
     expect(after.ticketTypes.map((type) => type.entered)).toEqual([1, 1]);
     expect(after.recent.map((row) => row.code)).toEqual(["AX-0002", "AX-0001"]);
+    expect(after.recent[0]?.holderName).toBe("Marina Alves");
     expect(withAdmitted(after, admitted)).toBe(after);
     expect(arrivedCodes(entry, after)).toEqual(["AX-0002"]);
     expect(arrivedCodes(null, after)).toEqual([]);

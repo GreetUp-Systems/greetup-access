@@ -55,6 +55,23 @@ export function entryChoice(events: readonly ProducerEvent[], now: Date): EntryC
   return event === undefined ? { kind: "none" } : { kind: "event", event };
 }
 
+/**
+ * The event receiving people now, for the Painel (SPEC-009 §9): its door is open and it has not ended.
+ * Of more than one, the first to start.
+ */
+export function receivingEvent(events: readonly ProducerEvent[], now: Date): EventWithDoor | null {
+  return (
+    events
+      .filter(hasDoor)
+      .filter(
+        (event) =>
+          doorMoment(event, now) === "open" &&
+          (event.endsAt === null || Date.parse(event.endsAt) > now.getTime()),
+      )
+      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0] ?? null
+  );
+}
+
 /** "Hoje, 21h · Casa Fluida", under the event's name. */
 export function eventWhenAndWhere(
   event: Pick<ProducerEvent, "startsAt" | "venueName">,
@@ -99,7 +116,15 @@ export function withAdmitted(
     ),
     firstEntryAt: entry.firstEntryAt ?? checkedInAt,
     lastEntryAt: checkedInAt,
-    recent: [{ code: ticket.code, ticketType: ticket.ticketType, checkedInAt }, ...entry.recent],
+    recent: [
+      {
+        code: ticket.code,
+        ticketType: ticket.ticketType,
+        holderName: ticket.holderName,
+        checkedInAt,
+      },
+      ...entry.recent,
+    ],
   };
 }
 

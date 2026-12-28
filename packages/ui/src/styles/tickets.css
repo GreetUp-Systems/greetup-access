@@ -75,6 +75,12 @@
 @utility ticket-stub {
   height: var(--stub);
 
+  /* The opened one is never smaller than its code, and grows with the holder's name. */
+  [data-layout="open"] > & {
+    height: auto;
+    min-height: var(--size-ticket-stub-open);
+  }
+
   @variant md {
     [data-layout="card"] > & {
       height: auto;

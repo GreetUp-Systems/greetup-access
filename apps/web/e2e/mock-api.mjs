@@ -625,6 +625,9 @@ const advance = {
   },
 };
 
+const holderNameOf = (holder) =>
+  holder === undefined ? null : `${holder.firstName} ${holder.lastName}`;
+
 // The ticket view of SPEC-008 §5, with its QR token once issued.
 function ticketView(record, ticket) {
   const minted = ticket.status === "issued";
@@ -637,9 +640,12 @@ function ticketView(record, ticket) {
       status: "published",
       coverUrl: null,
       city: cities.saoPaulo,
+      requiresHolderDocument: record.requiresHolderDocument,
       ...record.event,
     },
     ticketType: record.ticketType,
+    checkedInAt: null,
+    holderName: holderNameOf(record.holders[record.tickets.indexOf(ticket)]),
     purchaseId: record.id,
     issuedAt: minted ? new Date().toISOString() : null,
     onchain: minted
@@ -784,6 +790,12 @@ const buyerEvents = [
 const buyerTicketId = (event, index) =>
   `9d000000-0000-4000-8000-${String(event * 10 + index + 1).padStart(12, "0")}`;
 
+// Who uses the first event's two tickets; the other events were bought before the holders existed.
+const buyerHolders = ["Marina Alves", "João Pedro Teixeira"];
+// The changes of holder of each session (SPEC-019 T8), by authorization and ticket.
+const changedHolders = new Map();
+const enteredAt = () => new Date(new Date().setUTCHours(0, 42, 0, 0)).toISOString();
+
 function buyerTickets(scenario, reads) {
   const today = Date.now();
   const tickets = [];
@@ -791,7 +803,7 @@ function buyerTickets(scenario, reads) {
     const startsAt = new Date(today + days * day);
     startsAt.setUTCMinutes(0, 0, 0);
     // The first event on its day: "soon" starts in 3 h 20 min, "today" started half an hour ago.
-    const onTheDay = e === 0 && (scenario === "soon" || scenario === "today");
+    const onTheDay = e === 0 && ["soon", "today", "entering"].includes(scenario);
     if (onTheDay) {
       startsAt.setTime(today + (scenario === "soon" ? 200 : -30) * 60_000);
     }
@@ -809,6 +821,7 @@ function buyerTickets(scenario, reads) {
       address,
       coverUrl: cover ? coverUrl(key) : null,
       city: buyerCities[city],
+      requiresHolderDocument: e === 0 && scenario === "cpf",
     };
     types.forEach((typeName, index) => {
       // "issuing": the first event's second ticket is still being issued until its third read;
@@ -818,9 +831,14 @@ function buyerTickets(scenario, reads) {
         reads < 3 &&
         (scenario === "issuing-all" || (scenario === "issuing" && index === 1));
       const tokenId = 42 + e * 10 + index;
+      // "used": the first ticket went in; "entering", on the day: it goes in on its third read.
+      const used =
+        e === 0 && index === 0 && (scenario === "used" || (scenario === "entering" && reads >= 3));
       tickets.push({
         id: buyerTicketId(e, index),
-        status: issuing ? "pending_mint" : "issued",
+        status: issuing ? "pending_mint" : used ? "used" : "issued",
+        checkedInAt: used ? enteredAt() : null,
+        holderName: e === 0 ? buyerHolders[index] : null,
         code: issuing ? null : `AX-${String(tokenId).padStart(4, "0")}`,
         event,
         ticketType: { id: `${key}-${typeName.toLowerCase()}`, name: typeName },
@@ -830,7 +848,7 @@ function buyerTickets(scenario, reads) {
           ? null
           : { contractId: "CTICKET", tokenId, transactionHash: null, explorerUrl: null },
         // The API signs the token of any issued ticket, cancelled event or not (SPEC-014 M3).
-        qrToken: issuing ? null : `qr.${buyerTicketId(e, index)}.e2e`,
+        qrToken: issuing || used ? null : `qr.${buyerTicketId(e, index)}.e2e`,
       });
     });
   });
@@ -880,7 +898,35 @@ function myTickets(authorization, ticketId) {
     const tickets = scenario === "empty" ? [] : buyerTickets(scenario, 0);
     return [200, { tickets: tickets.map(withoutQr) }];
   }
-  return ticketFound(buyerTickets(scenario, reads).find((ticket) => ticket.id === ticketId));
+  const found = buyerTickets(scenario, reads).find((ticket) => ticket.id === ticketId);
+  return ticketFound(
+    found === undefined
+      ? undefined
+      : { ...found, ...changedHolders.get(`${authorization} ${ticketId}`) },
+  );
+}
+
+/** PUT /api/me/tickets/:id/holder, checked as the API does (SPEC-019 §6). */
+function changeHolder(authorization, ticketId, body) {
+  const scenario = buyerScenario(authorization);
+  const ticket = buyerTickets(scenario, 0).find((each) => each.id === ticketId);
+  const key = `${authorization} ${ticketId}`;
+  if (ticket === undefined) {
+    return ticketFound(undefined);
+  }
+  if (scenario === "late") {
+    changedHolders.set(key, { status: "used", checkedInAt: enteredAt(), qrToken: null });
+    return [409, { code: "ticket_already_used", message: "" }];
+  }
+  if (scenario === "change-failure" && !changedHolders.has(key)) {
+    changedHolders.set(key, {});
+    return unavailable;
+  }
+  if (ticket.event.requiresHolderDocument && body?.document === takenCpf) {
+    return [409, { code: "holder_document_repeated", message: "" }];
+  }
+  changedHolders.set(key, { holderName: holderNameOf(body), qrToken: `qr.${ticketId}.changed` });
+  return [200, { ...ticket, ...changedHolders.get(key) }];
 }
 
 // --- The producer system (SPEC-015 §6). The test session names its scenario after the token,
@@ -1446,6 +1492,11 @@ const doorEvents = {
 const doorSold = 120;
 const typeOfTicket = (n) => (n % 4 === 0 ? "Camarote" : "Pista");
 const codeOfTicket = (n) => `AX-${String(n).padStart(4, "0")}`;
+// Tickets 50 to 69 have a holder, and from 60 their event asks for the CPF (SPEC-019 T7).
+const holderOfTicket = (n) => ({
+  holderName: n >= 50 && n < 70 ? "João Pedro Teixeira" : null,
+  holderDocumentMasked: n >= 60 && n < 70 ? "•••.982.247-••" : null,
+});
 const doorStores = new Map();
 
 function doorStore(session, event) {
@@ -1485,6 +1536,7 @@ function doorEntry(store) {
       .map(({ n, checkedInAt }) => ({
         code: codeOfTicket(n),
         ticketType: typeOfTicket(n),
+        holderName: holderOfTicket(n).holderName,
         checkedInAt,
       })),
   };
@@ -1493,7 +1545,7 @@ function doorEntry(store) {
 function doorCheckIn(store, body) {
   const token = /^AT1\.0*(\d+)\.[A-Za-z0-9_-]{43}$/.exec(body?.qrToken ?? "");
   const n = Number(token?.[1] ?? /^AX-(\d+)$/.exec(body?.code ?? "")?.[1] ?? NaN);
-  const ticket = { code: codeOfTicket(n), ticketType: typeOfTicket(n) };
+  const ticket = { code: codeOfTicket(n), ticketType: typeOfTicket(n), ...holderOfTicket(n) };
   if (n > 400) {
     return { result: "other_event", ticket, eventName: "Noite de Jazz" };
   }
@@ -1544,6 +1596,7 @@ async function doorRoute(request, response, path) {
       send(response, 200, {
         code: codeOfTicket(n),
         ticketType: typeOfTicket(n),
+        ...holderOfTicket(n),
         holderEmailMasked: "mar•••@gmail.com",
         checkedInAt: entry?.checkedInAt ?? null,
       });
@@ -2762,6 +2815,14 @@ createServer(async (request, response) => {
   if (cover !== null) {
     response.writeHead(200, { "Content-Type": "image/svg+xml" });
     response.end(coverSvg(cover[1]));
+    return;
+  }
+
+  const holderChange = /^\/api\/me\/tickets\/([^/?]+)\/holder$/.exec(url);
+  if (holderChange !== null && request.method === "PUT") {
+    const { authorization } = request.headers;
+    const body = await readBody(request);
+    send(response, ...changeHolder(authorization, decodeURIComponent(holderChange[1]), body));
     return;
   }
 

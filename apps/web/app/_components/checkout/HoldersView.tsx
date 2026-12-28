@@ -2,17 +2,16 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert";
 import { Button } from "@access/ui/components/button";
-import { Field, FieldError, FieldLabel } from "@access/ui/components/field";
 import { HolderTicket } from "@access/ui/components/holder-ticket";
-import { Input } from "@access/ui/components/input";
 import { SwitchOption } from "@access/ui/components/switch";
 import { TopBar } from "@access/ui/components/top-bar";
 import { ArrowLeft } from "lucide-react";
-import { type ComponentProps, type FormEvent, useEffect, useRef } from "react";
+import { type FormEvent, useEffect, useRef } from "react";
 
-import type { HolderField, PurchaseView } from "../../_lib/api/purchases";
+import type { PurchaseView } from "../../_lib/api/purchases";
 import { fullName } from "../../_lib/holders";
 import { useScrolled } from "../../_lib/use-scrolled";
+import { HolderInputs } from "../holders/HolderInputs";
 import { OrderSummary, OrderTime } from "./OrderSummary";
 import type { ReviewNotice } from "./useCheckout";
 import type { HoldersForm } from "./useHolders";
@@ -20,35 +19,7 @@ import { useRemaining } from "./useRemaining";
 
 const formId = "holders-form";
 
-const fields: Record<HolderField, { label: string } & ComponentProps<typeof Input>> = {
-  firstName: {
-    label: "Nome",
-    placeholder: "Como no documento",
-    autoComplete: "given-name",
-    autoCapitalize: "words",
-  },
-  lastName: {
-    label: "Sobrenome",
-    placeholder: "Como no documento",
-    autoComplete: "family-name",
-    autoCapitalize: "words",
-  },
-  email: {
-    label: "E-mail",
-    placeholder: "nome@email.com",
-    type: "email",
-    inputMode: "email",
-    autoComplete: "email",
-  },
-  document: {
-    label: "CPF",
-    placeholder: "000.000.000-00",
-    inputMode: "numeric",
-    autoComplete: "off",
-  },
-};
-
-/** The fields of the open ticket. The browser's suggestions are of this ticket's own section. */
+/** The fields of the open ticket, and whose it is. */
 function HolderFields({
   form,
   requiresDocument,
@@ -56,59 +27,13 @@ function HolderFields({
   form: HoldersForm;
   requiresDocument: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
   const { focus, open, errors } = form;
   const draft = form.drafts[open];
-
-  // The person asked for this ticket, or something in it is wrong: the field comes to them.
-  const turn = focus?.turn;
-  const target = focus?.target;
-  useEffect(() => {
-    if (target === undefined) {
-      return;
-    }
-    const inputs = [...(ref.current?.querySelectorAll("input") ?? [])];
-    const input =
-      target === "first"
-        ? (inputs.find((each) => each.value === "") ?? inputs[0])
-        : inputs.find((each) => each.name === target);
-    input?.focus();
-  }, [target, turn, open]);
-
   if (draft === undefined) {
     return null;
   }
-  const field = (name: HolderField) => {
-    const { label, autoComplete, ...props } = fields[name];
-    const id = `holder-${open}-${name}`;
-    const error = errors[name];
-    return (
-      <Field key={name}>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Input
-          id={id}
-          name={name}
-          size="l"
-          // The focus never leaves it under the phone's bars.
-          className="scroll-mt-20 scroll-mb-24"
-          value={draft[name]}
-          autoComplete={
-            autoComplete === "off" ? "off" : `section-ticket${open + 1} ${autoComplete}`
-          }
-          aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={error === undefined ? undefined : `${id}-error`}
-          onChange={(event) => form.change(name, event.target.value)}
-          onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest" })}
-          onBlur={() => form.leave(name)}
-          {...props}
-        />
-        {error === undefined ? null : <FieldError id={`${id}-error`}>{error}</FieldError>}
-      </Field>
-    );
-  };
-  const pair = "flex flex-col gap-4 md:flex-row";
   return (
-    <div ref={ref} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {form.mine === null || form.mine === open ? (
         <SwitchOption
           label="Este é meu"
@@ -117,14 +42,15 @@ function HolderFields({
           onCheckedChange={form.toggleMine}
         />
       ) : null}
-      <div className={pair}>
-        {field("firstName")}
-        {field("lastName")}
-      </div>
-      <div className={pair}>
-        {field("email")}
-        {requiresDocument ? field("document") : null}
-      </div>
+      <HolderInputs
+        name={`ticket${open + 1}`}
+        draft={draft}
+        errors={errors}
+        requiresDocument={requiresDocument}
+        focus={focus}
+        onChange={form.change}
+        onLeave={form.leave}
+      />
     </div>
   );
 }
