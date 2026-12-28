@@ -9,9 +9,15 @@ import {
 } from "@nestjs/common";
 import { type Prisma } from "@access/database";
 
+import {
+  type BlindPayPayout,
+  isBlindPayPayoutStatus,
+  payoutFailureReason,
+} from "./blindpay-payout.types";
 import { BlindPayWebhookPrismaService } from "./blindpay-webhook-prisma.service";
 import { type BlindPayWebhookHeaders, BlindPayWebhookVerifier } from "./blindpay-webhook.verifier";
 import { BLINDPAY_WEBHOOK_SECRET, type BlindPayKycStatusValue } from "./blindpay.types";
+import { payoutChanges, payoutIsNewer } from "./payout-changes";
 
 const kycStatusMap = {
   verifying: "VERIFYING",
@@ -26,6 +32,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 // Tolerance between BlindPay's clock and the database's when matching a customer to an attempt.
 const clockSkewMs = 2 * 60 * 1000;
 const payinEvents = new Set(["payin.new", "payin.update", "payin.complete"]);
+const payoutEvents = new Set(["payout.new", "payout.update", "payout.complete"]);
 const openPayinStatuses = new Set(["processing", "on_hold"]);
 // payin.complete also fires for failed and refunded payins: the status decides (SPEC-005 §10).
 const terminalPayinStatuses = new Set(["completed", "failed", "refunded"]);
@@ -77,6 +84,12 @@ export class BlindPayWebhookService {
 
       if (payinEvents.has(eventType)) {
         await this.applyPayin(transaction, payload, verified.messageId);
+        await this.markProcessed(transaction, verified.messageId);
+        return;
+      }
+
+      if (payoutEvents.has(eventType)) {
+        await this.applyPayout(transaction, payload, verified.messageId);
         await this.markProcessed(transaction, verified.messageId);
         return;
       }
@@ -232,6 +245,52 @@ export class BlindPayWebhookService {
       ],
       skipDuplicates: true,
     });
+  }
+
+  /**
+   * The withdrawal is found by the payout or, when the webhook comes before the answer to its
+   * creation, by the quote, saved long before (SPEC-011 §6). The status decides, not the event.
+   */
+  private async applyPayout(
+    transaction: Prisma.TransactionClient,
+    payload: Record<string, unknown>,
+    messageId: string,
+  ): Promise<void> {
+    const id = this.requiredString(payload, "id");
+    const status = this.requiredString(payload, "status");
+    if (!isBlindPayPayoutStatus(status)) {
+      this.logger.warn(`Unknown BlindPay payout status for event ${messageId} and ${id}.`);
+      return;
+    }
+    const quoteId = this.optionalString(payload, "quote_id");
+    const withdrawal = await transaction.withdrawal.findFirst({
+      where: {
+        OR: [
+          { externalPayoutId: id },
+          ...(quoteId === undefined ? [] : [{ externalQuoteId: quoteId }]),
+        ],
+      },
+      select: { id: true, status: true },
+    });
+    if (withdrawal === null) {
+      this.logger.warn(`Ignored BlindPay payout ${id} of no withdrawal, from event ${messageId}.`);
+      return;
+    }
+
+    const payout: BlindPayPayout = {
+      id,
+      status,
+      updatedAt: this.optionalDate(payload, "updated_at"),
+      failureReason: payoutFailureReason(payload),
+    };
+    const applied = await transaction.withdrawal.updateMany({
+      where: { id: withdrawal.id, ...payoutIsNewer(payout) },
+      data: payoutChanges(payout),
+    });
+    if (applied.count === 1 && status === "failed" && withdrawal.status !== "FAILED") {
+      // The money stays with BlindPay and does not come back by itself: someone has to ask.
+      this.logger.error(`Withdrawal ${withdrawal.id} failed at BlindPay as payout ${id}.`);
+    }
   }
 
   private async applyPayin(
