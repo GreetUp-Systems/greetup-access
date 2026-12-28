@@ -34,7 +34,7 @@ o resto pode ser feito pelo Claude no navegador.
    **[M]** Gere o secret e copie a chave de verificação.
 7. **BlindPay:** segunda instância, do tipo Development, e o webhook
    `https://<api>/api/webhooks/blindpay` só com `customer.new`, `customer.update`, `payin.new`,
-   `payin.update` e `payin.complete`. **[M]** Gere a API key e copie o segredo do webhook.
+   `payin.update`, `payin.complete`, `payout.new`, `payout.update` e `payout.complete`. **[M]** Gere a API key e copie o segredo do webhook.
 8. **Cloudflare R2:** crie primeiro um aviso de orçamento de US$ 1 ("Notifications" → "Billing budget
    alert"): o R2 não tem teto que bloqueie gasto, e o aviso chega no dia seguinte. Depois, o bucket
    `access-staging-covers` com o endereço público `r2.dev` ligado e este CORS, com o endereço do `web`. **[M]** Gere um token de leitura e escrita só desse bucket.
@@ -156,16 +156,17 @@ Sintoma: conta patrocinadora ou contrato inexistente, e toda ativação ou emiss
 
 ## 8. Diagnóstico
 
-| Sintoma                                                | Causa provável                                                                            |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `Invalid environment variables: X`                     | `X` vazia ou inválida. O log mostra só o nome. Rode `pnpm env:hosted check staging`.      |
-| O comando antes do deploy cita senha com 32 caracteres | Alguma URL do banco ficou com senha curta ou de desenvolvimento.                          |
-| Deploy em `WAITING` ou pulado                          | CI ainda rodando ou vermelho no commit.                                                   |
-| O navegador recusa chamar a API                        | `API_CORS_ORIGINS` não é o endereço atual do `web`.                                       |
-| Capa não envia                                         | CORS do bucket sem o endereço do `web`.                                                   |
-| Pagamento não confirma                                 | Webhook da BlindPay com endereço ou segredo errado: veja as respostas 401 no painel dela. |
-| Tudo fora do ar de repente                             | Teto de gasto atingido no Railway.                                                        |
-| Entrada registrada no app e ausente na Stellar         | Fila atrasada ou `RecordCheckInJob` esgotado: consulte as pendentes, abaixo.              |
+| Sintoma                                                | Causa provável                                                                                                                                        |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Invalid environment variables: X`                     | `X` vazia ou inválida. O log mostra só o nome. Rode `pnpm env:hosted check staging`.                                                                  |
+| O comando antes do deploy cita senha com 32 caracteres | Alguma URL do banco ficou com senha curta ou de desenvolvimento.                                                                                      |
+| Deploy em `WAITING` ou pulado                          | CI ainda rodando ou vermelho no commit.                                                                                                               |
+| O navegador recusa chamar a API                        | `API_CORS_ORIGINS` não é o endereço atual do `web`.                                                                                                   |
+| Capa não envia                                         | CORS do bucket sem o endereço do `web`.                                                                                                               |
+| Pagamento não confirma                                 | Webhook da BlindPay com endereço ou segredo errado: veja as respostas 401 no painel dela.                                                             |
+| Saque em "Não concluído"                               | O valor está com a BlindPay e não volta sozinho (SPEC-011). O log da API traz `failed at BlindPay as payout po_…`: envie esse código ao suporte dela. |
+| Tudo fora do ar de repente                             | Teto de gasto atingido no Railway.                                                                                                                    |
+| Entrada registrada no app e ausente na Stellar         | Fila atrasada ou `RecordCheckInJob` esgotado: consulte as pendentes, abaixo.                                                                          |
 
 Entradas que ainda não chegaram à Stellar (SPEC-009 §7). A pessoa entrou do mesmo jeito; o que falta é o
 registro na rede:
