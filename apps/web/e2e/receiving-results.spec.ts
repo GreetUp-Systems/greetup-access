@@ -235,7 +235,7 @@ test.describe("Resultados", () => {
       page.getByRole("heading", { level: 2, name: "Liberando o recebimento" }),
     ).toBeVisible();
     await release.getByRole("button", { name: "Tentar de novo" }).click();
-    await expect(visible(page, "Tudo pronto para vender")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Saldo", exact: true })).toBeVisible();
     await expect(release).toHaveCount(0);
   });
 
@@ -247,24 +247,6 @@ test.describe("Resultados", () => {
     await expect(visible(page, /Estamos terminando sua conta de recebimento\./)).toBeVisible();
     await expect(steps(page)).toContainText("Preparando…");
     await expect(steps(page)).toContainText("Aprovada");
-  });
-
-  test("Pronto: everything done, and Criar evento", async ({ page }) => {
-    await signIn(page, "ready");
-    await page.goto("/producer/receiving");
-
-    await expect(visible(page, "Tudo pronto para vender")).toBeVisible();
-    await expect(visible(page, /O dinheiro das vendas cai direto nela/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Criar evento" })).toHaveAttribute(
-      "href",
-      "/producer/events/new",
-    );
-    // Nothing left to do: the steps leave, and how the money arrives comes in (F4, F5).
-    await expect(arch(page)).toHaveAttribute("aria-valuetext", "5 de 5 etapas prontas");
-    await expect(page.getByRole("region", { name: "Etapas" })).toHaveCount(0);
-    const way = page.getByRole("region", { name: "Como o dinheiro chega" });
-    await expect(way.getByRole("listitem")).toHaveCount(3);
-    await expect(way).toContainText("Até US$ 10 mil por mês");
   });
 });
 
@@ -456,7 +438,7 @@ test.describe("Pedido de informações", () => {
     await signIn(page, own("approved-rfi"));
     await page.goto("/producer/receiving");
 
-    await expect(visible(page, /As vendas continuam enquanto isso\./)).toBeVisible();
+    await expect(visible(page, /As vendas e os saques continuam enquanto isso\./)).toBeVisible();
     await expect(page.getByText(/Sem resposta, a verificação é recusada/)).toHaveCount(0);
   });
 });

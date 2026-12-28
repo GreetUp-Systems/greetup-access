@@ -76,6 +76,13 @@ interface SessionContextValue {
    * wallet's, or ActivationUnconfirmedError.
    */
   activateProducerAccount: (options?: ProducerActivationOptions) => Promise<ConfirmedActivation>;
+  /**
+   * Signs one transaction the API prepared with the user's wallet (D-28; SPEC-011: the withdrawal).
+   * `prepare` runs with a token taken once this browser knows the wallet, and gives the hash.
+   */
+  signPrepared: (
+    prepare: (token: string) => Promise<string>,
+  ) => Promise<{ hash: string; signature: string }>;
   logout: () => Promise<void>;
 }
 
@@ -106,6 +113,7 @@ function e2eSessionValue(
       abandonLogin: () => Promise.resolve(),
       requestActivation: () => undefined,
       activateProducerAccount: () => Promise.reject(noSession()),
+      signPrepared: () => Promise.reject(noSession()),
       logout: () => Promise.resolve(),
     };
   }
@@ -119,11 +127,21 @@ function e2eSessionValue(
     requestActivation: () => undefined,
     activateProducerAccount: (options = {}) =>
       runProducerActivation(queue, getToken, e2eSignature, options),
+    signPrepared: (prepare) => signOnce(prepare, getToken, e2eSignature),
     logout: () => {
       signOut();
       return Promise.resolve();
     },
   };
+}
+
+async function signOnce(
+  prepare: (token: string) => Promise<string>,
+  getToken: () => Promise<string>,
+  sign: SignStellarHash,
+): Promise<{ hash: string; signature: string }> {
+  const hash = await prepare(await getToken());
+  return { hash, signature: await sign(`0x${hash}`) };
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -247,6 +265,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [state, signingTokenFor, signerFor, activations],
   );
 
+  const signPrepared = useCallback(
+    (prepare: (token: string) => Promise<string>) => {
+      if (state.status !== "authenticated") {
+        return Promise.reject(noSession());
+      }
+      const { address } = state.account.wallet;
+      return signOnce(prepare, signingTokenFor(address), signerFor(address));
+    },
+    [state, signingTokenFor, signerFor],
+  );
+
   const completeLogin = useCallback(
     async (origin: BootstrapOrigin): Promise<AccountView> => {
       const account = await bootstrapAccount(await getToken(), origin);
@@ -286,6 +315,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         abandonLogin,
         requestActivation,
         activateProducerAccount,
+        signPrepared,
         logout,
       },
     [
@@ -296,6 +326,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       abandonLogin,
       requestActivation,
       activateProducerAccount,
+      signPrepared,
       logout,
     ],
   );

@@ -1,6 +1,6 @@
 import { Button } from "@access/ui/components/button";
 import { EventArt } from "@access/ui/components/event-preview";
-import { Plus, ShieldCheck, User, Wallet } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 
 import { categoryIcons } from "../../../_lib/event-categories";
@@ -48,69 +48,6 @@ export function Meanwhile() {
             <Link href={eventHref(draft.id)}>Abrir rascunho</Link>
           )}
         </Button>
-      </div>
-    </section>
-  );
-}
-
-const stops = [
-  {
-    Icon: User,
-    title: "Quem compra paga por Pix",
-    detail: "O preço do ingresso mais a taxa de serviço.",
-  },
-  {
-    Icon: ShieldCheck,
-    title: "A BlindPay processa",
-    detail: "É ela que recebe o Pix, não o Access.",
-  },
-  {
-    Icon: Wallet,
-    title: "Cai na sua conta",
-    detail: "Direto na sua conta de recebimento.",
-  },
-] as const;
-
-/**
- * Figma: Como o dinheiro chega, once the producer can sell (SPEC-015 F4, F5): from who buys to the
- * receiving account, and BlindPay's limit for an individual (R15).
- */
-export function MoneyWay() {
-  return (
-    <section aria-labelledby="money-way-title" className={cardClassName}>
-      <div className="flex flex-col gap-5 p-5 hero-wide:p-6">
-        <h2 id="money-way-title" className="type-heading-h4 text-text-primary">
-          Como o dinheiro chega
-        </h2>
-        <ol className="flex flex-col hero-wide:grid hero-wide:grid-cols-3">
-          {stops.map(({ Icon, title, detail }, index) => (
-            <li
-              key={title}
-              className="money-stop flex gap-4 pb-6 last:pb-0 hero-wide:flex-col hero-wide:gap-3 hero-wide:pr-5 hero-wide:pb-0"
-            >
-              <span
-                aria-hidden
-                className={
-                  index === stops.length - 1
-                    ? "flex size-control-md shrink-0 items-center justify-center rounded-full bg-bg-accent text-icon-on-accent [&_svg]:size-icon-md"
-                    : "flex size-control-md shrink-0 items-center justify-center rounded-full bg-bg-subtle text-icon-primary [&_svg]:size-icon-md"
-                }
-              >
-                <Icon />
-              </span>
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="type-body-l-strong text-text-primary">{title}</span>
-                <span className="type-body-m text-text-secondary">{detail}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        <p className="flex justify-between gap-4 border-t border-border-subtle pt-4 type-body-m">
-          <span className="text-text-secondary">Limite de pessoa física</span>
-          <span className="text-right type-body-m-strong text-text-primary">
-            Até US$ 10 mil por mês
-          </span>
-        </p>
       </div>
     </section>
   );

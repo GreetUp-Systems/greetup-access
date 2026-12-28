@@ -1280,7 +1280,8 @@ const rejectedAttempt = {
     firstName: "Ana",
     lastName: "Souza",
     dateOfBirth: "1990-03-15",
-    taxId: "12345678909",
+    // As BlindPay gives it back: only the middle (SPEC-011 §3).
+    taxId: "***.456.789-**",
     phoneNumber: "+5511912345678",
     addressLine1: "Rua Augusta, 1200",
     addressLine2: "Apto 42",
@@ -1607,9 +1608,201 @@ async function doorRoute(request, response, path) {
   return true;
 }
 
+// --- The producer's money (SPEC-011 §6), at the numbers of the Figma screens: US$ 163,24 at R$ 5,6782 and
+// BlindPay's fee of 0,1% + US$ 0,10. A withdrawal moves one step at each reading. A scenario changes the
+// balance, the withdrawals already made, or what happens to the next one.
+const dollarRate = 5.6782;
+const verifiedCpf = "52998224725";
+const minute = 60_000;
+
+const receivable = (dollarCents) => Math.round((dollarCents - 10) * dollarRate * 0.999);
+
+function madeWithdrawal(status, receiveCents, submittedAt, change = {}) {
+  const dollarCents = Math.ceil(receiveCents / (dollarRate * 0.999) + 10);
+  return {
+    id: randomUUID(),
+    status,
+    receiveCents,
+    feeCents: Math.round(dollarCents * dollarRate) - receiveCents,
+    dollarCents,
+    rate: dollarRate,
+    quoteExpiresAt: submittedAt,
+    payoutCode: "po_pQ36Q4lwqan0",
+    failureCode: null,
+    createdAt: submittedAt,
+    submittedAt,
+    settledAt: ["processing", "on_hold"].includes(status) ? null : submittedAt,
+    ...change,
+  };
+}
+
+const oldWithdrawals = () => [
+  madeWithdrawal("completed", 42_000, "2025-12-18T17:02:00.000Z"),
+  madeWithdrawal("completed", 125_050, "2025-12-02T12:41:00.000Z"),
+];
+const justNow = () => new Date(Date.now() - minute).toISOString();
+
+const moneyScenarios = {
+  "money-new": () => ({ pixDocument: null, withdrawals: [] }),
+  "money-empty": () => ({ dollarCents: 0, pixDocument: null, withdrawals: [] }),
+  "money-low": () => ({ dollarCents: 550 }),
+  "money-no-rate": () => ({ rate: null }),
+  "money-review": () => ({ past: [madeWithdrawal("on_hold", 50_000, justNow())] }),
+  "money-returned": () => ({
+    past: [madeWithdrawal("refunded", 50_000, justNow(), { failureCode: "invalid_key" })],
+  }),
+  "money-failed": () => ({ past: [madeWithdrawal("failed", 50_000, justNow())] }),
+  "money-paused": () => ({ paused: true }),
+  // What happens on the way of the next withdrawal.
+  "money-lost": () => ({ lostAnswer: true }),
+  "money-refused": () => ({ refuses: 1 }),
+  "money-stale": () => ({ stale: 1 }),
+  "money-held": () => ({ ends: "on_hold" }),
+  "money-bounced": () => ({ ends: "refunded" }),
+  "money-quote-failure": () => ({ quoteFails: 1 }),
+};
+const moneyOf = new Map();
+
+// Paused before the first sale: nothing was ever received.
+const neverReceived = { dollarCents: 0, withdrawals: [], paused: true, pixDocument: null };
+
+function producerMoney({ session, me }) {
+  if (!moneyOf.has(session)) {
+    const ready = me(1, session)[1].onboardingStatus === "ready";
+    const { past = [], ...change } =
+      moneyScenarios[session.split("~")[0]]?.() ?? (ready ? {} : neverReceived);
+    moneyOf.set(session, {
+      dollarCents: 16_324,
+      rate: dollarRate,
+      pixDocument: "•••.982.247-••",
+      withdrawals: [...past, ...oldWithdrawals()],
+      quoted: null,
+      ends: "completed",
+      ...change,
+    });
+  }
+  return moneyOf.get(session);
+}
+
+/** One reading later: BlindPay takes it, then the Pix lands (or not). */
+function movePayout(money, withdrawal) {
+  if (withdrawal.status === "submitting") {
+    withdrawal.status = "processing";
+    withdrawal.payoutCode = "po_slZaguF3b1it";
+  } else if (withdrawal.status === "processing" && withdrawal.submittedAt > "2026-01-02") {
+    withdrawal.status = money.ends;
+    if (money.ends !== "on_hold") {
+      withdrawal.settledAt = new Date().toISOString();
+    }
+    if (money.ends === "refunded") {
+      withdrawal.failureCode = "invalid_key";
+      money.dollarCents += withdrawal.dollarCents;
+    }
+  }
+}
+
+function moneyAnswer(scenario, method, path, body) {
+  const money = producerMoney(scenario);
+  const paused = money.paused === true;
+  if (path === "balance") {
+    const { dollarCents, rate, pixDocument } = money;
+    return [
+      200,
+      {
+        dollarCents,
+        estimatedCents: rate === null ? null : Math.round(dollarCents * rate),
+        receivableCents: rate === null || dollarCents < 1_000 ? null : receivable(dollarCents),
+        rate,
+        minimumDollarCents: 1_000,
+        pixDocument,
+        withdrawals: paused ? "paused" : "available",
+      },
+    ];
+  }
+  if (path === "pix-account") {
+    if (body?.document !== verifiedCpf) {
+      return [409, { code: "document_mismatch", message: "" }];
+    }
+    money.pixDocument = "•••.982.247-••";
+    return [200, { pixDocument: money.pixDocument }];
+  }
+  if (path === "withdrawals" && method === "GET") {
+    return [200, money.withdrawals];
+  }
+  if (path === "withdrawals") {
+    if (money.quoteFails > 0) {
+      money.quoteFails -= 1;
+      return [503, { code: "withdrawal_provider_unavailable", message: "" }];
+    }
+    const receiveCents = body?.all === true ? receivable(money.dollarCents) : body?.receiveCents;
+    const quote = madeWithdrawal("quoted", receiveCents, null, {
+      payoutCode: null,
+      settledAt: null,
+      createdAt: new Date().toISOString(),
+      quoteExpiresAt: new Date(Date.now() + 5 * minute).toISOString(),
+    });
+    if (body?.all === true) {
+      quote.dollarCents = money.dollarCents;
+      quote.feeCents = Math.round(quote.dollarCents * dollarRate) - receiveCents;
+    }
+    if (quote.dollarCents < 1_000) {
+      return [422, { code: "below_minimum", message: "", minimumDollarCents: 1_000 }];
+    }
+    if (quote.dollarCents > money.dollarCents) {
+      return [422, { code: "insufficient_balance", message: "" }];
+    }
+    money.quoted = quote;
+    return [201, quote];
+  }
+
+  const [, id, action] = path.split("/");
+  if (action === undefined) {
+    const found = [money.quoted, ...money.withdrawals].find((each) => each?.id === id);
+    if (found === undefined) {
+      return [404, { code: "withdrawal_not_found", message: "" }];
+    }
+    const seen = { ...found };
+    movePayout(money, found);
+    return [200, seen];
+  }
+  if (money.quoted?.id !== id) {
+    return [404, { code: "withdrawal_not_found", message: "" }];
+  }
+  if (action === "authorize") {
+    if (money.stale > 0) {
+      money.stale -= 1;
+      return [409, { code: "quote_expired", message: "" }];
+    }
+    return [200, { withdrawal: money.quoted, hashToSign: "ab".repeat(32) }];
+  }
+  if (body?.hash !== "ab".repeat(32) || !/^0x(?:e2){64}$/.test(body?.signature ?? "")) {
+    return [400, { code: "invalid_signature", message: "" }];
+  }
+  if (money.refuses > 0) {
+    money.refuses -= 1;
+    return [200, { ...money.quoted, status: "not_sent", failureCode: "BLOCKCHAIN_TX_FAILED" }];
+  }
+  const sent = {
+    ...money.quoted,
+    status: "submitting",
+    submittedAt: new Date().toISOString(),
+  };
+  money.quoted = null;
+  money.dollarCents -= sent.dollarCents;
+  money.withdrawals.unshift(sent);
+  return money.lostAnswer ? [503, { code: "unavailable", message: "" }] : [200, sent];
+}
+
 // Each scenario answers GET /producers/me and GET /events: [status, body]. A test that needs its
 // own counters adds "~<id>" to the scenario's name.
+const moneyProducer = { me: () => [200, readyProducer], events: () => [200, producerEvents()] };
 const producerScenarios = {
+  ...Object.fromEntries(Object.keys(moneyScenarios).map((name) => [name, moneyProducer])),
+  "money-paused": {
+    me: () => producerWith(pending("compliance_request", true)),
+    events: () => [200, producerEvents()],
+    rfi: true,
+  },
   ready: {
     me: () => [200, readyProducer],
     events: () => [200, producerEvents()],
@@ -2754,6 +2947,21 @@ createServer(async (request, response) => {
   ) {
     // The test buyer has an account and no producer profile, as the API answers (SPEC-016 §6).
     send(response, ...noProducer);
+    return;
+  }
+
+  const moneyPath =
+    /^\/api\/producers\/me\/(balance|pix-account|withdrawals(?:\/[^/]+(?:\/(?:authorize|signature))?)?)$/.exec(
+      path,
+    );
+  if (moneyPath !== null) {
+    const scenario = producerScenario(request.headers.authorization);
+    if (scenario === undefined) {
+      send(response, 401, { code: "invalid_auth_token", message: "" });
+      return;
+    }
+    const body = request.method === "GET" ? null : await readBody(request);
+    send(response, ...moneyAnswer(scenario, request.method, moneyPath[1], body));
     return;
   }
 
