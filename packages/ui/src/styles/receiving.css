@@ -1,5 +1,5 @@
 /*
- * Recebimento (SPEC-015 15H): the arch of the steps, the light of the page and the way of the money.
+ * Recebimento (SPEC-015 15H): the arch of the steps and the light of the page.
  */
 
 /* The hero lays out by its own width: beside the arch when there is room, under it otherwise. */
@@ -16,7 +16,9 @@
 
 /* The arch in pieces, one for each step. */
 @utility step-arch {
-  & path {
+  /* Only its own lines: what stands under the arch keeps its fill. */
+  & path[data-piece],
+  & [data-piece="check"] path {
     fill: none;
     stroke-linecap: round;
     stroke-width: 11;
@@ -123,70 +125,8 @@
   }
 }
 
-/* From who buys to who sells: the line to the next stop, and what goes along it. */
-@utility money-stop {
-  --stop: calc(var(--size-control-md) + var(--space-2));
-
-  position: relative;
-
-  &:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    top: var(--stop);
-    bottom: var(--space-1);
-    left: calc(var(--size-control-md) / 2 - var(--stroke-indicator) / 2);
-    width: var(--stroke-indicator);
-    border-radius: var(--radius-full);
-    background-color: var(--color-border-subtle);
-
-    @variant hero-wide {
-      inset: calc(var(--size-control-md) / 2 - var(--stroke-indicator) / 2) var(--space-2) auto
-        var(--stop);
-      width: auto;
-      height: var(--stroke-indicator);
-    }
-  }
-
-  &:not(:last-child)::after {
-    @variant hero-wide {
-      content: "";
-      position: absolute;
-      top: calc(var(--size-control-md) / 2 - var(--stroke-indicator) / 2);
-      left: var(--stop);
-      width: var(--space-8);
-      height: var(--stroke-indicator);
-      border-radius: var(--radius-full);
-      background-image: linear-gradient(90deg, transparent, var(--color-bg-accent));
-      animation: money-run 3600ms linear infinite;
-    }
-  }
-
-  &:nth-child(2)::after {
-    animation-delay: 1800ms;
-  }
-}
-
-@keyframes money-run {
-  0% {
-    left: var(--stop);
-    opacity: 0;
-  }
-
-  8%,
-  42% {
-    opacity: 1;
-  }
-
-  50%,
-  100% {
-    left: calc(100% - var(--space-10));
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .step-arch :is(path, [data-piece="check"] path),
-  .money-stop::after {
+  .step-arch :is(path, [data-piece="check"] path) {
     animation: none;
   }
 }
