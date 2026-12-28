@@ -533,6 +533,21 @@ Quem usa cada ingresso (SPEC-019 19B). As telas são `HoldersView.tsx` (`724:334
 `ReviewView.tsx` (`724:3998`, `725:4397`), com `<OrderSummary>` ao lado no desktop. Na opção com interruptor, a
 linha inteira é o botão.
 
+### Saldo e saque · `withdrawal.tsx` (página `734:2` do Figma, "Saldo e saque")
+
+| Figma           | Nó        | Código                                                                                        |
+| --------------- | --------- | --------------------------------------------------------------------------------------------- |
+| Saldo           | `734:122` | `<BalanceCard label detail destination action>` com `<BigAmount currency amount>`             |
+| Destino         |           | `<PixDestination title>`, com `<PixFill>` (Ícone/pix-fill, `734:4`)                           |
+| Saque na lista  | `734:178` | `<WithdrawalRow state date amount>`: `paid`, `sending`, `in_review`, `returned`, `unfinished` |
+| Dólar digital   | `734:179` | `<DigitalDollar rate>` (`BalanceView.tsx`)                                                    |
+| Valor do saque  | `736:174` | `<WithdrawalAmount label hint action destination>`; o erro é `aria-invalid`                   |
+| Resumo do saque | `736:175` | `<WithdrawalSummary busy>` com `<WithdrawalSummaryRow term detail main>`                      |
+| Arco do saque   | `736:240` | `<StepArch>` com três estados e o `<PixFill>` no `children`                                   |
+
+As telas são `BalanceView.tsx` e `WithdrawScreen.tsx` (`apps/web`, SPEC-011 §7), nas seções "Saldo e saque · Desktop"
+(`737:30866`) e "Saldo e saque · Celular" (`737:30867`) da página Produtor.
+
 ### Etapa · `step.tsx` (composição com o Button)
 
 `<Steps>` com `<Step state number title detail action showLine>` (`294:71`):
@@ -541,12 +556,11 @@ andamento, Pendente, Atenção, Erro). Atenção é o que pede uma resposta do p
 
 ### Recebimento · `step-arch.tsx` e `styles/receiving.css`
 
-| Figma                 | Nó        | Código                                                                                        |
-| --------------------- | --------- | --------------------------------------------------------------------------------------------- |
-| Arco das etapas       | `694:182` | `<StepArch states caption>`, com os mesmos estados da Etapa; `showCount={false}` sem o número |
-| Hero do Recebimento   |           | `<ReceivingHero steps status title description action>` (`apps/web`)                          |
-| Enquanto isso         | `696:54`  | `<Meanwhile>` (`ReceivingNext.tsx`): o rascunho mais próximo, ou "Criar evento"               |
-| Como o dinheiro chega | `696:123` | `<MoneyWay>` (`ReceivingNext.tsx`)                                                            |
+| Figma               | Nó        | Código                                                                                                                  |
+| ------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Arco das etapas     | `694:182` | `<StepArch states caption>`, com os mesmos estados da Etapa; `showCount={false}` sem o número; `children` no lugar dele |
+| Hero do Recebimento |           | `<ReceivingHero steps status title description action>` (`apps/web`)                                                    |
+| Enquanto isso       | `696:54`  | `<Meanwhile>` (`ReceivingNext.tsx`): o rascunho mais próximo, ou "Criar evento"                                         |
 
 O arco tem uma parte por etapa e `size/arch-xl` (232) ao lado do texto; em cima dele, `size/arch-l`, ou
 `size/arch-m` quando há uma mensagem da BlindPay para ler. O que fica ao lado depende da largura do próprio

@@ -1,8 +1,8 @@
 # SPEC-011 — Saldo e saque por Pix
 
-> **Status:** aprovada, em implementação (11A)
+> **Status:** aprovada e implementada (11A e 11B); falta o saque real no staging
 >
-> **Versão:** 1.1 (ajustes da 11A: endereços em `/producers/me`, resposta que nunca chega e códigos de erro); 1.0 (reescrita: saque é payout da BlindPay; absorve a SPEC-010)
+> **Versão:** 1.2 (11B: nós do Figma, o saldo durante uma pendência e o que a tela faz quando a cotação vence); 1.1 (ajustes da 11A: endereços em `/producers/me`, resposta que nunca chega e códigos de erro); 1.0 (reescrita: saque é payout da BlindPay; absorve a SPEC-010)
 >
 > **Atualizada em:** 28/12/2026
 >
@@ -122,14 +122,18 @@ Nenhum evento de domínio nesta SPEC: não há consumidor.
 
 ## 7. Telas (11B)
 
-Protótipo de 28/12/2026; os componentes e as telas entram no Figma antes do código.
+Protótipo de 28/12/2026. No Figma: componentes na página "Saldo e saque"; telas nas seções "Saldo e saque · Desktop"
+(`737:30866`) e "Saldo e saque · Celular" (`737:30867`) da página Produtor.
 
 - **Recebimento**, com a verificação aprovada: o saldo, "Sacar por Pix", os saques e a explicação do dólar digital. As
-  outras fases do Recebimento seguem como na SPEC-015.
+  outras fases do Recebimento seguem como na SPEC-015. Uma pendência da BlindPay com a conta já aprovada antes não
+  esconde o dinheiro: o saldo fica, com o aviso em cima; pausada, sem sacar; aprovada com pedido aberto, sacando.
 - **Primeiro saque:** confirma o CPF, uma vez. A tela lembra que ele precisa estar cadastrado como chave Pix no banco.
 - **Sacar** (`/producer/receiving/withdraw`): o valor grande, "Sacar tudo" e o resumo com o que recebe, a tarifa, o que
-  sai do saldo, a cotação e por quanto tempo ela vale. O botão repete o valor.
-- **Envio:** autorizado, recebido pela BlindPay, Pix na conta. Depois do segundo passo dá para sair da tela.
+  sai do saldo, a cotação e por quanto tempo ela vale. O botão repete o valor. Quando a cotação vence com a tela aberta, ela é pedida de novo; confirmar é sempre um toque
+  de quem está vendo o valor.
+- **Envio:** autorizado, recebido pela BlindPay, Pix na conta. Depois do segundo passo dá para sair da tela, e recarregar
+  (`?saque=`) continua o acompanhamento.
 - **Cadastro refeito** depois de uma recusa: o CPF volta vazio, porque a BlindPay só o devolve mascarado.
 - **Outros casos:** sem vendas, abaixo do mínimo, em análise, devolvido, não concluído e saques pausados.
 
@@ -153,7 +157,7 @@ Protótipo de 28/12/2026; os componentes e as telas entram no Figma antes do có
 
 ## 10. Definição de Pronto
 
-- [ ] 11A e 11B em PRs próprios, com os testes do §8
+- [x] 11A e 11B em PRs próprios, com os testes do §8
 - [ ] Saque real de teste no staging, com o saldo conferido na Stellar Testnet
-- [ ] Nenhum CPF em log, no banco ou na rede
-- [ ] Telas comparadas com o Figma em 360 e 1440
+- [x] Nenhum CPF em log, no banco ou na rede
+- [x] Telas comparadas com o Figma em 360 e 1440
