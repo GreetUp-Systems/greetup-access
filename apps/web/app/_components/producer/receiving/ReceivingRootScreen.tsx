@@ -14,9 +14,12 @@ import {
 import type { ReceivingResult } from "../../../_lib/producer/receiving-result";
 import { PageHeader } from "../PageHeader";
 import { useProducer } from "../ProducerContext";
-import { ReceivingHeader, StepsCard } from "./ReceivingFrame";
+import { BalanceView, moneyTone } from "./BalanceView";
+import { useMoney } from "./MoneyProvider";
+import { MoneyNotice } from "./MoneyNotice";
+import { ReceivingHeader, receivingLines, StepsCard } from "./ReceivingFrame";
 import { heroActionClassName, ReceivingHero } from "./ReceivingHero";
-import { Meanwhile, MoneyWay } from "./ReceivingNext";
+import { Meanwhile } from "./ReceivingNext";
 import { useReceiving } from "./ReceivingProvider";
 import {
   ReceivingAccountNotice,
@@ -47,7 +50,6 @@ const summaries: Record<ReceivingStep, { title: string; description: string; ret
 const tones: Partial<Record<ReceivingResult, "warning" | "danger" | "success">> = {
   rfi: "warning",
   rejected: "danger",
-  ready: "success",
 };
 
 /** BlindPay is reading what was sent: there is time for the event. */
@@ -56,7 +58,8 @@ const waits: ReadonlySet<ReceivingResult> = new Set(["in_review", "rfi_answered"
 /**
  * `/producer/receiving` (SPEC-015 §6, 15H, F2): the summary of the Recebimento, on the phone and on the
  * desktop. The arch and what comes now, with the Etapas beside it (below, on the phone); under them, the
- * draft to go on with while BlindPay reads, or how the money arrives once the producer can sell.
+ * draft to go on with while BlindPay reads. Once the producer can sell, it is their money (SPEC-011 §7), also
+ * while a request of BlindPay pauses an account that already received.
  */
 export function ReceivingRootScreen() {
   const { producer, account } = useProducer();
@@ -75,10 +78,31 @@ export function ReceivingRootScreen() {
         accountStopped: account.stopped,
       })
     : resultItems;
-  const ready = !configuring && result === "ready";
+  const { money } = useMoney();
   const { arrived } = flow;
+  const received =
+    money !== null && (money.balance.dollarCents > 0 || money.withdrawals.length > 0);
+  const showsMoney = !configuring && (producer.onboardingStatus === "ready" || received);
 
   useBrowserLayoutEffect(() => arrived(receivingRoot), [arrived]);
+
+  if (showsMoney) {
+    return (
+      <div className="flex flex-col gap-5 md:gap-6">
+        <div
+          aria-hidden
+          data-tone={moneyTone(money) ?? tones[result]}
+          className="receiving-light"
+        />
+        <div className="md:hidden">
+          <PageHeader title="Recebimento" description={receivingLines.money} />
+        </div>
+        <ReceivingHeader line={receivingLines.money} />
+        <ReceivingAccountNotice />
+        <BalanceView notice={<MoneyNotice result={result} />} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
@@ -88,7 +112,7 @@ export function ReceivingRootScreen() {
         className="receiving-light"
       />
       <div className="md:hidden">
-        <PageHeader title="Recebimento" description="Para onde vai o dinheiro das vendas" />
+        <PageHeader title="Recebimento" description={receivingLines.setup} />
       </div>
       <ReceivingHeader />
       <ReceivingAccountNotice />
@@ -121,11 +145,8 @@ export function ReceivingRootScreen() {
               <ResultHero result={result} steps={steps} />
             )}
             {!configuring && waits.has(result) ? <Meanwhile /> : null}
-            {ready ? <MoneyWay /> : null}
           </div>
-          {ready ? null : (
-            <StepsCard items={steps} className="beside:w-dashboard-aside beside:shrink-0" />
-          )}
+          <StepsCard items={steps} className="beside:w-dashboard-aside beside:shrink-0" />
         </div>
       </div>
     </div>

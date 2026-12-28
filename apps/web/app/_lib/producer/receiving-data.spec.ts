@@ -230,6 +230,11 @@ describe("formFromDraft", () => {
     };
     expect(formFromDraft(empty)).toEqual({ form: emptyForm, documentType: null });
   });
+
+  it("asks for the CPF again when BlindPay shows only its middle", () => {
+    const { form } = formFromDraft({ ...draft, taxId: "***.456.789-**" });
+    expect(form.personal.cpf).toBe("");
+  });
 });
 
 describe("customerInput", () => {

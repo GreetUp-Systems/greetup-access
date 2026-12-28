@@ -488,7 +488,8 @@ test.describe("Seus dados", () => {
     await acceptTerms(page);
     await expect(visible(page, "Seus dados da última vez")).toBeVisible();
     await expect(field(page, "Nome")).toHaveValue("Ana");
-    await expect(field(page, "CPF")).toHaveValue("123.456.789-09");
+    // BlindPay gives back only the middle of the CPF: it is typed again, not half filled.
+    await expect(field(page, "CPF")).toHaveValue("");
     await expectNoScroll(page);
 
     // Filled is not done: the new attempt goes through Seus dados again, from the root too.

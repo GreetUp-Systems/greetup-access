@@ -56,6 +56,7 @@ import {
   TicketFill,
   UserFill,
   WalletFill,
+  PixFill,
 } from "@access/ui/components/fill-icons";
 import { HolderRow, HolderTicket } from "@access/ui/components/holder-ticket";
 import { Input, type InputProps } from "@access/ui/components/input";
@@ -100,6 +101,15 @@ import { TicketPass } from "@access/ui/components/ticket-pass";
 import { TicketPile, TicketStrip } from "@access/ui/components/ticket-strip";
 import { TooltipProvider } from "@access/ui/components/tooltip";
 import { Trend } from "@access/ui/components/trend";
+import {
+  BalanceCard,
+  BigAmount,
+  PixDestination,
+  WithdrawalAmount,
+  WithdrawalRow,
+  WithdrawalSummary,
+  WithdrawalSummaryRow,
+} from "@access/ui/components/withdrawal";
 import {
   Item,
   ItemActions,
@@ -285,6 +295,8 @@ const segmentedPreviews = [
   { selected: "upcoming", state: "focus" },
 ] as const;
 // Figma: Arco das etapas, by its last step.
+const withdrawalStates = ["paid", "sending", "in_review", "returned", "unfinished"] as const;
+
 const stepArches: StepState[][] = [
   ["done", "current", "pending", "pending", "pending"],
   ["done", "done", "done", "done", "in_progress"],
@@ -1400,6 +1412,67 @@ export function Catalog({
               className="w-arch-l"
             />
           ))}
+        </div>
+      </Section>
+
+      <Section id="withdrawal" title="Saldo e saque">
+        <div className="flex flex-wrap items-start gap-10">
+          <BalanceCard
+            aria-label="Saldo"
+            label="Disponível para sacar"
+            detail="163,24 em dólar digital"
+            action={
+              <Button variant="inverse" size="l">
+                Sacar por Pix
+              </Button>
+            }
+            destination={<PixDestination title="Cai no seu Pix">CPF •••.982.247-••</PixDestination>}
+            style={{ width: 560 }}
+          >
+            <BigAmount amount="926,91" />
+          </BalanceCard>
+          <ul style={{ width: 328 }}>
+            {withdrawalStates.map((state) => (
+              <WithdrawalRow key={state} state={state} date="18 dez, 14h02" amount="R$ 420,00" />
+            ))}
+          </ul>
+          {(["", "500,00", "950,00"] as const).map((value) => (
+            <WithdrawalAmount
+              key={value}
+              id={`amount-${value}`}
+              label="Quanto você quer receber?"
+              placeholder="0,00"
+              defaultValue={value}
+              aria-invalid={value === "950,00"}
+              hint={value === "950,00" ? "Você pode receber até R$ 925,42" : "Até R$ 925,42"}
+              action={
+                <Button variant="secondary" size="s" className="shrink-0">
+                  Sacar tudo
+                </Button>
+              }
+              destination={
+                <PixDestination title="Cai no seu Pix">CPF •••.982.247-••</PixDestination>
+              }
+              className="w-full max-w-question"
+            />
+          ))}
+          <WithdrawalSummary style={{ width: 312 }}>
+            <WithdrawalSummaryRow main term="Você recebe">
+              R$ 500,00
+            </WithdrawalSummaryRow>
+            <WithdrawalSummaryRow term="Taxa do Pix">R$ 1,07</WithdrawalSummaryRow>
+            <WithdrawalSummaryRow term="Sai do saldo" detail="88,24 em dólar digital">
+              R$ 501,07
+            </WithdrawalSummaryRow>
+          </WithdrawalSummary>
+          <StepArch
+            aria-label="Andamento do saque"
+            states={["done", "in_progress", "pending"]}
+            caption="etapas prontas"
+            className="w-arch-l"
+          >
+            <PixFill className="mb-3 size-10 text-icon-accent" />
+          </StepArch>
         </div>
       </Section>
 

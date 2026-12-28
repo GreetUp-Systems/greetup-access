@@ -4,14 +4,11 @@ import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert
 import { Button } from "@access/ui/components/button";
 import { Skeleton } from "@access/ui/components/skeleton";
 import { cn } from "@access/ui/lib/utils";
-import { Plus } from "lucide-react";
-import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { getCustomerAttempt } from "../../../_lib/api/onboarding";
 import { formatDayMonth, formatShortDayMonth } from "../../../_lib/format";
 import type { SetupStep } from "../../../_lib/producer/dashboard";
-import { newEventHref } from "../../../_lib/producer/event-flow";
 import { stepHref } from "../../../_lib/producer/receiving-flow";
 import {
   accountNotice,
@@ -267,7 +264,7 @@ function RfiHero({ steps }: { steps: readonly SetupStep[] }) {
 
 /** What each of the other results says (§6 "Resultados"); the arch has the wait. */
 const heroes: Record<
-  Exclude<Result, "rfi" | "rejected">,
+  Exclude<Result, "rfi" | "rejected" | "ready">,
   { status: "in_review" | "pending" | "approved"; title: string; description: string }
 > = {
   // Figma: Recebimento · Em análise (301:3623, 302:4594).
@@ -304,16 +301,9 @@ const heroes: Record<
     description:
       "Sua verificação foi aprovada. Estamos terminando sua conta de recebimento. Leva alguns segundos.",
   },
-  // Figma: Recebimento · Pronto (301:4372, 302:5084).
-  ready: {
-    status: "approved",
-    title: "Tudo pronto para vender",
-    description:
-      "Sua conta de recebimento está ativa e a verificação foi aprovada. O dinheiro das vendas cai direto nela.",
-  },
 };
 
-/** The hero of a result of the verification. */
+/** The hero of a result of the verification; once ready, the root shows the money instead (SPEC-011). */
 export function ResultHero({ result, steps }: { result: Result; steps: readonly SetupStep[] }) {
   if (result === "rejected") {
     return <RejectedHero steps={steps} />;
@@ -321,20 +311,5 @@ export function ResultHero({ result, steps }: { result: Result; steps: readonly 
   if (result === "rfi") {
     return <RfiHero steps={steps} />;
   }
-  return (
-    <ReceivingHero
-      steps={steps}
-      {...heroes[result]}
-      action={
-        result === "ready" ? (
-          <Button asChild variant="inverse" size="l" className={heroActionClassName}>
-            <Link href={newEventHref}>
-              <Plus aria-hidden />
-              Criar evento
-            </Link>
-          </Button>
-        ) : undefined
-      }
-    />
-  );
+  return result === "ready" ? null : <ReceivingHero steps={steps} {...heroes[result]} />;
 }

@@ -5,12 +5,24 @@ import { cn } from "@access/ui/lib/utils";
 
 import type { ReceivingStepItem } from "../../../_lib/producer/receiving-flow";
 
+/** The line under the title: where the money goes, and the money itself once there can be some. */
+export const receivingLines = {
+  setup: "Para onde vai o dinheiro das vendas",
+  money: "Seu saldo e seus saques",
+} as const;
+
 /** Desktop: the page's title and line (Cabeçalho da página of 301:2818). */
-export function ReceivingHeader({ className }: { className?: string }) {
+export function ReceivingHeader({
+  line = receivingLines.setup,
+  className,
+}: {
+  line?: string;
+  className?: string;
+}) {
   return (
     <header className={cn("hidden flex-col gap-2 md:flex", className)}>
       <h1 className="type-heading-h1 text-text-primary">Recebimento</h1>
-      <p className="type-body-m text-text-tertiary">Para onde vai o dinheiro das vendas</p>
+      <p className="type-body-m text-text-tertiary">{line}</p>
     </header>
   );
 }

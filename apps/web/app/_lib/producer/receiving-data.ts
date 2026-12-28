@@ -210,6 +210,11 @@ export function splitAddressLine(line: string): { street: string; number: string
 
 const brazilianDocuments: readonly IdDocumentType[] = ["ID_CARD", "DRIVERS", "PASSPORT"];
 
+/** BlindPay shows only the middle of a CPF, "***.982.247-**": it is asked again, not half filled. */
+function wholeCpf(taxId: string | null): string {
+  return digitsOnly(taxId ?? "").length === 11 ? maskCpf(taxId ?? "") : "";
+}
+
 /**
  * The refused attempt's data in the form of the new one (SPEC-015 R2): the CPF, the date, the phone
  * and the CEP in their masks, the street and the number apart again, and the document type when it
@@ -227,7 +232,7 @@ export function formFromDraft(draft: CustomerDraft): {
       personal: {
         firstName: text(draft.firstName),
         lastName: text(draft.lastName),
-        cpf: maskCpf(text(draft.taxId)),
+        cpf: wholeCpf(draft.taxId),
         birthDate: draft.dateOfBirth === null ? "" : (formatBirthDate(draft.dateOfBirth) ?? ""),
       },
       phone: maskPhone(text(draft.phoneNumber)),
