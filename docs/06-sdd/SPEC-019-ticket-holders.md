@@ -1,8 +1,9 @@
 # SPEC-019 — Titulares dos ingressos
 
-> **Status:** aprovada; Figma pronto e 19A implementada
+> **Status:** aprovada; Figma, 19A e 19B implementadas; 19C a seguir
 >
-> **Versão:** 1.1 (ajustes da 19A: quando a trava do Pix passa a valer, a reserva também conta para o CPF, CPF de
+> **Versão:** 1.2 (ajustes da 19B: reserva que vence durante o preenchimento, textos de um ingresso só e o CPF já
+> travado no evento); 1.1 (ajustes da 19A: quando a trava do Pix passa a valer, a reserva também conta para o CPF, CPF de
 > pedido vencido, erros e travas); 1.0 (primeira versão)
 >
 > **Atualizada em:** 27/12/2026
@@ -72,8 +73,8 @@ para conferir com o documento da pessoa, e no ingresso. Quem comprou pode trocar
   sem o evento pedir é ignorado, nunca gravado. Aceita só com a compra `initiated`. Erros: `400 invalid_holders`
   com `errors: [{ position, field }]` (vazio quando a quantidade não bate); `409 purchase_expired`;
   `409 holder_document_repeated` com `positions`; `409 purchase_holders_locked` depois do Pix.
-- `POST /api/purchases/:id/pix`: sem todos os titulares, `409 purchase_holders_missing`. **Na 19A, só no evento
-  que pede CPF; na 19B, em todos**, junto da tela que os pergunta: antes dela, a exigência pararia as vendas.
+- `POST /api/purchases/:id/pix`: sem todos os titulares, `409 purchase_holders_missing`. Vale em todos os eventos
+  desde a 19B, junto da tela que os pergunta.
 - A visão da compra ganha `reservedUntil` (nulo fora de `initiated`), `requiresHolderDocument` e `holders`.
 - `PUT /api/me/tickets/:id/holder`: troca, para o dono do ingresso, com os campos de um titular, e devolve o
   ingresso com o QR Code novo. Os mesmos dados de novo não mudam nada. Erros: `400 invalid_holder` com `fields`;
@@ -93,14 +94,19 @@ dos Santos`), na tela e na API.
 ## 7. Telas (19B e 19C)
 
 Protótipo de 27/12/2026. No Figma: componentes na página "Titulares"; telas nas seções "Titulares · Celular"
-(`724:3346`) e "Titulares · Desktop" (`725:3899`) da página Compra, e "Titulares · Evento e entrada"
+(`724:3346`, com os avisos em `728:4507`, `728:4592` e `728:4678`) e "Titulares · Desktop" (`725:3899`) da página Compra, e "Titulares · Evento e entrada"
 (`725:34327`) da página Produtor.
 
 - **Quem vai usar cada ingresso?** Um ingresso por titular, um aberto por vez. O nome aparece no ingresso
   enquanto é digitado. No topo, o tempo da reserva; no computador, o resumo do pedido ao lado.
+  Com um ingresso só, o título é "Quem vai usar o ingresso?".
+- **A reserva que vence** enquanto a pessoa preenche é avisada na tela, e só é refeita quando ela segue ("Revisar
+  pedido" ou "Gerar Pix"), com o que já foi digitado: refazer sozinha seguraria ingressos numa página
+  esquecida. Se esgotou, a tela diz e volta ao evento. Pagamento que não concluiu também refaz o pedido com os mesmos titulares.
 - **Revisar pedido** lista os titulares, com "Editar" em cada um. "Aprovação na hora, sem cartão e sem CPF" vira
   "Aprovação na hora, sem cartão".
-- **No evento do produtor**, "Dados de quem vai": nome, sobrenome e e-mail sempre, e o CPF para ligar.
+- **No evento do produtor**, "Dados de quem vai": nome, sobrenome e e-mail sempre, e o CPF para ligar. Com ingresso
+  vendido, o CPF já aparece travado, com o motivo; ao desligar, a janela avisa que os informados são apagados.
 - **Na entrada**, o nome no lugar de maior destaque; o código digitado mostra o nome junto do e-mail
   mascarado.
 - **No ingresso**, "Titular" e "Trocar", até a entrada.

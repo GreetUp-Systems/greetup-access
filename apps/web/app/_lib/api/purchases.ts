@@ -10,6 +10,24 @@ export type PurchaseStatus =
   | "payment_failed"
   | "payment_refunded";
 
+/** Mirror of apps/api/src/holders/holders.types.ts. */
+export type HolderField = "firstName" | "lastName" | "email" | "document";
+
+export interface Holder {
+  firstName: string;
+  lastName: string;
+  email: string;
+  /** 11 digits; null when the event does not ask for it. */
+  document: string | null;
+}
+
+/** `GET /api/me/holder-suggestion`: the "Este é meu", without a name before the first one. */
+export interface HolderSuggestion {
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+}
+
 export interface PurchaseView {
   id: string;
   status: PurchaseStatus;
@@ -33,6 +51,12 @@ export interface PurchaseView {
   /** The Pix arrived; the tickets wait for its delivery to the producer (SPEC-014 9E). */
   paymentReceived: boolean;
   createdAt: string;
+  /** The end of the reservation, while the order waits for the Pix (SPEC-019 T3). */
+  reservedUntil: string | null;
+  /** The event asks for the CPF of each holder. */
+  requiresHolderDocument: boolean;
+  /** Who uses each ticket, in their order; empty until informed. */
+  holders: Holder[];
   tickets: Array<{ id: string; status: "pending_mint" | "issued"; tokenId: number | null }>;
 }
 
@@ -47,6 +71,28 @@ export function createPurchase(
 
 export function getPurchase(token: string, purchaseId: string): Promise<PurchaseView> {
   return apiRequest<PurchaseView>(`/purchases/${encodeURIComponent(purchaseId)}`, { token });
+}
+
+/** Replaces the whole list, in the order of the tickets (SPEC-019 §6). */
+export function saveHolders(
+  token: string,
+  purchaseId: string,
+  holders: readonly Holder[],
+): Promise<PurchaseView> {
+  return apiRequest<PurchaseView>(`/purchases/${encodeURIComponent(purchaseId)}/holders`, {
+    method: "PUT",
+    token,
+    body: {
+      // The CPF only goes to an event that asks for it.
+      holders: holders.map(({ document, ...holder }) =>
+        document === null ? holder : { ...holder, document },
+      ),
+    },
+  });
+}
+
+export function getHolderSuggestion(token: string): Promise<HolderSuggestion> {
+  return apiRequest<HolderSuggestion>("/me/holder-suggestion", { token });
 }
 
 /** Creates the Pix for the total the buyer saw; a different total answers 409. */

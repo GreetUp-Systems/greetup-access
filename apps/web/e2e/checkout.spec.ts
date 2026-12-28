@@ -2,57 +2,20 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Page, test } from "@playwright/test";
 
+import {
+  chooser,
+  choose,
+  continueButton,
+  isPhone,
+  openScenarios,
+  primaryAction,
+  toReview,
+  visible,
+} from "./buying";
+
 // The checkout of SPEC-014 9C.2 and 9C.3, signed in through the test session, against the
-// simulated API.
+// simulated API. Who uses each ticket is in holders.spec.ts.
 // Every test opens its own scenario event (e2e/mock-api.mjs), so tests never share a state.
-const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) < 768;
-
-async function openScenarios(page: Page): Promise<void> {
-  await page.addInitScript(() => window.localStorage.setItem("access-e2e-session", "1"));
-  await page.goto(`/e/festival-de-cenarios-${randomUUID().slice(0, 8)}`);
-  // The header shows the account once the test session is on (SPEC-016 S2, S19).
-  await expect(
-    isPhone(page)
-      ? page.getByRole("button", { name: "Conta" })
-      : page.getByRole("button", { name: "Menu da conta" }),
-  ).toBeVisible();
-}
-
-function chooser(page: Page) {
-  return isPhone(page)
-    ? page.getByRole("dialog", { name: "Escolha seu ingresso" })
-    : page.getByRole("complementary").getByRole("region", { name: "Comprar ingresso" });
-}
-
-async function choose(page: Page, ticketType: string, quantity = 1): Promise<void> {
-  if (isPhone(page)) {
-    await page.getByRole("button", { name: "Comprar ingresso" }).click();
-  }
-  const panel = chooser(page);
-  await panel.getByRole("radio", { name: new RegExp(ticketType) }).click();
-  for (let count = 1; count < quantity; count += 1) {
-    await panel.getByRole("button", { name: "Aumentar a quantidade" }).click();
-  }
-}
-
-function continueButton(page: Page) {
-  return chooser(page).getByRole("button", {
-    name: isPhone(page) ? "Continuar" : "Comprar ingresso",
-  });
-}
-
-async function toReview(page: Page, ticketType: string, quantity = 1): Promise<void> {
-  await choose(page, ticketType, quantity);
-  await continueButton(page).click();
-  await expect(page).toHaveURL(/\/checkout\/[0-9a-f-]{36}$/);
-}
-
-const visible = (page: Page, text: string | RegExp) =>
-  page.getByText(text).filter({ visible: true }).first();
-
-function primaryAction(page: Page, name: string | RegExp) {
-  return page.getByRole("button", { name }).filter({ visible: true });
-}
 
 test("reviews the order with its fee, survives a reload and shows the Pix", async ({
   page,

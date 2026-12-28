@@ -49,6 +49,7 @@ const draftEvent: EventDetail = {
   updatedAt: "2026-09-01T12:00:00.000Z",
   ticketTypes: [{ id: "t1", name: "Pista", description: null, priceCents: 12000, quantity: 120 }],
   ticketMinPriceCents: 6000,
+  requiresHolderDocument: false,
 };
 
 describe("the draft's questions", () => {

@@ -48,6 +48,9 @@ export const eventMessages = {
   /** A published event: the capacity never goes below the ticket types. */
   capacityBelowTypes: (seats: number) =>
     `Os tipos já somam ${seats} lugares. Use ${seats} ou mais.`,
+  /** The CPF of the holders, asked for too late (SPEC-019 T6). */
+  holderDocument:
+    "Já há ingresso reservado ou vendido, e quem comprou não informou o CPF. Ele não pode mais ser ligado.",
 } as const;
 
 export type DraftField = keyof DraftForm;

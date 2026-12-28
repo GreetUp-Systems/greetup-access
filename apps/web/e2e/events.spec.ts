@@ -489,6 +489,56 @@ test.describe("Página do evento", () => {
     await expect(visible(page, "Os tipos já somam 150 lugares. Use 150 ou mais.")).toBeVisible();
   });
 
+  test("asks for the CPF of who goes, and stops asking", async ({ page }) => {
+    await signIn(page, own("events"));
+    await page.goto(`/producer/events/${exampleDraft}`);
+    const open = (detail: string) =>
+      button(page, `Editar Dados de quem vai: ${detail}, Dados de quem vai`).click();
+    const dialog = page.getByRole("dialog", { name: "Dados de quem vai" });
+    const cpf = dialog.getByRole("switch", { name: "CPF" });
+
+    await open("Nome, sobrenome e e-mail");
+    await expectDialogFits(dialog);
+    await expect(cpf).not.toBeChecked();
+    await cpf.click();
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await open("Nome, sobrenome, e-mail e CPF");
+    await expect(cpf).toBeChecked();
+    await cpf.click();
+    await expect(dialog).toContainText("os CPFs que já foram informados são apagados");
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(visible(page, "Nome, sobrenome e e-mail")).toBeVisible();
+  });
+
+  test("does not ask for the CPF once someone reserved or bought", async ({ page }) => {
+    await signIn(page, own("events"));
+    const dialog = page.getByRole("dialog", { name: "Dados de quem vai" });
+    const late = /quem comprou não informou o CPF/;
+
+    // Sold: known before trying.
+    await page.goto(`/producer/events/${published}?editar=titulares`);
+    await expect(dialog.getByRole("switch", { name: "CPF" })).toBeDisabled();
+    await expect(dialog).toContainText(late);
+
+    // Reserved a moment ago: only the API knows.
+    await page.route(`**/api/events/${exampleDraft}`, (route) =>
+      route.request().method() === "PATCH"
+        ? route.fulfill({
+            status: 409,
+            headers: { "Access-Control-Allow-Origin": "*" },
+            json: { code: "event_has_sales", message: "" },
+          })
+        : route.fallback(),
+    );
+    await page.goto(`/producer/events/${exampleDraft}?editar=titulares`);
+    await dialog.getByRole("switch", { name: "CPF" }).click();
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(dialog.getByRole("alert")).toContainText(late);
+    await expect(dialog.getByRole("switch", { name: "CPF" })).not.toBeChecked();
+  });
+
   test("edits a ticket type from its ticket", async ({ page }) => {
     await signIn(page, own("events"));
     await page.goto(`/producer/events/${exampleDraft}`);

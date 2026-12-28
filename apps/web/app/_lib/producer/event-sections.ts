@@ -12,6 +12,7 @@ export const editableSections = [
   "nome",
   "data",
   "capacidade",
+  "titulares",
   "local",
   "capa",
   "descricao",
@@ -28,6 +29,7 @@ export const sectionTitles: Record<EditableSection, string> = {
   nome: "Nome e categoria",
   data: "Data e horário",
   capacidade: "Lotação",
+  titulares: "Dados de quem vai",
   local: "Local",
   capa: "Capa",
   descricao: "Descrição e reembolso",
@@ -88,5 +90,13 @@ export function capacityPart(event: Pick<EventDetail, "capacity">): PartTexts {
   return part(
     `${formatCount(event.capacity)} ${event.capacity === 1 ? "pessoa" : "pessoas"}`,
     "Lotação",
+  );
+}
+
+/** What each buyer fills in for each ticket, before paying (SPEC-019 T2). */
+export function holdersPart(event: Pick<EventDetail, "requiresHolderDocument">): PartTexts {
+  return part(
+    event.requiresHolderDocument ? "Nome, sobrenome, e-mail e CPF" : "Nome, sobrenome e e-mail",
+    sectionTitles.titulares,
   );
 }

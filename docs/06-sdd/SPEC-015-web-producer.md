@@ -3,7 +3,7 @@
 > **Status:** aprovada em 07/10/2026; a v2.0 (15E), em 23/12/2026; a v2.2 (15F), em 24/12/2026; a v3.0 (15G),
 > em 26/12/2026
 >
-> **Versão:** 3.3 (15H: os formulários do Recebimento, uma pergunta por tela, F7 a F15); 3.2 (15H: a tela principal do Recebimento, F1 a F6); 3.1 (a barra lateral plana, L10); 3.0 (15G: criar evento em seis perguntas, com o evento se formando na tela, a página do evento
+> **Versão:** 3.4 ("Dados de quem vai" na página do evento, SPEC-019 19B); 3.3 (15H: os formulários do Recebimento, uma pergunta por tela, F7 a F15); 3.2 (15H: a tela principal do Recebimento, F1 a F6); 3.1 (a barra lateral plana, L10); 3.0 (15G: criar evento em seis perguntas, com o evento se formando na tela, a página do evento
 > que se edita tocando nela e a publicação, C1 a C13); 2.3 (Criar perfil mostra a conta em uso e recusa e-mail no nome, N9); 2.2 (15F: o Painel ao vivo, L1 a L9); 2.1 (o gráfico do Painel passa à SPEC-018); 2.0 (15E: os dados que a BlindPay exige de brasileiros desde 18/12/2026, R11 a R15);
 > 1.9 (Evento em passos curtos, sem rolar: o rascunho em 3 passos, os detalhes em 4 e a
 > página do evento com o resumo por seção e a publicação, E4–E7; a capa no cartaz do celular); 1.8
@@ -507,7 +507,7 @@ rfi_submission_failed`, Falha ao enviar.
 - **Rotas e perguntas (C1):** `/producer/events/new` faz as três primeiras (`?passo=2` e `?passo=3`) e
   cria o rascunho; `/producer/events/[id]/details` faz as três últimas (`?passo=2` e `?passo=3`), todas
   opcionais. A tela conta as seis juntas ("4 de 6"). `/producer/events/[id]` é a página do evento, e
-  `?editar=<parte>` abre a edição (`nome`, `data`, `capacidade`, `local`, `capa` ou `descricao`). Cada
+  `?editar=<parte>` abre a edição (`nome`, `data`, `capacidade`, `titulares` (SPEC-019), `local`, `capa` ou `descricao`). Cada
   pergunta e cada edição é uma entrada no histórico: o voltar do navegador e do celular volta uma
   pergunta sem perder o que foi preenchido, ou fecha a edição. Uma pergunta ainda não liberada volta à
   primeira pendente; depois do rascunho, qualquer uma abre direto, também ao recarregar. Endereço antigo

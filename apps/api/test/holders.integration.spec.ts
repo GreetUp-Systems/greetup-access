@@ -393,31 +393,34 @@ describe("ticket holders integration", () => {
       ]);
     });
 
-    it("creates no Pix while a holder is missing, whatever the number of attempts", async () => {
-      const purchase = await order(users.marina, seeded.asking, 2);
+    it.each(["plain", "asking"] as const)(
+      "creates no Pix while a holder is missing, whatever the number of attempts (%s)",
+      async (event) => {
+        const purchase = await order(users.marina, seeded[event], 2);
 
-      const refused = await Promise.all(
-        Array.from({ length: 6 }, () => pay(users.marina, purchase)),
-      );
-      for (const response of refused) {
-        expect(response.status).toBe(409);
-        expect(response.body.code).toBe("purchase_holders_missing");
-      }
-      expect(payins).toHaveLength(0);
+        const refused = await Promise.all(
+          Array.from({ length: 6 }, () => pay(users.marina, purchase)),
+        );
+        for (const response of refused) {
+          expect(response.status).toBe(409);
+          expect(response.body.code).toBe("purchase_holders_missing");
+        }
+        expect(payins).toHaveLength(0);
 
-      await save(users.marina, purchase.id, [
-        { ...marina, document: cpfs[0] },
-        { ...joao, document: cpfs[1] },
-      ]).expect(200);
-      await pay(users.marina, purchase).expect(200);
-      expect(payins).toHaveLength(1);
-      // The Pix exists: from here on a holder only changes in the ticket.
-      const late = await save(users.marina, purchase.id, [
-        { ...ana, document: cpfs[2] },
-        { ...joao, document: cpfs[1] },
-      ]).expect(409);
-      expect(late.body.code).toBe("purchase_holders_locked");
-    });
+        await save(users.marina, purchase.id, [
+          { ...marina, document: cpfs[0] },
+          { ...joao, document: cpfs[1] },
+        ]).expect(200);
+        await pay(users.marina, purchase).expect(200);
+        expect(payins).toHaveLength(1);
+        // The Pix exists: from here on a holder only changes in the ticket.
+        const late = await save(users.marina, purchase.id, [
+          { ...ana, document: cpfs[2] },
+          { ...joao, document: cpfs[1] },
+        ]).expect(409);
+        expect(late.body.code).toBe("purchase_holders_locked");
+      },
+    );
 
     it("stores one of the lists sent together, never a mix", async () => {
       const purchase = await order(users.marina, seeded.plain, 2);
@@ -601,15 +604,25 @@ describe("ticket holders integration", () => {
       });
     });
 
-    it("still sells to a purchase screen that does not ask for the holders yet", async () => {
+    it("keeps a ticket sold before the holders existed as it was", async () => {
       const purchase = await order(users.marina, seeded.plain, 1);
-      await pay(users.marina, purchase).expect(200);
-      await confirm(purchase.id);
-
-      const ticket = await ownerPrisma.ticket.update({
-        where: { purchaseId: purchase.id, id: (await ownerPrisma.ticket.findFirstOrThrow()).id },
-        data: { status: "ISSUED", tokenId: (sequence += 1), issuedAt: new Date() },
+      const sold = await ownerPrisma.purchase.update({
+        where: { id: purchase.id },
+        data: { status: "TICKET_ISSUED" },
       });
+      const ticket = await ownerPrisma.ticket.create({
+        data: {
+          purchaseId: sold.id,
+          producerId: sold.producerId,
+          eventId: sold.eventId,
+          ticketTypeId: sold.ticketTypeId,
+          ownerUserId: sold.buyerUserId,
+          status: "ISSUED",
+          tokenId: (sequence += 1),
+          issuedAt: new Date(),
+        },
+      });
+
       const { holderName, qrToken } = await ticketOf(users.marina, ticket.id);
       expect(holderName).toBeNull();
       const refused = await change(users.marina, ticket.id, joao).expect(409);

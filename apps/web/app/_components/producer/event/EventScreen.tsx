@@ -5,7 +5,7 @@ import { EventArt } from "@access/ui/components/event-preview";
 import { EventPart } from "@access/ui/components/event-part";
 import { Skeleton } from "@access/ui/components/skeleton";
 import { Status, type StatusState } from "@access/ui/components/status";
-import { ArrowLeft, Calendar, MapPin, Upload, Users } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Upload, User, Users } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -16,6 +16,7 @@ import { editHref, eventHref, eventsHref } from "../../../_lib/producer/event-fl
 import {
   capacityPart,
   type EditableSection,
+  holdersPart,
   namePart,
   parseSection,
   type PartTexts,
@@ -320,6 +321,7 @@ function EventPage({ event }: { event: EventDetail }) {
           {part("data", whenPart(event, now), <Calendar />)}
           {part("local", placePart(event), <MapPin />)}
           {part("capacidade", capacityPart(event), <Users />)}
+          {part("titulares", holdersPart(event), <User />)}
         </div>
         {published ? (
           <div className="mt-3 md:hidden">
@@ -375,6 +377,7 @@ function EventPage({ event }: { event: EventDetail }) {
           event={event}
           section={shown.section}
           open={editing === shown.section}
+          sold={sales.soldTickets > 0}
           onClose={closeEdit}
           onSaved={() => {
             setChanged(shown.section);

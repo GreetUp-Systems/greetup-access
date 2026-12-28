@@ -208,6 +208,7 @@ describe("purchases integration", () => {
     await ownerPrisma.blindPayWebhookDelivery.deleteMany();
     await ownerPrisma.emailNotification.deleteMany();
     await ownerPrisma.outboxEvent.deleteMany();
+    await ownerPrisma.ticketHolder.deleteMany();
     await ownerPrisma.ticket.deleteMany();
     await ownerPrisma.purchase.deleteMany();
     await ownerPrisma.ticketType.deleteMany();
@@ -243,6 +244,8 @@ describe("purchases integration", () => {
       },
       patch: (path: string, body: object) =>
         request(server).patch(path).set("Authorization", auth).send(body),
+      put: (path: string, body: object) =>
+        request(server).put(path).set("Authorization", auth).send(body),
     };
   }
 
@@ -310,6 +313,16 @@ describe("purchases integration", () => {
     return api(user).post("/api/purchases", { ticketTypeId, quantity }, key);
   }
 
+  // Between the two: who uses each ticket (SPEC-019), covered by holders.integration.spec.ts.
+  async function inform(user: TestUser, purchase: { id: string; quantity: number }) {
+    const holder = { firstName: "Marina", lastName: "Alves", email: "marina@example.com" };
+    await api(user)
+      .put(`/api/purchases/${purchase.id}/holders`, {
+        holders: Array.from({ length: purchase.quantity }, () => holder),
+      })
+      .expect(200);
+  }
+
   // Step 2: create the Pix for the total the buyer saw.
   function pay(user: TestUser, purchaseId: string, expectedTotalCents: number) {
     return api(user).post(`/api/purchases/${purchaseId}/pix`, { expectedTotalCents });
@@ -349,6 +362,7 @@ describe("purchases integration", () => {
     });
 
     await pay(users.buyerB, created.body.id, 16_500).expect(404);
+    await inform(users.buyerA, created.body);
     const paid = await pay(users.buyerA, created.body.id, 16_500).expect(200);
     expect(paid.body).toMatchObject({
       status: "awaiting_payment",
@@ -424,6 +438,7 @@ describe("purchases integration", () => {
     await bootstrap(users.buyerB);
 
     const awaiting = await buy(users.buyerA, ticketTypeId, 2).expect(201);
+    await inform(users.buyerA, awaiting.body);
     await pay(users.buyerA, awaiting.body.id, awaiting.body.totalCents).expect(200);
     await ownerPrisma.purchase.update({
       where: { id: awaiting.body.id },
@@ -451,6 +466,7 @@ describe("purchases integration", () => {
     });
     blindPay.feeCents = 700;
 
+    await inform(users.buyerA, created.body);
     const changed = await pay(users.buyerA, created.body.id, 16_500).expect(409);
     expect(changed.body).toMatchObject({
       code: "purchase_total_changed",
@@ -668,6 +684,7 @@ describe("purchases integration", () => {
       const ticketTypeId = await publishedTicketType(5);
       await bootstrap(users.buyerA);
       const created = await buy(users.buyerA, ticketTypeId, quantity).expect(201);
+      await inform(users.buyerA, created.body);
       await pay(users.buyerA, created.body.id, created.body.totalCents).expect(200);
       const stored = await ownerPrisma.purchase.findUniqueOrThrow({
         where: { id: created.body.id },
