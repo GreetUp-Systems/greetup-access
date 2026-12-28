@@ -302,18 +302,20 @@ de abas e as setas do teclado. Ocupa a largura do conteúdo no celular; no deskt
 
 ### Ingresso com canhoto · `ticket-pass.tsx` (composição)
 
-| Figma                                           | Nó        | Código                                                               |
-| ----------------------------------------------- | --------- | -------------------------------------------------------------------- |
-| Ingresso com canhoto                            | `660:652` | `<TicketPass layout moment when coverUrl title date place stub>`     |
-| Formato = Celular · Desktop                     | `660:135` | `layout="card"`: em pé no celular, deitado a partir de `md`          |
-| Formato = Aberto celular · Aberto desktop       |           | `layout="open"`                                                      |
-| Estado = Hoje (o Quando com a luz)              |           | `moment="live"`; os outros são `"ahead"`, `"past"` e `"cancelled"`   |
-| Canhoto da lista                                |           | o `stub` de `NextEvent`, em `TicketsScreen.tsx`                      |
-| Canhoto do aberto · Válido, Emitindo, Cancelado |           | `apps/web/app/_components/tickets/TicketStub.tsx`, com a Placa do QR |
+| Figma                                                           | Nó         | Código                                                                    |
+| --------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------- |
+| Ingresso com canhoto                                            | `660:652`  | `<TicketPass layout moment when coverUrl title date place stub>`          |
+| Formato = Celular · Desktop                                     | `660:135`  | `layout="card"`: em pé no celular, deitado a partir de `md`               |
+| Formato = Aberto celular · Aberto desktop                       |            | `layout="open"`                                                           |
+| Estado = Hoje (o Quando com a luz)                              |            | `moment="live"`; os outros são `"ahead"`, `"past"` e `"cancelled"`        |
+| Canhoto da lista                                                |            | o `stub` de `NextEvent`, em `TicketsScreen.tsx`                           |
+| Canhoto do aberto · Com titular, Emitindo, Utilizado, Cancelado |            | `apps/web/app/_components/tickets/TicketStub.tsx`, com a Placa do QR      |
+| Trocar titular                                                  | `724:4244` | `apps/web/app/_components/tickets/ChangeHolder.tsx`, com `<HolderInputs>` |
 
 O próximo evento de Meus ingressos e o ingresso aberto (SPEC-014 M20 a M25). A forma, com os dois recortes
 do picote, é uma máscara em `styles/tickets.css`; o canhoto tem `size/ticket-stub` (92),
-`size/ticket-stub-wide` (248, deitado) ou `size/ticket-stub-open` (328). A luz da capa sobre a peça é o
+`size/ticket-stub-wide` (248, deitado) ou `size/ticket-stub-open` (328, o mínimo: o do aberto cresce com o
+nome do titular). A luz da capa sobre a peça é o
 `<CoverTint>` (`event-cover.tsx`), que some em aparelho com pouca memória. Um evento que passou tem a capa
 apagada (`cover-past`); um cancelado, o contorno `border/danger`. O carimbo e a placa são do `TicketStub`: o QR
 nunca aparece num ingresso cancelado, mesmo com o token (M3). O que vai em `children` fica por cima da peça:
@@ -335,13 +337,13 @@ componente: é o `<CoverPoster>` apagado com o nome e o detalhe embaixo.
 
 ### Visor, Resultado do leitor e Dica do leitor · `scanner.tsx`
 
-| Figma               | Nó        | Código                                                                          |
-| ------------------- | --------- | ------------------------------------------------------------------------------- |
-| Visor               | `714:22`  | `<Viewfinder state>`: `waiting` · `checking` · `success` · `warning` · `danger` |
-| Resultado do leitor | `119:447` | `<ScanResult result title description ticket note action leavesInMs>`           |
-| Estado              |           | Válido `admitted` · Já utilizado `already_used` · Outro evento `other_event`    |
-|                     |           | Inválido `invalid` · Sem conexão `offline` · Porta fechada `closed`             |
-| Dica do leitor      | `123:640` | `<ScanHint>`                                                                    |
+| Figma               | Nó        | Código                                                                                       |
+| ------------------- | --------- | -------------------------------------------------------------------------------------------- |
+| Visor               | `714:22`  | `<Viewfinder state>`: `waiting` · `checking` · `success` · `warning` · `danger`              |
+| Resultado do leitor | `119:447` | `<ScanResult result title description holderName instruction ticket note action leavesInMs>` |
+| Estado              |           | Válido `admitted` · Já utilizado `already_used` · Outro evento `other_event`                 |
+|                     |           | Inválido `invalid` · Sem conexão `offline` · Porta fechada `closed`                          |
+| Dica do leitor      | `123:640` | `<ScanHint>`                                                                                 |
 
 O leitor da Entrada (SPEC-009 §8). O visor usa `size/scanner` (280), encolhe em tela baixa e nunca é
 coberto: o lugar do resultado existe sempre (`reader-stage`, `scanner.css`). A cor fica no visor, no círculo
@@ -350,15 +352,15 @@ cancelado não tem porta. A janela é o `<DialogDoor>`, sempre no modo escuro.
 
 ### Entrada na lista, Contagem por tipo e Ingresso a conferir · `entry.tsx`
 
-| Figma               | Nó       | Código                                                             |
-| ------------------- | -------- | ------------------------------------------------------------------ |
-| Entrada na lista    | `714:23` | `<EntryItem code ticketType time isNew>`                           |
-| Contagem por tipo   | `714:31` | `<TicketTypeCount name count percent>`; sem `percent`, sem a barra |
-| Ingresso a conferir | `714:57` | `<TicketCheck>` com `<TicketCheckLine label>`                      |
+| Figma               | Nó       | Código                                                                                     |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------ |
+| Entrada na lista    | `714:23` | `<EntryItem name code ticketType time isNew>`; com nome, o código vai para a segunda linha |
+| Contagem por tipo   | `714:31` | `<TicketTypeCount name count percent>`; sem `percent`, sem a barra                         |
+| Ingresso a conferir | `714:57` | `<TicketCheck>` com `<TicketCheckLine label>`                                              |
 
 ### Na entrada · `dialog-door.tsx` (shadcn/ui Dialog)
 
-`<DialogDoor from>` (`663:6749`, `663:6769`): a tela inteira, sempre no modo claro, que nasce da peça tocada e
+`<DialogDoor from>` (`663:6749`, `663:6769`; depois de lido, `731:8365` e `731:8388`): a tela inteira, sempre no modo claro, que nasce da peça tocada e
 volta para ela. Quem a usa é o `TicketDoor` (`apps/web/app/_components/tickets/TicketDoor.tsx`), com um QR por
 ingresso (`size/door-code`, 440, no máximo) e a tela acesa (`use-wake-lock.ts`), SPEC-014 M23.
 
@@ -693,6 +695,7 @@ as barras deslizam de um para o outro. `arriving` leva a leitura à barra de hoj
 | Arco de progresso               | `642:412`   | `<ArchProgress size="m \| l \| xl" value reading caption>` (`arch-progress.tsx`); GG é `xl`             |
 | Arcos da primeira venda         | `650:12553` | `<OpenArches>` (`open-arches.tsx`) atrás do `<FirstSaleInvitation kind>` e do `<ArchedMessage>` do site |
 | Próximo evento                  | `643:552`   | `<NextEventCard paused>`                                                                                |
+| Estado = Porta aberta           | `731:1667`  | `<OpenDoorCard event now>`                                                                              |
 | Estado = Rascunho               |             | `<DraftCard event notice>`                                                                              |
 | Capa · Luz da capa              |             | `<CoverPoster>` e `<CoverLight>` (`event-cover.tsx`)                                                    |
 | Etapa da configuração           | `650:12261` | as linhas do `<SetupCard steps>`                                                                        |
