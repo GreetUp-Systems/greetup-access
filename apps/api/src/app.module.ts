@@ -15,6 +15,7 @@ import { HealthModule } from "./health/health.module";
 import { ProducersModule } from "./producers/producers.module";
 import { PurchasesModule } from "./purchases/purchases.module";
 import { TicketsModule } from "./tickets/tickets.module";
+import { WithdrawalsModule } from "./withdrawals/withdrawals.module";
 
 @Module({})
 export class AppModule {
@@ -35,6 +36,7 @@ export class AppModule {
         EventsModule.forRoot(config),
         PurchasesModule.forRoot(config),
         TicketsModule.forRoot(config),
+        WithdrawalsModule.forRoot(config),
         HealthModule.forRoot(config.healthCheckTimeoutMs),
       ],
     };
