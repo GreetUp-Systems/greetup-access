@@ -144,7 +144,8 @@ partir da quote. O comprador não informa CPF para pagar: a quote Pix é criada 
 ### 4.3 Saque
 
 O saldo já está na wallet do produtor. O saque é um payout da BlindPay: USDC da wallet dele → Pix
-na conta bancária.
+na chave CPF dele. O produtor assina no navegador, a conta do Access paga a taxa da rede e a BlindPay envia a
+transação ao criar o payout (SPEC-011).
 
 ### 4.4 Credenciamento
 
@@ -230,7 +231,7 @@ Não são decisões nem pendências — são coisas que mordem se ninguém soube
 | `ADR-008` — contratos Soroban próprios sobre SEP-50 | **Morto.** A premissa ("não há implementação auditada") era falsa.                           |
 | `SPEC-006` — contratos                              | Reescrever: `EscrowContract` sai, `TicketContract` vira extensão da OZ.                      |
 | `SPEC-007` — mint worker                            | Reescrever: sai Treasury própria, sai criação de wallet do caminho crítico.                  |
-| `SPEC-010` / `SPEC-011` — finanças e saque          | Reescrever: não há escrow nem liberação; o saldo já é do produtor.                           |
+| `SPEC-010` / `SPEC-011` — finanças e saque          | Reescritas na SPEC-011 v1.0: não há escrow nem liberação; o saldo já é do produtor.          |
 | `ADR-003` — CQRS em Tickets e Finance               | **Morto.** Ver D-16.                                                                         |
 | `SPEC-008` — ticket read (CQRS)                     | Reescrever sem read side; leitura direta do Postgres.                                        |
 | `SPEC-009` — credenciamento                         | Reescrita para a fase 1, só online (v2.0). O offline vem numa SPEC própria, na fase 2.       |
