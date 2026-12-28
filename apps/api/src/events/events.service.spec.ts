@@ -107,6 +107,8 @@ function producer(ready: boolean): ProducerProfileRecord {
         providerUpdatedAt: null,
         isCurrent: true,
         externalBlockchainWalletId: ready ? "bw_test" : null,
+        externalBankAccountId: null,
+        pixDocumentMasked: null,
         failureCode: null,
         createdAt: now,
         updatedAt: now,

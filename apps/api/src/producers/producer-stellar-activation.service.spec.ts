@@ -53,6 +53,8 @@ const customer = {
   providerUpdatedAt: null,
   isCurrent: true,
   externalBlockchainWalletId: null,
+  externalBankAccountId: null,
+  pixDocumentMasked: null,
   failureCode: null,
   createdAt: now,
   updatedAt: now,

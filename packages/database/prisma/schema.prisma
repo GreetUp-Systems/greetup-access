@@ -95,6 +95,7 @@ model ProducerProfile {
   purchases           Purchase[]
   tickets             Ticket[]
   checkIns            TicketCheckIn[]
+  withdrawals         Withdrawal[]
 
   @@map("producer_profiles")
 }
@@ -110,14 +111,62 @@ model BlindPayCustomer {
   providerUpdatedAt          DateTime?                      @map("provider_updated_at")
   isCurrent                  Boolean                        @default(true) @map("is_current")
   externalBlockchainWalletId String?                        @unique @map("external_blockchain_wallet_id")
+  /// The producer's own CPF as the Pix key: BlindPay's id and what the screen shows (SPEC-011 W1).
+  externalBankAccountId      String?                        @unique @map("external_bank_account_id")
+  pixDocumentMasked          String?                        @map("pix_document_masked") @db.VarChar(14)
   failureCode                String?                        @map("failure_code") @db.VarChar(100)
   createdAt                  DateTime                       @default(now()) @map("created_at")
   updatedAt                  DateTime                       @updatedAt @map("updated_at")
 
-  producer ProducerProfile @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  producer    ProducerProfile @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  withdrawals Withdrawal[]
 
   @@index([producerId, createdAt])
   @@map("blindpay_customers")
+}
+
+enum WithdrawalStatus {
+  QUOTED     @map("quoted")
+  SIGNING    @map("signing")
+  SUBMITTING @map("submitting")
+  PROCESSING @map("processing")
+  ON_HOLD    @map("on_hold")
+  COMPLETED  @map("completed")
+  FAILED     @map("failed")
+  REFUNDED   @map("refunded")
+  NOT_SENT   @map("not_sent")
+}
+
+/// A payout from the producer's wallet to their own Pix (SPEC-011). Amounts in cents: dollars on the
+/// sender side, reais on the receiver side; they never change after the quote.
+model Withdrawal {
+  id                  String           @id @default(uuid()) @db.Uuid
+  producerId          String           @map("producer_id") @db.Uuid
+  blindPayCustomerId  String           @map("blindpay_customer_id") @db.Uuid
+  status              WithdrawalStatus @default(QUOTED)
+  externalQuoteId     String           @unique @map("external_quote_id")
+  quoteExpiresAt      DateTime         @map("quote_expires_at") @db.Timestamptz(3)
+  senderAmount        BigInt           @map("sender_amount")
+  receiverAmount      BigInt           @map("receiver_amount")
+  commercialRate      Decimal          @map("commercial_rate") @db.Decimal(20, 10)
+  blindpayRate        Decimal          @map("blindpay_rate") @db.Decimal(20, 10)
+  // BlindPay's transaction without signatures, and the one it received, with the fee paid by Access.
+  preparedEnvelopeXdr String?          @map("prepared_envelope_xdr")
+  signedEnvelopeXdr   String?          @map("signed_envelope_xdr")
+  transactionHash     String?          @unique @map("transaction_hash") @db.VarChar(64)
+  externalPayoutId    String?          @unique @map("external_payout_id")
+  failureCode         String?          @map("failure_code") @db.VarChar(80)
+  providerUpdatedAt   DateTime?        @map("provider_updated_at") @db.Timestamptz(3)
+  submittedAt         DateTime?        @map("submitted_at") @db.Timestamptz(3)
+  settledAt           DateTime?        @map("settled_at") @db.Timestamptz(3)
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  producer         ProducerProfile  @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  blindPayCustomer BlindPayCustomer @relation(fields: [blindPayCustomerId], references: [id], onDelete: Restrict)
+
+  @@index([producerId, createdAt])
+  @@map("withdrawals")
 }
 
 model BlindPayWebhookDelivery {

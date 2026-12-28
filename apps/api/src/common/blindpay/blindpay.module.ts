@@ -5,6 +5,8 @@ import { BlindPayWebhookPrismaService } from "./blindpay-webhook-prisma.service"
 import { BlindPayWebhookController } from "./blindpay-webhook.controller";
 import { BlindPayWebhookService } from "./blindpay-webhook.service";
 import { BlindPayWebhookVerifier } from "./blindpay-webhook.verifier";
+import { BlindPayPayoutHttpGateway } from "./blindpay-payout.gateway";
+import { BLINDPAY_PAYOUT_GATEWAY } from "./blindpay-payout.types";
 import { BlindPayHttpGateway } from "./blindpay.gateway";
 import {
   BLINDPAY_ALLOWED_REDIRECT_ORIGINS,
@@ -16,16 +18,17 @@ import {
 @Module({})
 export class BlindPayModule {
   static forRoot(config: ApiConfig): DynamicModule {
+    const options = {
+      apiKey: config.blindPayApiKey,
+      instanceId: config.blindPayInstanceId,
+      baseUrl: config.blindPayBaseUrl,
+      timeoutMs: config.blindPayApiTimeoutMs,
+    };
     const sharedProviders = [
+      { provide: BLINDPAY_GATEWAY, useFactory: () => new BlindPayHttpGateway(options) },
       {
-        provide: BLINDPAY_GATEWAY,
-        useFactory: () =>
-          new BlindPayHttpGateway({
-            apiKey: config.blindPayApiKey,
-            instanceId: config.blindPayInstanceId,
-            baseUrl: config.blindPayBaseUrl,
-            timeoutMs: config.blindPayApiTimeoutMs,
-          }),
+        provide: BLINDPAY_PAYOUT_GATEWAY,
+        useFactory: () => new BlindPayPayoutHttpGateway(options),
       },
       {
         provide: BLINDPAY_ALLOWED_REDIRECT_ORIGINS,
@@ -39,7 +42,7 @@ export class BlindPayModule {
       return {
         module: BlindPayModule,
         providers: sharedProviders,
-        exports: [BLINDPAY_GATEWAY, BLINDPAY_ALLOWED_REDIRECT_ORIGINS],
+        exports: [BLINDPAY_GATEWAY, BLINDPAY_PAYOUT_GATEWAY, BLINDPAY_ALLOWED_REDIRECT_ORIGINS],
       };
     }
 
@@ -59,7 +62,7 @@ export class BlindPayModule {
         BlindPayWebhookVerifier,
         BlindPayWebhookService,
       ],
-      exports: [BLINDPAY_GATEWAY, BLINDPAY_ALLOWED_REDIRECT_ORIGINS],
+      exports: [BLINDPAY_GATEWAY, BLINDPAY_PAYOUT_GATEWAY, BLINDPAY_ALLOWED_REDIRECT_ORIGINS],
     };
   }
 }

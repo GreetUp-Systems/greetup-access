@@ -2,7 +2,7 @@
 
 > **Status:** aprovada, em implementação (11A)
 >
-> **Versão:** 1.0 (reescrita: saque é payout da BlindPay; absorve a SPEC-010)
+> **Versão:** 1.1 (ajustes da 11A: endereços em `/producers/me`, resposta que nunca chega e códigos de erro); 1.0 (reescrita: saque é payout da BlindPay; absorve a SPEC-010)
 >
 > **Atualizada em:** 28/12/2026
 >
@@ -78,30 +78,37 @@ WALLETS_SENDER_NOT_REGISTERED`. O registro do cadastro (SPEC-003) já atende.
 
 ## 6. API (11A)
 
-- `GET /api/producers/balance`: saldo em dólar, estimativa em reais, quanto daria para receber sacando tudo e cotação
+- `GET /api/producers/me/balance`: saldo em dólar, estimativa em reais, quanto daria para receber sacando tudo e cotação
   (os três nulos quando a BlindPay não responde), mínimo, CPF mascarado (nulo antes do primeiro saque) e se o saque está
   liberado. Conta não aprovada ou com pedido de informações pausando: `paused`. A cotação vem de `/quotes/fx`.
-- `PUT /api/producers/pix-account`: `{ "document": "..." }`, uma vez, antes do primeiro saque. Confere os dígitos
+- `PUT /api/producers/me/pix-account`: `{ "document": "..." }`, uma vez, antes do primeiro saque. Confere os dígitos
   verificadores e compara os seis números do meio com os que a BlindPay mostra do produtor. Iguais, cadastra a chave.
   Se a BlindPay não mostrar os seis, recusa em vez de cadastrar sem conferir. Erros: `400 invalid_document`;
   `409 document_mismatch`; `503 document_check_unavailable`.
-- `POST /api/producers/withdrawals`: `{ "receiveCents": 50000 }` ou `{ "all": true }`. Devolve o saque cotado: quanto
+- `POST /api/producers/me/withdrawals`: `{ "receiveCents": 50000 }` ou `{ "all": true }`. Devolve o saque cotado: quanto
   recebe, quanto sai, tarifa, cotação e validade. Erros: `409 pix_account_missing`, `409 withdrawals_paused`,
   `409 withdrawal_in_progress`, `422 below_minimum`, `422 above_maximum`, `422 insufficient_balance`.
-- `POST /api/producers/withdrawals/:id/authorize`: pede a transação à BlindPay, confere e devolve o hash para
+- `POST /api/producers/me/withdrawals/:id/authorize`: pede a transação à BlindPay, confere e devolve o hash para
   assinar. Cotação vencida: `409 quote_expired`, e a tela cota de novo sem confirmar sozinha.
-- `POST /api/producers/withdrawals/:id/signature`: `{ "hash", "signature" }`. Confere a assinatura, monta o envelope
+- `POST /api/producers/me/withdrawals/:id/signature`: `{ "hash", "signature" }`. Confere a assinatura, monta o envelope
   com a taxa paga pelo Access e pede o saque à BlindPay.
-- `GET /api/producers/withdrawals` e `/:id`: lista e detalhe.
+- `GET /api/producers/me/withdrawals` e `/:id`: lista e detalhe.
 
 **A transação da BlindPay só é aceita se:** a rede for a configurada; a origem for a carteira do produtor; houver uma
 operação só, um pagamento, sem outra origem; a moeda for a configurada; o valor for exatamente o cotado; o destino for
 o endereço da BlindPay naquela rede (na Testnet, o emissor do USDB); a validade não tiver passado.
 
+Senão, `502 withdrawal_payment_unexpected`, com log de erro. Cada cotação é um saque novo: confirmar um que já foi
+trocado responde `404` ou `409 withdrawal_stale`.
+
 **Resposta perdida:** o envelope assinado é gravado antes da chamada, e a chamada leva uma `Idempotency-Key` derivada
-do saque. Sem resposta, o saque fica em `submitting` e a leitura seguinte repete a mesma chamada, com a mesma chave.
-Se a cotação já foi usada, o saque é encontrado na BlindPay pela cotação. Nenhum caminho cria uma cotação nova para
-um saque em `submitting`.
+do saque. Sem resposta, o saque fica em `submitting` e, passados 40 segundos, a leitura seguinte repete a mesma chamada,
+com a mesma chave. Se a cotação já foi usada, o saque é encontrado na BlindPay pela cotação. Nenhum caminho cria uma
+cotação nova para um saque em `submitting`.
+
+**`not_sent`** só depois de conferir que nem a BlindPay nem a rede têm o saque, em dois casos: a BlindPay recusou, ou
+ninguém respondeu e a transação já venceu. Se a rede tiver o pagamento e a BlindPay não, o saque continua em
+`submitting`, com log de erro. Ler um saque em andamento também consulta a BlindPay, para um aviso que não chegou.
 
 **Webhook** (`payout.new`, `payout.update`, `payout.complete`): encontra o saque pelo código ou pela cotação, e o
 `status` decide. Versão mais antiga que a gravada é ignorada. `completed` ainda pode virar `refunded` ou `failed`: o

@@ -67,6 +67,8 @@ function producerWithKyc(
         providerUpdatedAt: null,
         isCurrent: true,
         externalBlockchainWalletId: null,
+        externalBankAccountId: null,
+        pixDocumentMasked: null,
         failureCode: null,
         createdAt: now,
         updatedAt: now,
@@ -177,6 +179,8 @@ describe("ProducersService", () => {
       blindPayCustomers: approved.blindPayCustomers.map((customer) => ({
         ...customer,
         externalBlockchainWalletId: "bw_test",
+        externalBankAccountId: null,
+        pixDocumentMasked: null,
       })),
       stellarProvisioning: activeProvisioning,
     });
