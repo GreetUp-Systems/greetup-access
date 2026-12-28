@@ -102,6 +102,7 @@ describe("buyer tickets integration", () => {
     await ownerPrisma.emailNotification.deleteMany();
     await ownerPrisma.walletActivation.deleteMany();
     await ownerPrisma.outboxEvent.deleteMany();
+    await ownerPrisma.ticketCheckIn.deleteMany();
     await ownerPrisma.ticket.deleteMany();
     await ownerPrisma.purchase.deleteMany();
     await ownerPrisma.ticketType.deleteMany();
@@ -308,6 +309,31 @@ describe("buyer tickets integration", () => {
       .expect(({ body }) => expect(body.code).toBe("ticket_not_found"));
     await get(users.a, "/api/me/tickets/not-a-uuid").expect(400);
     await request(app.getHttpServer()).get("/api/me/tickets").expect(401);
+  });
+
+  it("says that a ticket was used, and when, without a QR code any more", async () => {
+    const path = `/api/me/tickets/${seeded.issued.id}`;
+    const before = await get(users.a, path).expect(200);
+    expect(before.body).toMatchObject({ status: "issued", checkedInAt: null });
+
+    const checkIn = await ownerPrisma.ticketCheckIn.create({
+      data: {
+        ticketId: seeded.issued.id,
+        eventId: seeded.issued.eventId,
+        producerId: seeded.issued.producerId,
+        attemptId: randomUUID(),
+        method: "QR",
+      },
+    });
+
+    const used = { status: "used", checkedInAt: checkIn.checkedInAt.toISOString() };
+    const after = await get(users.a, path).expect(200);
+    expect(after.body).toMatchObject({ ...used, code: "AX-0007", qrToken: null });
+    const list = await get(users.a, "/api/me/tickets").expect(200);
+    expect(list.body.tickets).toMatchObject([
+      { id: seeded.pending.id, status: "pending_mint", checkedInAt: null },
+      { id: seeded.issued.id, ...used },
+    ]);
   });
 
   it("streams the purchase stages and closes on the final one", async () => {
