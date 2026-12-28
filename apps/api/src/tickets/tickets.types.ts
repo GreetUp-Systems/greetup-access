@@ -17,7 +17,8 @@ export interface TicketOnchainView {
 
 export interface TicketView {
   id: string;
-  status: "pending_mint" | "issued";
+  /** `used` once it entered the event (SPEC-009 §9). */
+  status: "pending_mint" | "issued" | "used";
   /** Readable code, AX- plus the token id (SPEC-008 v1.3); null until issued. */
   code: string | null;
   event: {
@@ -35,6 +36,8 @@ export interface TicketView {
     requiresHolderDocument: boolean;
   };
   ticketType: { id: string; name: string };
+  /** When it entered; null until then. */
+  checkedInAt: string | null;
   /** Who uses it (SPEC-019); null for a ticket sold before the holders existed. */
   holderName: string | null;
   purchaseId: string;
@@ -43,6 +46,7 @@ export interface TicketView {
 }
 
 export interface TicketDetailView extends TicketView {
+  /** Null while it is issued and after it was used: a used ticket has nothing left to show. */
   qrToken: string | null;
 }
 

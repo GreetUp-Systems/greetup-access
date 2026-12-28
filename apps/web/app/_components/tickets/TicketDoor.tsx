@@ -11,10 +11,12 @@ import {
 import { Dialog, DialogClose, DialogTitle } from "@access/ui/components/dialog";
 import { DialogDoor, type DoorOrigin } from "@access/ui/components/dialog-door";
 import { QrCode } from "@access/ui/components/qr-code";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import type { TicketView } from "../../_lib/api/tickets";
 import {
+  enteredAt,
   type EventTickets,
   ticketCode,
   ticketPosition,
@@ -23,6 +25,7 @@ import {
 } from "../../_lib/site/tickets";
 import { useWakeLock } from "../../_lib/use-wake-lock";
 import { useMyTickets } from "./MyTickets";
+import { useEntering } from "./useIssuing";
 
 /** Opens the QR codes of an event at the door, from the piece that was touched. */
 export function useTicketDoor() {
@@ -44,7 +47,10 @@ export function useTicketDoor() {
       const pieces =
         piece?.closest("[inert]") == null
           ? []
-          : [...(piece.closest("article")?.querySelectorAll<HTMLElement>("button") ?? [])];
+          : [
+              ...(piece.closest("article")?.querySelectorAll<HTMLElement>("[data-door-piece]") ??
+                []),
+            ];
       const inView = pieces.find((other) => other.closest("[inert]") === null);
       (inView ?? piece)?.focus({ preventScroll: true });
     },
@@ -53,8 +59,9 @@ export function useTicketDoor() {
 
 /**
  * Figma: Na entrada (663:6749, 663:6769; SPEC-014 M23): the QR code alone, large and on a light screen
- * that stays on, for the reader at the door; the event's other tickets are a swipe away. Only for
- * tickets of an event that is not cancelled; the one being issued waits with the Arco.
+ * that stays on, for the reader at the door; the event's other tickets are a swipe away. As soon as it
+ * is read, the code gives place to "Bom evento!" (731:8365, 731:8388; SPEC-009 §9). Only for tickets
+ * of an event that is not cancelled; the one being issued waits with the Arco.
  */
 export function TicketDoor({
   door,
@@ -79,7 +86,15 @@ export function TicketDoor({
     }
   }, [door.open, ids, readTickets]);
 
-  const inView = tickets[index] ?? tickets[0];
+  const latest = (ticket: TicketView): TicketView => {
+    const detail = details[ticket.id];
+    return detail?.status === "ready" ? detail.ticket : ticket;
+  };
+  const listed = tickets[index] ?? tickets[0];
+  const inView = listed === undefined ? undefined : latest(listed);
+  useEntering(door.open ? (inView ?? null) : null);
+  const entered = inView !== undefined && ticketState(inView) === "used";
+  const others = tickets.some((ticket) => ticketState(latest(ticket)) === "valid");
   const start = door.opened?.index ?? 0;
   useEffect(() => setIndex(start), [start, door.open]);
 
@@ -118,11 +133,17 @@ export function TicketDoor({
               )}
             </>
           }
-          hint={`Aproxime o código do leitor.${awake ? " A tela fica acesa." : ""}`}
+          hint={
+            entered
+              ? others
+                ? "Passe para o próximo ingresso."
+                : "Pode guardar o celular."
+              : `Aproxime o código do leitor.${awake ? " A tela fica acesa." : ""}`
+          }
         >
           {tickets.map((ticket, position) => {
             const detail = details[ticket.id];
-            const latest = detail?.status === "ready" ? detail.ticket : ticket;
+            const shown = latest(ticket);
             const token = detail?.status === "ready" ? detail.ticket.qrToken : null;
             return (
               <CarouselItem
@@ -131,10 +152,23 @@ export function TicketDoor({
                 className="flex flex-col items-center justify-center gap-6 text-center"
               >
                 <div className="door-code flex aspect-square items-center justify-center">
-                  {token !== null && ticketState(latest) === "valid" ? (
+                  {ticketState(shown) === "used" ? (
+                    <div role="status" className="flex flex-col items-center gap-4">
+                      <span
+                        aria-hidden
+                        className="plate-pop flex size-state-circle items-center justify-center rounded-full bg-bg-success text-text-on-accent [&_svg]:size-icon-xl"
+                      >
+                        <Check />
+                      </span>
+                      <span className="type-heading-h1">Bom evento!</span>
+                      <span className="type-body-l text-text-secondary tabular-nums">
+                        {enteredAt(shown)}
+                      </span>
+                    </div>
+                  ) : token !== null && ticketState(shown) === "valid" ? (
                     <QrCode
                       value={token}
-                      label={`QR Code do ingresso ${ticketCode(latest)}`}
+                      label={`QR Code do ingresso ${ticketCode(shown)}`}
                       className="size-full"
                     />
                   ) : detail?.status === "failed" ? (
@@ -151,8 +185,8 @@ export function TicketDoor({
                   )}
                 </div>
                 <span className="flex flex-col items-center gap-1">
-                  <span className="type-mono-l">{ticketCode(latest)}</span>
-                  <span className="type-body-m text-text-secondary">{latest.ticketType.name}</span>
+                  <span className="type-mono-l">{ticketCode(shown)}</span>
+                  <span className="type-body-m text-text-secondary">{shown.ticketType.name}</span>
                 </span>
               </CarouselItem>
             );

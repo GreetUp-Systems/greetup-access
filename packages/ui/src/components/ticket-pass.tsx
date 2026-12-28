@@ -1,8 +1,48 @@
+"use client";
+
 import { Calendar, MapPin } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+} from "react";
 
 import { CoverPoster, CoverTint } from "@access/ui/components/event-cover";
 import { cn } from "@access/ui/lib/utils";
+
+const isServer = typeof window === "undefined";
+const useBrowserLayoutEffect = isServer ? () => undefined : useLayoutEffect;
+
+/**
+ * The opened ticket's stub grows with the holder's name (tickets.css), and the tear and the notches are
+ * cut where it starts: the piece learns its height before it is painted.
+ */
+function useStubHeight(
+  piece: RefObject<HTMLElement | null>,
+  stub: RefObject<HTMLElement | null>,
+  open: boolean,
+): void {
+  useBrowserLayoutEffect(() => {
+    const [article, element] = [piece.current, stub.current];
+    if (!open || article === null || element === null) {
+      return;
+    }
+    const measure = (): void => {
+      if (element.offsetHeight > 0) {
+        article.style.setProperty("--stub", `${element.offsetHeight}px`);
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      article.style.removeProperty("--stub");
+    };
+  }, [piece, stub, open]);
+}
 
 /** Figma: Quando. How far the event is: ahead, today or happening, over, or cancelled. */
 type TicketMoment = "ahead" | "live" | "past" | "cancelled";
@@ -51,9 +91,13 @@ function TicketPass({
   ...props
 }: TicketPassProps) {
   const card = layout === "card";
+  const pieceRef = useRef<HTMLElement>(null);
+  const stubRef = useRef<HTMLDivElement>(null);
+  useStubHeight(pieceRef, stubRef, !card);
   return (
     <div data-slot="ticket-pass" className={cn("ticket-pass-shadow", className)}>
       <article
+        ref={pieceRef}
         data-layout={layout}
         data-moment={moment}
         className="ticket-pass text-text-primary"
@@ -101,7 +145,9 @@ function TicketPass({
             )}
           </div>
         </div>
-        <div className="ticket-stub">{stub}</div>
+        <div ref={stubRef} className="ticket-stub">
+          {stub}
+        </div>
         <span aria-hidden className="ticket-tear" />
         {children}
       </article>

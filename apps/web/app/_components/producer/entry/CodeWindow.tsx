@@ -48,7 +48,8 @@ interface CodeWindowProps {
 /**
  * Figma: Código · Digitar, Não encontrado, Conferir and Já entrou (715:30578 to 715:30942). For when the
  * camera cannot read: the code is typed, and because it proves nothing by itself, the producer checks
- * the e-mail of the purchase with the person before letting them in (SPEC-009 C5).
+ * the holder's document with the person before letting them in, or the e-mail of the purchase when the
+ * ticket has no holder (SPEC-009 C5).
  */
 export function CodeWindow({ open, onClose, dark = false, ...step }: CodeWindowProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY);
@@ -159,7 +160,7 @@ function CodeSteps({
       } else if (result.result === "already_used") {
         show({ ...ticket, checkedInAt: result.checkedInAt });
       } else {
-        setError(scanMessage(result).description);
+        setError(scanMessage(result).description ?? unreachable);
       }
     } catch (failure) {
       setError(refusal(failure));
@@ -206,12 +207,22 @@ function CodeSteps({
   return (
     <div className="flex flex-col gap-4">
       <TicketCheck>
+        {found.holderName === null ? null : (
+          <TicketCheckLine label="Titular">{found.holderName}</TicketCheckLine>
+        )}
+        {found.holderDocumentMasked === null ? null : (
+          <TicketCheckLine label="CPF" className="tabular-nums">
+            {found.holderDocumentMasked}
+          </TicketCheckLine>
+        )}
         <TicketCheckLine label="Ingresso" className="type-mono-l">
           {found.code}
         </TicketCheckLine>
         <TicketCheckLine label="Tipo">{found.ticketType}</TicketCheckLine>
         {found.checkedInAt === null ? (
-          <TicketCheckLine label="Comprado por">{found.holderEmailMasked}</TicketCheckLine>
+          <TicketCheckLine label={found.holderName === null ? "Comprado por" : "E-mail"}>
+            {found.holderEmailMasked}
+          </TicketCheckLine>
         ) : (
           <TicketCheckLine label="Entrou às" className="text-text-warning tabular-nums">
             {formatClock(found.checkedInAt)}
@@ -220,7 +231,9 @@ function CodeSteps({
       </TicketCheck>
       {used ? null : (
         <p className="type-body-m text-text-secondary">
-          Peça o e-mail da compra. Se bater com este, pode liberar.
+          {found.holderName === null
+            ? "Peça o e-mail da compra. Se bater com este, pode liberar."
+            : "Peça o documento. Se o nome bater com este, pode liberar."}
         </p>
       )}
       {message}

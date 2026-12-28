@@ -4,8 +4,9 @@ import type { ComponentProps, ReactNode } from "react";
 import { Progress } from "@access/ui/components/progress";
 import { cn } from "@access/ui/lib/utils";
 
-/** Figma: Entrada na lista (714:23): who went in, by the ticket's code. */
+/** Figma: Entrada na lista (714:23): who went in, by name, or by the ticket's code without one. */
 function EntryItem({
+  name,
   code,
   ticketType,
   time,
@@ -13,6 +14,8 @@ function EntryItem({
   className,
   ...props
 }: Omit<ComponentProps<"li">, "children"> & {
+  /** Figma: Titular. */
+  name?: string | null;
   code: string;
   ticketType: string;
   time: string;
@@ -36,8 +39,14 @@ function EntryItem({
         <Check />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="type-mono-m text-text-primary">{code}</span>
-        <span className="truncate type-body-s text-text-tertiary">{ticketType}</span>
+        {name == null ? (
+          <span className="type-mono-m text-text-primary">{code}</span>
+        ) : (
+          <span className="truncate type-body-m-strong text-text-primary">{name}</span>
+        )}
+        <span className="truncate type-body-s text-text-tertiary">
+          {name == null ? ticketType : `${code} · ${ticketType}`}
+        </span>
       </span>
       <span className="type-body-m text-text-secondary tabular-nums">{time}</span>
     </li>

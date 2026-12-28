@@ -67,6 +67,7 @@ export function LastEntries({
           {entry.recent.slice(0, limit).map((row, index) => (
             <EntryItem
               key={row.code}
+              name={row.holderName}
               code={row.code}
               ticketType={row.ticketType}
               time={formatClock(row.checkedInAt)}

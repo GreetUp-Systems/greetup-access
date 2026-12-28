@@ -27,6 +27,7 @@ const ticketInclude = {
   },
   ticketType: { select: { id: true, name: true } },
   holders: currentHolders,
+  checkIn: { select: { checkedInAt: true } },
 } satisfies Prisma.TicketInclude;
 
 export type OwnedTicketRecord = Prisma.TicketGetPayload<{ include: typeof ticketInclude }>;
@@ -76,7 +77,7 @@ export class TicketsRepository {
   ): Promise<OwnedTicketRecord | null> {
     const owned = {
       where: { id: ticketId, ownerUserId: userId },
-      include: { ...ticketInclude, checkIn: { select: { id: true } } },
+      include: ticketInclude,
     } satisfies Prisma.TicketFindFirstArgs;
     return this.tenantContext.withUserContext(userId, async (transaction) => {
       await lockTicketHolder(transaction, ticketId);

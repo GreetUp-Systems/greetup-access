@@ -110,7 +110,7 @@ export class TicketsService {
     return {
       ...this.toView(ticket),
       qrToken:
-        ticket.status === "ISSUED"
+        ticket.status === "ISSUED" && ticket.checkIn === null
           ? this.qr.sign(ticket.id, ticket.ownerUserId, ticket.holders[0]?.id ?? null)
           : null,
     };
@@ -120,7 +120,7 @@ export class TicketsService {
     const issued = ticket.status === "ISSUED" && ticket.tokenId !== null;
     return {
       id: ticket.id,
-      status: issued ? "issued" : "pending_mint",
+      status: ticket.checkIn !== null ? "used" : issued ? "issued" : "pending_mint",
       code: issued ? ticketCode(ticket.tokenId!) : null,
       event: {
         id: ticket.event.id,
@@ -139,6 +139,7 @@ export class TicketsService {
         requiresHolderDocument: ticket.event.requiresHolderDocument,
       },
       ticketType: { id: ticket.ticketType.id, name: ticket.ticketType.name },
+      checkedInAt: ticket.checkIn?.checkedInAt.toISOString() ?? null,
       holderName: ticket.holders[0] === undefined ? null : holderName(ticket.holders[0]),
       purchaseId: ticket.purchaseId,
       issuedAt: ticket.issuedAt?.toISOString() ?? null,

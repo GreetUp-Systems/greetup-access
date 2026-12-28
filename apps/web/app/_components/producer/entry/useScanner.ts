@@ -4,6 +4,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 
 import { type AdmittedTicket, checkIn, type CheckInAttempt } from "../../../_lib/api/entry";
 import {
+  leavesAlone,
   looksLikeTicket,
   NEXT_TICKET_MS,
   READING_TIMEOUT_MS,
@@ -112,7 +113,7 @@ export function useScanner({ eventId, videoRef, reading, onOutcome, onAdmitted }
 
   const outcome = scan.step === "result" ? scan.outcome : null;
   useEffect(() => {
-    if (outcome?.result !== "admitted") {
+    if (outcome === null || !leavesAlone(outcome)) {
       return;
     }
     const timer = setTimeout(next, NEXT_TICKET_MS);

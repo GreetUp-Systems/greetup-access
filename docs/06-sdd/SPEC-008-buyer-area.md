@@ -2,10 +2,10 @@
 
 > **Status:** 7A, 7B e v1.5 implementadas; e-mail real pendente do smoke pelo front
 >
-> **Versão:** 1.6 (estágio `payment_received`, SPEC-014 9E); 1.5 (emenda da SPEC-014 9D: cidade do evento no ingresso; 1.4: capa do evento no
+> **Versão:** 1.7 (ingresso utilizado e titular, SPEC-009 9C e SPEC-019); 1.6 (estágio `payment_received`, SPEC-014 9E); 1.5 (emenda da SPEC-014 9D: cidade do evento no ingresso; 1.4: capa do evento no
 > ingresso e grafia única do QR)
 >
-> **Atualizada em:** 24/12/2026
+> **Atualizada em:** 27/12/2026
 >
 > **Aprovada em:** 04/10/2026
 >
@@ -78,6 +78,8 @@ depois pela emissão. Sem paginação no MVP, com teto de 200 itens.
         "city": { "code": 3550308, "name": "São Paulo", "uf": "SP" } | null
       },
       "ticketType": { "id": "uuid", "name": "Pista" },
+      "checkedInAt": "ISO-8601 | null",
+      "holderName": "string | null",
       "purchaseId": "uuid",
       "issuedAt": "ISO-8601 | null",
       "onchain": {
@@ -105,7 +107,8 @@ ingresso aberto mostram a cidade ao lado da data ou do local (SPEC-014 9D).
 
 ### `GET /api/me/tickets/:id`
 
-O mesmo item, mais `qrToken` (string) quando `status = issued`, senão `null`. Ingresso de outro
+O mesmo item, mais `qrToken` (string) quando `status = issued`, senão `null`. `status` é `pending_mint`, `issued`
+ou `used` (SPEC-009 §9), este com `checkedInAt`. Ingresso de outro
 usuário ou inexistente responde `404 ticket_not_found` — o RLS esconde a linha e não há como
 distinguir os casos.
 

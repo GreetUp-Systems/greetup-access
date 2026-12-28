@@ -535,6 +535,140 @@ test.describe("opened ticket", () => {
     }
   });
 
+  test("the ticket says who uses it, and goes to someone else with a new QR code", async ({
+    page,
+  }, info) => {
+    await useBuyer(page, "full", info);
+    await page.goto(`/me/tickets/${ticketId(0, 0)}`);
+    const first = stub(page, "AX-0042");
+    await expect(first).toContainText("Marina Alves");
+    // The stub grows with the name: its last line is inside the ticket.
+    const piece = await page.getByRole("article").boundingBox();
+    const type = await first.getByText("Pista").boundingBox();
+    expect((type?.y ?? 0) + (type?.height ?? 0)).toBeLessThan(
+      (piece?.y ?? 0) + (piece?.height ?? 0) - 20,
+    );
+    const before = await qrOf(page, "AX-0042").innerHTML();
+
+    const change = first.getByRole("button", { name: "Trocar titular, Marina Alves" });
+    await change.click();
+    const window = page.getByRole("dialog", { name: "Trocar titular" });
+    await expect(window).toContainText("O ingresso AX-0042 passa a valer para outra pessoa");
+    const name = window.getByRole("textbox", { name: "Nome", exact: true });
+    await expect(name).toBeFocused();
+    await name.press("Enter");
+    await expect(window).toContainText("Digite o nome.");
+    await expect(window.getByRole("textbox", { name: "CPF" })).toHaveCount(0);
+
+    await name.fill("BRUNO");
+    await window.getByRole("textbox", { name: "Sobrenome" }).fill("de lima");
+    await window.getByRole("textbox", { name: "E-mail" }).fill("bruno@example.com");
+    await window.getByRole("button", { name: "Trocar titular" }).click();
+    await expect(window).toHaveCount(0);
+
+    await expect(first).toContainText("Bruno de Lima");
+    await expect(first).not.toContainText("Marina Alves");
+    expect(await qrOf(page, "AX-0042").innerHTML()).not.toBe(before);
+    await expect(
+      first.getByRole("button", { name: "Trocar titular, Bruno de Lima" }),
+    ).toBeFocused();
+    // The other ticket of the event keeps its own.
+    await expect(page.getByRole("article")).toContainText("João Pedro Teixeira");
+  });
+
+  test("a change that did not go through can be tried again, with what was typed", async ({
+    page,
+  }, info) => {
+    await useBuyer(page, "change-failure", info);
+    await page.goto(`/me/tickets/${ticketId(0, 0)}`);
+    await stub(page, "AX-0042")
+      .getByRole("button", { name: /^Trocar titular/ })
+      .click();
+    const window = page.getByRole("dialog", { name: "Trocar titular" });
+    await window.getByRole("textbox", { name: "Nome", exact: true }).fill("Bruno");
+    await window.getByRole("textbox", { name: "Sobrenome" }).fill("Lima");
+    await window.getByRole("textbox", { name: "E-mail" }).fill("bruno@example.com");
+    await window.getByRole("button", { name: "Trocar titular" }).click();
+    await expect(window.getByRole("alert")).toContainText("Não deu para trocar");
+    await window.getByRole("button", { name: "Trocar titular" }).click();
+    await expect(stub(page, "AX-0042")).toContainText("Bruno Lima");
+  });
+
+  test("an event that asks for the CPF asks for it in the change too", async ({ page }, info) => {
+    await useBuyer(page, "cpf", info);
+    await page.goto(`/me/tickets/${ticketId(0, 0)}`);
+    await stub(page, "AX-0042")
+      .getByRole("button", { name: /^Trocar titular/ })
+      .click();
+    const window = page.getByRole("dialog", { name: "Trocar titular" });
+    await window.getByRole("textbox", { name: "Nome", exact: true }).fill("Bruno");
+    await window.getByRole("textbox", { name: "Sobrenome" }).fill("Lima");
+    await window.getByRole("textbox", { name: "E-mail" }).fill("bruno@example.com");
+    const cpf = window.getByRole("textbox", { name: "CPF" });
+    await cpf.fill("11144477735");
+    await cpf.press("Enter");
+    await expect(window).toContainText("Este CPF já está em outro ingresso.");
+    await expect(cpf).toBeFocused();
+    await cpf.fill("529.982.247-25");
+    await cpf.press("Enter");
+    await expect(stub(page, "AX-0042")).toContainText("Bruno Lima");
+  });
+
+  test("a ticket that went in meanwhile no longer changes, and shows as used", async ({
+    page,
+  }, info) => {
+    await useBuyer(page, "late", info);
+    await page.goto(`/me/tickets/${ticketId(0, 0)}`);
+    await stub(page, "AX-0042")
+      .getByRole("button", { name: /^Trocar titular/ })
+      .click();
+    const window = page.getByRole("dialog", { name: "Trocar titular" });
+    await window.getByRole("textbox", { name: "Nome", exact: true }).fill("Bruno");
+    await window.getByRole("textbox", { name: "Sobrenome" }).fill("Lima");
+    await window.getByRole("textbox", { name: "E-mail" }).fill("bruno@example.com");
+    await window.getByRole("button", { name: "Trocar titular" }).click();
+
+    await expect(window.getByRole("alert")).toContainText("O titular não pode mais mudar.");
+    await window.getByRole("button", { name: "Fechar" }).click();
+    await expect(window).toHaveCount(0);
+    await expect(stub(page, "AX-0042")).toContainText("Utilizado");
+    await expect(stub(page, "AX-0042")).toContainText("Marina Alves");
+  });
+
+  test("a used ticket has the time it went in, and no QR code nor change", async ({
+    page,
+  }, info) => {
+    await useBuyer(page, "used", info);
+    await page.goto(`/me/tickets/${ticketId(0, 0)}`);
+    const used = stub(page, "AX-0042");
+    await expect(used).toContainText("Utilizado");
+    await expect(used).toContainText("Entrou às 21:42");
+    await expect(used).toContainText("Marina Alves");
+    await expect(qrOf(page, "AX-0042")).toHaveCount(0);
+    await expect(used.getByRole("button")).toHaveCount(0);
+  });
+
+  test("read at the door, the code gives place to Bom evento!", async ({ page }, info) => {
+    await useBuyer(page, "entering", info);
+    await page.goto("/me/tickets");
+    await page.getByRole("button", { name: "Mostrar na entrada" }).click();
+    await expect(
+      door(page).getByRole("img", { name: "QR Code do ingresso AX-0042" }),
+    ).toBeVisible();
+
+    await expect(door(page).getByText("Bom evento!")).toBeVisible({ timeout: 12_000 });
+    await expect(door(page).getByText("Entrou às 21:42")).toBeVisible();
+    await expect(door(page).getByText("Passe para o próximo ingresso.")).toBeVisible();
+    await door(page).getByRole("region", { name: "Seus 2 ingressos" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(door(page).getByText(/^Aproxime o código do leitor/)).toBeVisible();
+
+    // The door opens again on the one still to enter.
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Mostrar na entrada" }).click();
+    await expect(door(page).getByText("Ingresso 2 de 2")).toBeVisible();
+  });
+
   test("another person's ticket and an invalid id answer 404", async ({ page }, info) => {
     await useBuyer(page, "full", info);
     await page.goto("/me/tickets/9d000000-0000-4000-8000-0000000fffff");

@@ -25,13 +25,14 @@ import {
   setupSteps,
   soldToday,
 } from "../../_lib/producer/dashboard";
+import { receivingEvent } from "../../_lib/producer/entry";
 import { groupEvents, nextEvent } from "../../_lib/producer/events";
 import type { ChartMetric } from "../../_lib/producer/sales-chart";
 import { readAcceptedTerms } from "../../_lib/producer/terms";
 import { useSession } from "../../_lib/session";
 import { LoadFailed } from "../LoadFailed";
 import { OtherEventsCard, RecentSalesCard } from "./DashboardLists";
-import { CreateEventCard, DraftCard, NextEventCard } from "./EventHighlight";
+import { CreateEventCard, DraftCard, NextEventCard, OpenDoorCard } from "./EventHighlight";
 import { CreateEventButton } from "./EventsCard";
 import { FirstSaleInvitation } from "./FirstSaleInvitation";
 import { PageHeader } from "./PageHeader";
@@ -152,9 +153,11 @@ export function DashboardScreen() {
   const [readyNotice, dismissReadyNotice] = useReadyNotice(producer);
   const deadline = rfi?.expiresAt ?? null;
 
+  // On its day, the event receiving people comes before the next one (SPEC-009 §9).
+  const receiving = receivingEvent(events, now);
   const next = nextEvent(events, now);
   const draft = groupEvents(events, now).drafts[0] ?? null;
-  const shown = view === "setup" ? draft : (next ?? draft);
+  const shown = view === "setup" ? draft : (receiving ?? next ?? draft);
   const others = otherEvents(events, shown, now);
   const invitation = sales.recent === null ? null : firstSale(events, sales.recent, now);
   const today = view === "setup" ? 0 : soldToday(summary);
@@ -248,7 +251,9 @@ export function DashboardScreen() {
                 invitation === null ? null : <FirstSaleInvitation kind={invitation} event={next} />
               }
             />
-            {next !== null ? (
+            {receiving !== null ? (
+              <OpenDoorCard key={receiving.id} event={receiving} now={now} />
+            ) : next !== null ? (
               <NextEventCard event={next} now={now} paused={notice === "paused"} />
             ) : draft !== null ? (
               <DraftCard event={draft} />

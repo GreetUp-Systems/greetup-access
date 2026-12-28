@@ -15,10 +15,8 @@ import {
 } from "../../_lib/holders";
 import { maskCpf } from "../../_lib/producer/masks";
 import { useSession } from "../../_lib/session";
+import type { HolderFocus } from "../holders/HolderInputs";
 import type { SaveHolders } from "./useCheckout";
-
-/** Where the focus goes after the screen changes: a field, or the first empty one of the ticket. */
-type FocusTarget = HolderField | "first";
 
 export interface HoldersForm {
   drafts: readonly HolderDraft[];
@@ -28,7 +26,7 @@ export interface HoldersForm {
   mine: number | null;
   /** No other ticket is missing: the action leaves for the review. */
   last: boolean;
-  focus: { target: FocusTarget; turn: number } | null;
+  focus: HolderFocus | null;
   ready: (index: number) => boolean;
   openAt: (index: number) => void;
   change: (field: HolderField, value: string) => void;
@@ -84,7 +82,7 @@ export function useHolders(purchase: PurchaseView | null, save: SaveHolders): Ho
     };
   }, [waiting]);
 
-  const focusOn = (target: FocusTarget): void =>
+  const focusOn = (target: HolderFocus["target"]): void =>
     setFocus((current) => ({ target, turn: (current?.turn ?? 0) + 1 }));
   const put = (index: number, fields: Partial<HolderDraft>): void =>
     setDrafts((current) =>

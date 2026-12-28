@@ -1,8 +1,9 @@
 # SPEC-019 — Titulares dos ingressos
 
-> **Status:** aprovada; Figma, 19A e 19B implementadas; 19C a seguir
+> **Status:** aprovada e implementada (19A, 19B e 19C)
 >
-> **Versão:** 1.2 (ajustes da 19B: reserva que vence durante o preenchimento, textos de um ingresso só e o CPF já
+> **Versão:** 1.3 (19C: o resultado do leitor espera o toque, quando a troca aparece e o ingresso que cresce com
+> o nome); 1.2 (ajustes da 19B: reserva que vence durante o preenchimento, textos de um ingresso só e o CPF já
 > travado no evento); 1.1 (ajustes da 19A: quando a trava do Pix passa a valer, a reserva também conta para o CPF, CPF de
 > pedido vencido, erros e travas); 1.0 (primeira versão)
 >
@@ -109,7 +110,11 @@ Protótipo de 27/12/2026. No Figma: componentes na página "Titulares"; telas na
   vendido, o CPF já aparece travado, com o motivo; ao desligar, a janela avisa que os informados são apagados.
 - **Na entrada**, o nome no lugar de maior destaque; o código digitado mostra o nome junto do e-mail
   mascarado.
-- **No ingresso**, "Titular" e "Trocar", até a entrada.
+  O resultado do leitor não some sozinho quando há nome: quem está na porta confere o documento e toca em
+  "Próximo ingresso".
+- **No ingresso**, "Titular" e "Trocar", até a entrada e enquanto o evento não passou nem foi cancelado. O
+  canhoto cresce com o nome. A troca abre em folha no celular e em janela no computador (`724:4244`,
+  `726:34923`); se o ingresso entrou nesse meio-tempo, a janela diz.
 
 ## 8. Testes
 

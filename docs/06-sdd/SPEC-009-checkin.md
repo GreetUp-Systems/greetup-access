@@ -1,8 +1,8 @@
 # SPEC-009 — Entrada no evento (check-in online)
 
-> **Status:** aprovada; 9A e 9B implementadas, 9C a seguir
+> **Status:** aprovada; 9A, 9B e 9C implementadas; falta a validação real no staging
 >
-> **Versão:** 2.2 (ajustes da 9B: nós do Figma, endereços do leitor, sem câmera e os textos); 2.1 (ajustes da 9A: nomes na API, evento sem porta e o que fica fora do log); 2.0 (reescrita para a
+> **Versão:** 2.3 (9C: ingresso utilizado, Painel e o nome do titular na entrada, SPEC-019); 2.2 (ajustes da 9B: nós do Figma, endereços do leitor, sem câmera e os textos); 2.1 (ajustes da 9A: nomes na API, evento sem porta e o que fica fora do log); 2.0 (reescrita para a
 > fase 1, só online)
 >
 > **Atualizada em:** 27/12/2026
@@ -33,17 +33,17 @@ O funcionamento sem internet é da fase 2 (D-19) e fica fora desta SPEC.
 
 ## 3. Decisões desta SPEC
 
-| #   | Decisão                                                                                                                                                                                                                                                                        |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| C1  | **Leu, entrou.** O ingresso válido é registrado na leitura, sem toque de confirmação, e o leitor segue sozinho para o próximo em 2,2 s. Não há desfazer: a entrada é definitiva também no contrato.                                                                            |
-| C2  | **A porta tem hora.** Abre 12 h antes do início e fecha 12 h depois do término; sem término, 24 h depois do início. Fora disso, a API recusa: um teste de leitura na véspera não gasta o ingresso de ninguém. Evento cancelado ou em rascunho não tem porta.                   |
-| C3  | **Quem decide é o banco; a rede registra depois.** A resposta sai assim que a entrada é gravada no Postgres. O registro na Stellar corre na fila e não segura a porta.                                                                                                         |
-| C4  | **Emitir vem antes de registrar.** As duas operações usam a mesma conta e a mesma fila, uma por vez. O job de entrada tem prioridade menor, para que quem compra durante o evento não espere a fila da porta.                                                                  |
-| C5  | **Código digitado pede conferência.** O código (`AX-0042`) é sequencial e não prova nada sozinho. Ao digitar, o produtor vê o tipo e o e-mail da compra mascarado (`mar•••@gmail.com`), confirma com a pessoa e só então libera. Pelo QR, nenhum dado de quem comprou aparece. |
-| C6  | **Leitura repetida por falha de rede não vira "já utilizado".** Cada leitura leva um `attemptId` do navegador; a mesma tentativa, repetida, recebe a mesma resposta.                                                                                                           |
-| C7  | **Ingresso de outro produtor é "inválido",** sem código nem nome do evento. "Outro evento" só aparece quando o evento é do mesmo produtor, e então diz qual.                                                                                                                   |
-| C8  | **Vários celulares na porta** funcionam com o produtor logado em cada um. Duas leituras simultâneas do mesmo ingresso liberam uma só.                                                                                                                                          |
-| C9  | **"Entrada" na navegação**, entre Eventos e Recebimento, no computador e no celular. É o nome usado nas telas; "check-in" fica no código.                                                                                                                                      |
+| #   | Decisão                                                                                                                                                                                                                                                                                                                                                                    |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | **Leu, entrou.** O ingresso válido é registrado na leitura, sem toque de confirmação, e o leitor segue sozinho para o próximo em 2,2 s. Com o nome do titular na tela, o resultado espera o toque em "Próximo ingresso", para dar tempo de conferir o documento (SPEC-019 T7). Não há desfazer: a entrada é definitiva também no contrato.                                 |
+| C2  | **A porta tem hora.** Abre 12 h antes do início e fecha 12 h depois do término; sem término, 24 h depois do início. Fora disso, a API recusa: um teste de leitura na véspera não gasta o ingresso de ninguém. Evento cancelado ou em rascunho não tem porta.                                                                                                               |
+| C3  | **Quem decide é o banco; a rede registra depois.** A resposta sai assim que a entrada é gravada no Postgres. O registro na Stellar corre na fila e não segura a porta.                                                                                                                                                                                                     |
+| C4  | **Emitir vem antes de registrar.** As duas operações usam a mesma conta e a mesma fila, uma por vez. O job de entrada tem prioridade menor, para que quem compra durante o evento não espere a fila da porta.                                                                                                                                                              |
+| C5  | **Código digitado pede conferência.** O código (`AX-0042`) é sequencial e não prova nada sozinho. Ao digitar, o produtor vê o titular, o tipo e o e-mail mascarado (`mar•••@gmail.com`), confere o documento e só então libera; sem titular, confere o e-mail da compra. Pelo QR aparece o nome do titular, e o CPF mascarado quando o evento pede; de quem comprou, nada. |
+| C6  | **Leitura repetida por falha de rede não vira "já utilizado".** Cada leitura leva um `attemptId` do navegador; a mesma tentativa, repetida, recebe a mesma resposta.                                                                                                                                                                                                       |
+| C7  | **Ingresso de outro produtor é "inválido",** sem código nem nome do evento. "Outro evento" só aparece quando o evento é do mesmo produtor, e então diz qual.                                                                                                                                                                                                               |
+| C8  | **Vários celulares na porta** funcionam com o produtor logado em cada um. Duas leituras simultâneas do mesmo ingresso liberam uma só.                                                                                                                                                                                                                                      |
+| C9  | **"Entrada" na navegação**, entre Eventos e Recebimento, no computador e no celular. É o nome usado nas telas; "check-in" fica no código.                                                                                                                                                                                                                                  |
 
 ## 4. Entrega em três partes
 
@@ -181,15 +181,15 @@ do navegador e do celular fecha o leitor.
 - O visor muda de tom com o resultado e nunca é coberto. A cor fica no círculo, no título e no visor.
 - No computador, a contagem e as últimas entradas ficam ao lado.
 
-| Resultado         | Texto                                                      | Segue                             |
-| ----------------- | ---------------------------------------------------------- | --------------------------------- |
-| Conferindo        | "Conferindo"                                               | sozinho                           |
-| Entrada liberada  | "Ingresso válido", código e tipo                           | sozinho em 2,2 s, ou no toque     |
-| Já utilizado      | "Este ingresso já entrou", código, tipo e "Usado às 21:37" | "Próximo ingresso"                |
-| Outro evento      | "Este ingresso é de Noite de Jazz", código e tipo          | "Próximo ingresso"                |
-| Ingresso inválido | "Este código não vale nesta entrada"                       | "Próximo ingresso"                |
-| Sem conexão       | "Não deu para conferir este ingresso"                      | "Tentar de novo", mesma tentativa |
-| Porta fechada     | "A entrada fechou às 9h"                                   | "Voltar"                          |
+| Resultado         | Texto                                                                                                       | Segue                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Conferindo        | "Conferindo"                                                                                                | sozinho                                           |
+| Entrada liberada  | O nome e "Confira com o documento da pessoa.", código, tipo e CPF mascarado; sem titular, "Ingresso válido" | "Próximo ingresso"; sem titular, sozinho em 2,2 s |
+| Já utilizado      | "Este ingresso já entrou", o nome, código, tipo e "Usado às 21:37"                                          | "Próximo ingresso"                                |
+| Outro evento      | "Este ingresso é de Noite de Jazz", código e tipo                                                           | "Próximo ingresso"                                |
+| Ingresso inválido | "Este código não vale nesta entrada"                                                                        | "Próximo ingresso"                                |
+| Sem conexão       | "Não deu para conferir este ingresso"                                                                       | "Tentar de novo", mesma tentativa                 |
+| Porta fechada     | "A entrada fechou às 9h"                                                                                    | "Voltar"                                          |
 
 - Sem resposta em 8 s é "Sem conexão". O texto não afirma que nada foi gravado, porque pode ter sido;
   "Tentar de novo" repete o mesmo `attemptId` (C6).
@@ -208,10 +208,13 @@ carregado só ao abrir o leitor. A imagem não sai do aparelho.
 ## 9. Quem entra e o Painel (9C)
 
 - `TicketView.status` ganha `used`, com `checkedInAt`; nesse estado `qrToken` é `null`.
-- Ingresso com canhoto: o QR dá lugar a "Utilizado" e "Entrou às 21:42". Amplia a M3 e a M20 da SPEC-014.
+- Ingresso com canhoto (`731:265`, `731:320`): o QR dá lugar a "Utilizado" e "Entrou às 21:42", e "Trocar" some.
+  Amplia a M3 e a M20 da SPEC-014.
 - Na tela cheia do QR (M23), o ingresso à vista é relido a cada 3 s; ao entrar, o código vira
-  "Bom evento!" com a hora.
-- No Painel, com a porta aberta, o cartão do próximo evento mostra quem entrou e "Ler ingressos".
+  "Bom evento!" com a hora (`731:8365`, `731:8388`). A dica passa a "Passe para o próximo ingresso." ou, sem
+  outro para entrar, "Pode guardar o celular.". "Mostrar na entrada" abre no primeiro que ainda não entrou.
+- No Painel, com a porta aberta, o cartão do próximo evento (`731:1667`) mostra quem entrou, a última entrada,
+  "Ler ingressos" e "Ver entrada". Vale até o fim do evento; depois dele, volta o próximo a acontecer.
 
 ## 10. Configuração
 

@@ -40,6 +40,8 @@ interface MyTicketsValue {
    * anyway, to follow a ticket being issued. A failed re-read keeps what was read before.
    */
   readTickets: (ids: readonly string[], again?: boolean) => void;
+  /** The ticket as the API has just answered it, after a change made here. */
+  keepTicket: (ticket: TicketDetailView) => void;
 }
 
 const MyTicketsContext = createContext<MyTicketsValue | null>(null);
@@ -168,17 +170,7 @@ export function MyTicketsProvider({ children }: { children: ReactNode }) {
             answer.status === "failed" && before?.status === "ready" ? before : answer,
           );
           if (answer.status === "ready") {
-            // The list follows the ticket (issued meanwhile), without its QR token.
-            setState((current) =>
-              current.status === "ready"
-                ? {
-                    ...current,
-                    tickets: current.tickets.map((listed) =>
-                      listed.id === id ? withoutQr(answer.ticket) : listed,
-                    ),
-                  }
-                : current,
-            );
+            setState((current) => withTicket(current, answer.ticket));
           }
         })();
       }
@@ -186,12 +178,38 @@ export function MyTicketsProvider({ children }: { children: ReactNode }) {
     [userId],
   );
 
+  const keepTicket = useCallback(
+    (ticket: TicketDetailView) => {
+      setRead((current) => ({
+        owner: userId,
+        details: {
+          ...(current.owner === userId ? current.details : {}),
+          [ticket.id]: { status: "ready", ticket },
+        },
+      }));
+      setState((current) => withTicket(current, ticket));
+    },
+    [userId],
+  );
+
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
   const value = useMemo(
-    () => ({ state, retry, details, readTickets }),
-    [state, retry, details, readTickets],
+    () => ({ state, retry, details, readTickets, keepTicket }),
+    [state, retry, details, readTickets, keepTicket],
   );
   return <MyTicketsContext.Provider value={value}>{children}</MyTicketsContext.Provider>;
+}
+
+/** The list follows a ticket read on its own (issued or used meanwhile), without its QR token. */
+function withTicket(state: MyTicketsState, ticket: TicketDetailView): MyTicketsState {
+  return state.status === "ready"
+    ? {
+        ...state,
+        tickets: state.tickets.map((listed) =>
+          listed.id === ticket.id ? withoutQr(ticket) : listed,
+        ),
+      }
+    : state;
 }
 
 // The list never keeps a QR token: only the opened ticket shows it (SPEC-008 invariant 3).

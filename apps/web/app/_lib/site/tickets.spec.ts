@@ -1,8 +1,10 @@
 import type { TicketView } from "../api/tickets";
 import {
   backHref,
+  canChangeHolder,
   countdown,
   dateAndCity,
+  enteredAt,
   eventDetail,
   eventMoment,
   groupByEvent,
@@ -36,6 +38,7 @@ function event(id: string, overrides: EventOverrides = {}): TicketView["event"] 
     address: "Rua Augusta, 1200",
     coverUrl: null,
     city: { code: 3550308, name: "São Paulo", uf: "SP" },
+    requiresHolderDocument: false,
     ...overrides,
   };
 }
@@ -53,6 +56,8 @@ function ticket(
     code: `AX-${String(sequence).padStart(4, "0")}`,
     event: ev,
     ticketType: { id: "pista", name: "Pista" },
+    checkedInAt: null,
+    holderName: "Marina Alves",
     purchaseId: "p1",
     issuedAt: "2026-10-01T12:00:00.000Z",
     onchain: null,
@@ -260,6 +265,24 @@ describe("states", () => {
     const upcoming = event("u");
     expect(ticketState(ticket(upcoming, { status: "pending_mint", code: null }))).toBe("issuing");
     expect(ticketState(ticket(upcoming))).toBe("valid");
+  });
+
+  it("shows a ticket that went in as used, with the time in Brasília", () => {
+    const used = ticket(event("u"), { status: "used", checkedInAt: "2026-10-13T00:42:00.000Z" });
+    expect(ticketState(used)).toBe("used");
+    expect(enteredAt(used)).toBe("Entrou às 21:42");
+  });
+
+  it("changes the holder only until the entry, of a ticket that has one", () => {
+    const upcoming = event("u");
+    expect(canChangeHolder(ticket(upcoming), now)).toBe(true);
+    expect(canChangeHolder(ticket(upcoming, { status: "pending_mint" }), now)).toBe(true);
+    expect(canChangeHolder(ticket(upcoming, { status: "used" }), now)).toBe(false);
+    expect(canChangeHolder(ticket(upcoming, { holderName: null }), now)).toBe(false);
+    expect(canChangeHolder(ticket(event("c", { status: "cancelled" })), now)).toBe(false);
+    expect(canChangeHolder(ticket(event("p", { startsAt: "2026-09-01T22:00:00.000Z" })), now)).toBe(
+      false,
+    );
   });
 
   it("goes back to the event's tab", () => {
