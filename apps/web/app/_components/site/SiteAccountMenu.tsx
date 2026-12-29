@@ -21,7 +21,7 @@ type Profile = "buyer" | { producerName: string };
 const icons: Record<string, LucideIcon> = {
   [siteLinks.tickets.href]: Ticket,
   [siteLinks.account.href]: User,
-  [siteLinks.sell.href]: ArrowUpRight,
+  [siteLinks.producers.href]: ArrowUpRight,
   [siteLinks.dashboard.href]: LayoutGrid,
 };
 

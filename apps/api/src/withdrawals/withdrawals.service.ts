@@ -38,6 +38,7 @@ import { parseCpf } from "../holders/cpf";
 import { ProducersRepository } from "../producers/producers.repository";
 import { UsersRepository } from "../users/users.repository";
 import { maskCpf, matchesVerifiedDocument } from "./pix-document";
+import { minimumWithdrawalCents } from "./withdrawal-limits";
 import {
   WithdrawalInProgressError,
   type WithdrawalRecord,
@@ -53,8 +54,6 @@ import {
 
 export const WITHDRAWAL_ASSET = Symbol("WITHDRAWAL_ASSET");
 
-/** US$ 10: BlindPay's minimum for a Pix in production, kept in every environment (SPEC-011 W6). */
-export const minimumWithdrawalCents = 1_000;
 const maximumWithdrawalCents = 1_000_000;
 // The rate is asked for at least US$ 5; ten also give the rate when the balance is below that.
 const rateSampleCents = 1_000;

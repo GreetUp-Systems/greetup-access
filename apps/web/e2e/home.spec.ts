@@ -170,6 +170,10 @@ test.describe("Início", () => {
       "href",
       "/producer/start",
     );
+    await expect(page.getByRole("link", { name: "Conhecer a plataforma" })).toHaveAttribute(
+      "href",
+      "/producers",
+    );
     await expect(page.getByText("Como funciona")).toHaveCount(0);
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByRole("link", { name: "Explorar eventos" })).toHaveAttribute(

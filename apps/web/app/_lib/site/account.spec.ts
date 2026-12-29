@@ -95,7 +95,7 @@ describe("accountMenuGroups", () => {
         { href: "/me/tickets", label: "Meus ingressos" },
         { href: "/me", label: "Conta" },
       ],
-      [{ href: "/producer/start", label: "Vender ingressos" }],
+      [{ href: "/producers", label: "Vender ingressos" }],
     ]);
   });
 

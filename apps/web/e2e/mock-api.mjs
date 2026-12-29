@@ -2904,6 +2904,14 @@ createServer(async (request, response) => {
   }
 
   const [path, query = ""] = url.split("?");
+  if (path === "/api/public/selling-terms") {
+    send(response, 200, {
+      ticketMinPriceCents: 6_000,
+      withdrawalMinDollarCents: 1_000,
+      monthlyLimitCents: 5_680_000,
+    });
+    return;
+  }
   if (path === "/api/producers/me/sales" || path === "/api/producers/me/sales/recent") {
     const scenario = producerScenario(request.headers.authorization);
     if (scenario === undefined) {

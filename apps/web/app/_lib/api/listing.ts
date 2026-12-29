@@ -108,3 +108,16 @@ export function getHome(city: number | null, { signal }: Signal = {}): Promise<S
   const query = new URLSearchParams(city === null ? {} : { city: String(city) });
   return apiRequest(path("/public/home", query), signal === undefined ? {} : { signal });
 }
+
+/** What the producers' page says before anyone signs up (SPEC-016 S40). */
+export interface SellingTerms {
+  ticketMinPriceCents: number;
+  /** In cents of a dollar. */
+  withdrawalMinDollarCents: number;
+  /** What a person can receive in a month, in reais at the hour's rate; null without a quotation. */
+  monthlyLimitCents: number | null;
+}
+
+export function getSellingTerms(): Promise<SellingTerms> {
+  return apiRequest<SellingTerms>("/public/selling-terms");
+}

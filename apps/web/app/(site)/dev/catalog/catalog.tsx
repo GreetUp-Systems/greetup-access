@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@access/ui/components/accordion";
 import { ActionBar } from "@access/ui/components/action-bar";
 import { Alert, AlertDescription, AlertTitle } from "@access/ui/components/alert";
 import { ArchLoader } from "@access/ui/components/arch-loader";
@@ -24,6 +30,7 @@ import { ChoiceRow, ChoiceRowItem } from "@access/ui/components/choice-row";
 import { Calendar as MonthCalendar } from "@access/ui/components/calendar";
 import { AnswerOption, LevelBars } from "@access/ui/components/answer-option";
 import { CategoryOption } from "@access/ui/components/category-option";
+import { Device, DeviceArch } from "@access/ui/components/device";
 import { DocumentField, type DocumentFieldState } from "@access/ui/components/document-field";
 import { CoverField, type CoverFieldState } from "@access/ui/components/cover-field";
 import { CoverPlaces } from "@access/ui/components/cover-places";
@@ -33,6 +40,7 @@ import { FilterChip } from "@access/ui/components/filter-chip";
 import { Option, OptionList } from "@access/ui/components/option";
 import { PosterDeck, PosterDeckDots, usePosterDeck } from "@access/ui/components/poster-deck";
 import { ShowcaseCard } from "@access/ui/components/showcase-card";
+import { Slider } from "@access/ui/components/slider";
 import { Textarea } from "@access/ui/components/textarea";
 import {
   Carousel,
@@ -402,6 +410,22 @@ const emptyEvent = { name: null, when: null, place: null, price: null };
 const catalogTimes = ["19:30", "20:00", "20:30", "21:00", "21:30", "22:00", "22:30"];
 
 /** The components of the Figma page Criar evento (673:5), in its order. */
+function SliderExample() {
+  const [price, setPrice] = useState(120);
+  return (
+    <Slider
+      label="Preço do ingresso"
+      valueText={`R$ ${price}`}
+      min={60}
+      max={600}
+      step={10}
+      value={price}
+      onValueChange={setPrice}
+      className="max-w-content-column"
+    />
+  );
+}
+
 function CreateEventSpecimens() {
   const [step, setStep] = useState(2);
   const [time, setTime] = useState("21:00");
@@ -1476,6 +1500,35 @@ export function Catalog({
         </div>
       </Section>
 
+      <Section id="producers" title="Para produtores">
+        <div>
+          <SliderExample />
+        </div>
+        <div>
+          <Accordion type="single" collapsible defaultValue="open">
+            <AccordionItem value="open">
+              <AccordionTrigger>Quando recebo o valor das vendas?</AccordionTrigger>
+              <AccordionContent>A cada venda, assim que o Pix é confirmado.</AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="closed">
+              <AccordionTrigger>Como faço o saque?</AccordionTrigger>
+              <AccordionContent>Por Pix, para a chave CPF do titular.</AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </div>
+        <div>
+          <div className="relative mx-auto w-fit py-10">
+            <DeviceArch
+              pieces={5}
+              lit={3}
+              className="absolute top-1/2 left-1/2 h-full -translate-x-1/2 -translate-y-1/2"
+            />
+            <Device className="w-column-s">
+              <img src={coverArt.src} alt="" />
+            </Device>
+          </div>
+        </div>
+      </Section>
       <Section id="steps" title="Etapa">
         <Steps style={{ width: 560 }}>
           {stepStates.map(({ state, action }) => (

@@ -548,6 +548,19 @@ linha inteira é o botão.
 As telas são `BalanceView.tsx` e `WithdrawScreen.tsx` (`apps/web`, SPEC-011 §7), nas seções "Saldo e saque · Desktop"
 (`737:30866`) e "Saldo e saque · Celular" (`737:30867`) da página Produtor.
 
+### Para produtores · `accordion.tsx`, `slider.tsx`, `device.tsx` e `styles/producers.css` (seção `743:6888` do Figma)
+
+| Figma               | Nó        | Código                                                                                       |
+| ------------------- | --------- | -------------------------------------------------------------------------------------------- |
+| Pergunta            | `316:248` | `<Accordion>` com `<AccordionItem>`, `<AccordionTrigger>` e `<AccordionContent>` (shadcn/ui) |
+| Controle deslizante |           | `<Slider label value valueText onValueChange>` (shadcn/ui), um valor só                      |
+| Simulação           |           | `<RevenueSimulation terms>` (`apps/web`), com dois `<Slider>`                                |
+| Celular             |           | `<Device>`, com a captura no `children`                                                      |
+| Arco                |           | `<DeviceArch pieces lit>`: um pedaço por momento da história                                 |
+
+A tela é `ProducersScreen.tsx` (`apps/web`, SPEC-016 §6): `743:6889` no desktop e `743:7229` no celular. O que segue a
+rolagem está em `producers.css`; sem suporte do navegador, ou com menos movimento, tudo já está no lugar.
+
 ### Etapa · `step.tsx` (composição com o Button)
 
 `<Steps>` com `<Step state number title detail action showLine>` (`294:71`):
