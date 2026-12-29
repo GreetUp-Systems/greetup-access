@@ -1,0 +1,218 @@
+/*
+ * Para produtores (SPEC-016 16D): the dashboard that rises with the scroll, the phone that stays while
+ * the story of a ticket goes by, and the strip of posters. What is linked to the scroll is just there
+ * in a browser that cannot do it, and for who asked for less motion.
+ */
+
+@utility device {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 390 / 844;
+  border-radius: 13% / 6%;
+  background-color: var(--color-bg-canvas);
+  box-shadow:
+    0 0 0 var(--space-1) var(--palette-brand-midnight),
+    0 0 0 calc(var(--space-1) + var(--stroke-default)) var(--color-border-strong),
+    var(--shadow-elevation-2);
+
+  & > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* One screen gives way to the next, going up. */
+@utility device-screen {
+  opacity: 0;
+  transform: translateY(5%);
+  transition:
+    opacity var(--duration-entrada) var(--easing-entrada),
+    transform var(--duration-cena) var(--easing-entrada);
+
+  &[data-state="current"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  &[data-state="past"] {
+    transform: translateY(-4%);
+  }
+}
+
+@utility device-arch-piece {
+  stroke: var(--color-bg-accent);
+  opacity: 0;
+  transition:
+    stroke-dasharray var(--duration-cena) var(--easing-entrada),
+    opacity var(--duration-troca);
+
+  &[data-lit] {
+    opacity: 1;
+  }
+}
+
+/* The phone stays, up to the last moment; the moments go by. On the phone the words stay with it, and the moments are only
+   the way to scroll. */
+@utility story-stage {
+  position: sticky;
+  top: var(--size-top-bar);
+  height: calc(100svh - var(--size-top-bar));
+
+  & [data-slot="device"] {
+    height: 52svh;
+  }
+
+  & [data-slot="device-arch"] {
+    height: 58svh;
+  }
+
+  @variant md {
+    & [data-slot="device"] {
+      height: min(74svh, calc(var(--size-question) + var(--space-16)));
+    }
+
+    & [data-slot="device-arch"] {
+      height: min(88svh, calc(var(--size-question) + var(--size-arch-l)));
+    }
+  }
+}
+
+@utility story-moments {
+  margin-top: -62svh;
+  padding-bottom: 32svh;
+
+  & > li {
+    min-height: 62svh;
+  }
+
+  @variant md {
+    margin-top: 0;
+    padding-bottom: 10svh;
+
+    & > li {
+      min-height: 88svh;
+    }
+  }
+}
+
+@utility stage {
+  position: relative;
+  perspective: calc(var(--size-page-content) * 1.3);
+
+  /* On the phone, the picture ends with the stage; what rises over it does not. */
+  @variant max-md {
+    clip-path: inset(calc(var(--space-24) * -1) calc(var(--space-24) * -1) 0);
+  }
+}
+
+/* The brand's arch behind the opening's pictures, and its light. */
+@utility stage-arch {
+  position: absolute;
+  top: calc(var(--space-10) * -1);
+  left: 50%;
+  z-index: -1;
+  width: 150%;
+  max-width: none;
+  transform: translateX(-50%);
+  opacity: 0.55;
+  filter: drop-shadow(0 0 var(--space-16) var(--color-bg-accent));
+
+  @variant md {
+    top: calc((var(--space-24) + var(--space-5)) * -1);
+    width: 106%;
+  }
+}
+
+/* The light under the last arches. */
+@utility end-light {
+  background-image: radial-gradient(
+    ellipse 40% 60% at 50% 100%,
+    color-mix(in srgb, var(--color-bg-accent) 26%, transparent),
+    transparent
+  );
+}
+
+/* The answer opens to its own height. */
+@utility accordion-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--duration-entrada) var(--easing-entrada),
+    visibility var(--duration-entrada);
+
+  &[data-state="open"] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+}
+
+@keyframes stage-rise {
+  from {
+    transform: rotateX(20deg) scale(0.94);
+  }
+}
+
+@keyframes stage-follow {
+  from {
+    transform: translateY(var(--space-24));
+  }
+}
+
+@keyframes stage-notice {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-5)) scale(0.96);
+  }
+}
+
+@keyframes strip-run {
+  from {
+    transform: translateX(calc(100vw - 100%));
+  }
+}
+
+@utility stage-rise {
+  transform-origin: 50% 0;
+  animation: stage-rise linear both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 45%;
+}
+
+@utility stage-follow {
+  animation: stage-follow linear both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 45%;
+}
+
+@utility stage-notice {
+  animation: stage-notice linear both;
+  animation-timeline: view();
+  animation-range: cover 18% cover 30%;
+}
+
+@utility strip {
+  display: flex;
+  width: max-content;
+  animation: strip-run linear both;
+  animation-timeline: view();
+  animation-range: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-rise,
+  .stage-follow,
+  .stage-notice,
+  .strip {
+    animation: none;
+  }
+
+  .device-screen,
+  .device-arch-piece,
+  .accordion-content {
+    transition: none;
+  }
+}
