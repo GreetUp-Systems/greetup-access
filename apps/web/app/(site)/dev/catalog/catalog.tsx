@@ -38,6 +38,7 @@ import { EventPart } from "@access/ui/components/event-part";
 import { EventPreview } from "@access/ui/components/event-preview";
 import { FilterChip } from "@access/ui/components/filter-chip";
 import { Option, OptionList } from "@access/ui/components/option";
+import { ParticipantRow } from "@access/ui/components/participant";
 import { PosterDeck, PosterDeckDots, usePosterDeck } from "@access/ui/components/poster-deck";
 import { ShowcaseCard } from "@access/ui/components/showcase-card";
 import { Slider } from "@access/ui/components/slider";
@@ -1500,6 +1501,28 @@ export function Catalog({
         </div>
       </Section>
 
+      <Section id="participant" title="Participante">
+        <div className="room">
+          {(
+            [
+              { state: "hidden" },
+              { state: "missing", label: "Não entrou" },
+              { state: "entered", at: "23:02" },
+            ] as const
+          ).map((entry) => (
+            <ParticipantRow
+              key={entry.state}
+              initial="A"
+              name="Alice Bandeira"
+              email="alice.bandeira@example.com"
+              ticketType="Pista"
+              code="AX-0089"
+              purchase="21 dez, 8:16"
+              entry={entry}
+            />
+          ))}
+        </div>
+      </Section>
       <Section id="producers" title="Para produtores">
         <div>
           <SliderExample />
