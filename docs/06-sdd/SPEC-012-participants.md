@@ -1,8 +1,8 @@
 # SPEC-012 — Lista de participantes
 
-> **Status:** aprovada; 12A implementada; falta a 12B
+> **Status:** aprovada e implementada (12A e 12B)
 >
-> **Versão:** 1.0 (reescrita: o Painel virou a SPEC-015, o saldo a SPEC-011 e a entrada a SPEC-009; sobrou a lista)
+> **Versão:** 1.1 (12B: nós do Figma, a barra de abas no celular e o que a lista mostra em cada caso); 1.0 (reescrita: o Painel virou a SPEC-015, o saldo a SPEC-011 e a entrada a SPEC-009; sobrou a lista)
 >
 > **Atualizada em:** 29/12/2026
 >
@@ -78,15 +78,18 @@ linhas, sem nenhum dado das pessoas. A resposta nunca fica em cache.
 
 ## 6. Telas (12B)
 
-Protótipo de 29/12/2026.
+Protótipo de 29/12/2026. No Figma: a linha na página "Participantes" (`746:33603`); as telas nas seções "Participantes · Desktop"
+(`747:33516`) e "Participantes · Celular" (`747:34489`) da página Produtor.
 
-- **Endereço:** `/producer/events/[id]/participants`, com "Participantes" no cartão de vendas do evento.
+- **Endereço:** `/producer/events/[id]/participants`, com "Participantes" no cartão de vendas do evento, também no evento
+  cancelado que teve vendas. No celular, a barra de abas fica: a lista e a Entrada se alternam durante o evento.
 - **Lista:** busca, tipo de ingresso e, depois que a porta abre, Todos, Entraram e Não entraram ("Não vieram" com a porta
   fechada). No computador, titular, ingresso, compra e entrada; no celular, nome, tipo, código e entrada. As iniciais
   separam a lista.
 - **Porta aberta:** relê a cada 5 s com a tela à vista, e quem acabou de entrar se destaca.
 - **Detalhe:** janela no computador e folha no celular, com e-mail e código para copiar.
 - **Exportar lista:** o que vai no arquivo, quantas pessoas e o cuidado com dados pessoais, antes de baixar.
+- **Lista longa:** 50 pessoas por vez; as próximas vêm quando o fim se aproxima.
 - **Vazios:** sem vendas ("A lista começa na primeira venda") e sem resultado, com "Limpar busca e filtros".
 
 ## 7. Testes
@@ -107,7 +110,7 @@ Protótipo de 29/12/2026.
 
 ## 9. Definição de Pronto
 
-- [ ] 12A e 12B em PRs próprios, com os testes do §7
-- [ ] CPF inteiro e dados de pessoas fora da resposta e do log
-- [ ] Telas no Figma e no mapa de componentes, comparadas em 360 e 1440
-- [ ] OVERVIEW, SPEC-009 e arquitetura de informação atualizados
+- [x] 12A e 12B em PRs próprios, com os testes do §7
+- [x] CPF inteiro e dados de pessoas fora da resposta e do log
+- [x] Telas no Figma e no mapa de componentes, comparadas em 360 e 1440
+- [x] OVERVIEW, SPEC-009 e arquitetura de informação atualizados
