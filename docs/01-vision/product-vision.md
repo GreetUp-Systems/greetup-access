@@ -71,7 +71,7 @@ Empresa ou pessoa responsável pelo evento e pelo faturamento das vendas.
 
 **Jornada:** cria conta → passa por KYB → cria evento → configura ingressos e regras → acompanha vendas → visualiza saldo → solicita retirada → recebe Pix na conta bancária.
 
-**Requisito crítico:** todos os valores exibidos em BRL. Sem interação com stablecoin ou endereço de wallet.
+**Requisito crítico:** vendas e preços em BRL. O saldo aparece em reais com o equivalente em dólar digital, que é como ele é mantido (SPEC-011). Sem endereço de wallet nem termos de blockchain.
 
 ### 4.3 Credenciamento no MVP
 O próprio produtor autenticado opera o credenciamento. Não há conta separada de staff, convite de equipe ou compartilhamento de tenant nesta fase.

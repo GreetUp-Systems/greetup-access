@@ -1,6 +1,6 @@
 # SPEC-016 — App web · Site público
 
-> **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33), 16B e 16C em 24/12/2026 (PRs #55 e #57)
+> **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33), 16B e 16C em 24/12/2026 (PRs #55 e #57); 16D em 28/12/2026
 >
 > **Versão:** 1.6 (16D: Para produtores no desenho e nos textos aprovados em 29/12/2026, S36 a S41); 1.5 (endereço que não existe, S35); 1.4 (a Conta vira uma lista curta, S34); 1.3 (16C: o desenho aprovado do Início e do Explorar, S26 a S33); 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
 >
@@ -102,7 +102,7 @@ SPEC-018 e da SPEC-014 9E.
 | S37 | **Tom:** profissional, sobre o que decide a escolha de um produtor (recebimento, segurança, controle e custo). Só afirma o que o Access já faz; os limites aparecem com clareza: dólar digital, US$ 10 mil por mês e só pessoa física. Reembolso e cancelamento entram quando a regra existir.                                                                                                                      |
 | S38 | **Imagens:** capturas do próprio app com dados de exemplo, em `apps/web/app/_assets/producers/`, com foto de licença livre (CC0). Refeitas quando as telas mudam.                                                                                                                                                                                                                                                   |
 | S39 | A página tem o próprio cabeçalho: as seções, "Começar a vender" depois da abertura e a conta. Quem já é produtor vê "Ir para o Painel" no lugar de "Começar a vender".                                                                                                                                                                                                                                              |
-| S40 | O preço mínimo e o saque mínimo vêm de `GET /api/public/selling-terms`, para a página não repetir número fixo. Sem resposta, as duas frases saem.                                                                                                                                                                                                                                                                   |
+| S40 | O preço mínimo e o saque mínimo vêm de `GET /api/public/selling-terms`, para a página não repetir número fixo; sem resposta, as duas frases saem. A mesma rota traz o limite mensal em reais, pela cotação da BlindPay lida no máximo uma vez por hora; sem ela, a simulação não avisa o limite, que segue nas perguntas.                                                                                           |
 | S41 | **O movimento segue a rolagem** com CSS onde o navegador sabe; nos outros, e para quem pede menos movimento, tudo já está no lugar.                                                                                                                                                                                                                                                                                 |
 
 ## 4. Entregas
@@ -123,7 +123,7 @@ Cada parte é um PR próprio, com a conferência visual 360/1440 registrada.
 | Tela                                  | Rota                         | Celular     | Desktop     |
 | ------------------------------------- | ---------------------------- | ----------- | ----------- |
 | Início                                | `/`                          | `327:575`   | `325:31`    |
-| Para produtores                       | `/producers`                 | `337:1457`  | `334:1394`  |
+| Para produtores                       | `/producers`                 | `743:7229`  | `743:6889`  |
 | Explorar (desktop com o popover Onde) | `/explore`                   | `358:2380`  | `355:1759`  |
 | Explorar · Filtros                    | sobreposição                 | `360:2515`  | `635:6543`  |
 | Busca aberta                          | sobreposição                 | `635:7558`  | `635:7103`  |
@@ -308,13 +308,16 @@ weekend, week, month }, categories: [{ category, count }], prices: [{ band, coun
   `events (city_code)` e `events (category)`.
 - **"Usar minha localização":** `GET /api/public/cities/nearest?lat=&lng=` → `{ city }`, a cidade com eventos
   mais próxima, com a contagem, ou `null` sem nenhum evento à venda (S23 e S24).
+- **`GET /api/public/selling-terms`** → `{ ticketMinPriceCents, withdrawalMinDollarCents, monthlyLimitCents }`: o preço
+  mínimo por ingresso, o saque mínimo em centavos de dólar e os US$ 10 mil do mês em centavos de real, ou `null` sem
+  a cotação (S40).
 
 ## 9. Configuração
 
 Nenhuma variável nova (o R2 vem da SPEC-015). Os tokens da S14 já estão no snapshot
 `packages/ui/tokens/figma-tokens.json` desde a 15B; a 16A acrescenta `size/footer-brand` (320, a
 marca do rodapé) e `size/account-content` (880, o conteúdo da Conta no desktop), criados no Figma
-em 09/10/2026. As capturas de Para produtores ficam em `apps/web/public/` na 16D.
+em 09/10/2026. As capturas de Para produtores ficam em `apps/web/app/_assets/producers/` (S38).
 
 ## 10. Testes
 
@@ -350,7 +353,7 @@ em 09/10/2026. As capturas de Para produtores ficam em `apps/web/public/` na 16D
 - [x] 16B: rotas do §8, com testes (24/12/2026).
 - [x] 16C: Início, Explorar e a busca com conferência visual em 360 e 1440 (PR #57, 24/12/2026). Não
       conferidos num iPhone.
-- [ ] 16D: Para produtores com conferência visual.
+- [x] 16D: Para produtores, com conferência visual em 360 e 1440 (28/12/2026).
 - [ ] Build, lint, typecheck, unitários, integração e ponta a ponta passam.
 
 ## 13. Questões resolvidas em 07/10/2026
