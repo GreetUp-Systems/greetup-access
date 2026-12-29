@@ -14,6 +14,7 @@ import { GlassLens } from "@access/ui/components/glass";
 import { cn } from "@access/ui/lib/utils";
 import {
   Check,
+  ChevronRight,
   Clock,
   Copy,
   ExternalLink,
@@ -28,7 +29,7 @@ import { type ReactNode, useState } from "react";
 import type { EventDetail } from "../../../_lib/api/producer-events";
 import { copyLinkLabels, useCopy } from "../../../_lib/copy";
 import { formatShortPrice } from "../../../_lib/format";
-import { publicEventPath } from "../../../_lib/producer/event-flow";
+import { participantsHref, publicEventPath } from "../../../_lib/producer/event-flow";
 import { soldPercent } from "../../../_lib/producer/events";
 import {
   publicationSummary,
@@ -362,6 +363,18 @@ export function SalesCard({
           </div>
         ))}
       </dl>
+      <Link
+        href={participantsHref(event.id)}
+        className="group flex min-h-control-lg items-center gap-3 border-t border-border-subtle pt-4 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-border-accent"
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="type-body-m-strong text-text-primary group-hover:text-text-accent">
+            Participantes
+          </span>
+          <span className="type-body-s text-text-secondary">Veja quem vai e exporte a lista</span>
+        </span>
+        <ChevronRight aria-hidden className="size-icon-md shrink-0 text-icon-secondary" />
+      </Link>
       {sharing ? (
         <>
           <EventLink slug={event.slug} />

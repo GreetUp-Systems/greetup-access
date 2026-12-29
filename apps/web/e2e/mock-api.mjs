@@ -1608,6 +1608,99 @@ async function doorRoute(request, response, path) {
   return true;
 }
 
+// --- The participants of an event (SPEC-012 §5): the 120 tickets of the door, with who uses each. The last
+// one was sold before the holders existed, and the one before it is still being issued.
+const participantNames =
+  "Alice Bandeira|Ana Beatriz Rocha|André Guerra|Beatriz Sampaio|Bruno Azevedo|Caio Nogueira|Camila Brandão|Cecília Neves|Clara Menezes|Daniel Peixoto|Davi Falcão|Diego Farias|Elisa Monteiro|Érica Santana|Felipe Barros|Fernanda Lacerda|Gabriela Torres|Gustavo Rangel|Heitor Duarte|Helena Prado|Igor Pacheco|Íris Valadares|Isadora Campos|João Pedro Teixeira|Júlia Pimentel|Leandro Castro|Lívia Fontes|Lucas Fagundes|Luísa Tavares|Manuela Freitas".split(
+    "|",
+  );
+const flat = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+function participantsOf(event, entries) {
+  const people = Array.from({ length: event.soldTickets }, (_, index) => {
+    const n = index + 1;
+    const known = participantNames[index % participantNames.length];
+    const other = participantNames[(index * 7 + 3) % participantNames.length];
+    const name =
+      n === doorSold
+        ? null
+        : index < participantNames.length
+          ? known
+          : `${known.split(" ")[0]} ${other.split(" ").at(-1)}`;
+    const [first, ...rest] = flat(name ?? "comprador antigo").split(" ");
+    return {
+      ticketId: `t-${n}`,
+      code: n === doorSold - 1 ? null : codeOfTicket(n),
+      ticketType: typeOfTicket(n),
+      holderName: name,
+      email: `${first}.${rest.at(-1)}@example.com`,
+      documentMasked: name === null || event !== doorEvents.tonight ? null : "•••.595.411-••",
+      purchasedAt: new Date(Date.parse(event.startsAt) - (n * 7 + 3) * 3_600_000).toISOString(),
+      checkedInAt: entries.find((entry) => entry.n === n)?.checkedInAt ?? null,
+    };
+  });
+  const key = ({ holderName, email }) => (holderName === null ? `~${email}` : flat(holderName));
+  return people.sort((a, b) => (key(a) < key(b) ? -1 : 1));
+}
+
+/** POST .../participants/search and .../export; false for any other address. */
+async function participantsRoute(request, response, path) {
+  const match = /^\/api\/events\/([^/]+)\/participants\/(search|export)$/.exec(path);
+  if (match === null) {
+    return false;
+  }
+  const scenario = producerScenario(request.headers.authorization);
+  // A scenario whose events change along the test keeps them elsewhere, and has no list here.
+  const event = scenario?.events?.(1)[1].find(({ id }) => id === match[1]);
+  if (event === undefined) {
+    send(response, scenario === undefined ? 401 : 404, { code: "event_not_found", message: "" });
+    return true;
+  }
+  const { query = "", entry, ticketTypeId, cursor, limit = 50 } = (await readBody(request)) ?? {};
+  const down = `${scenario.session} ${match[2]}`;
+  if (scenario.participantsDown === match[2] && !participantsFailed.has(down)) {
+    participantsFailed.add(down);
+    send(response, 503, { code: "unavailable", message: "" });
+    return true;
+  }
+  const people = participantsOf(event, doorStore(scenario.session, event).entries);
+  const words = flat(query).split(/\s+/);
+  const matching = people.filter(
+    ({ holderName, email, code, ticketType }) =>
+      words.every((word) => flat(`${holderName ?? ""} ${email} ${code ?? ""}`).includes(word)) &&
+      (ticketTypeId === undefined || ticketTypeId === ticketType),
+  );
+  const listed = matching.filter(
+    ({ checkedInAt }) => entry === undefined || (entry === "entered") === (checkedInAt !== null),
+  );
+  if (match[2] === "export") {
+    response.writeHead(200, { "Content-Type": "text/csv; charset=utf-8" });
+    response.end(
+      `\uFEFFNome;E-mail\r\n${listed.map(({ holderName, email }) => `${holderName ?? ""};${email}\r\n`).join("")}`,
+    );
+    return true;
+  }
+  const start = cursor === undefined ? 0 : Number(cursor);
+  const door = { [doorEvents.tonight.id]: "open", [doorEvents.over.id]: "closed" }[event.id];
+  send(response, 200, {
+    door: event.status === "cancelled" ? null : (door ?? "not_open"),
+    total: people.length,
+    ticketTypes: ["Pista", "Camarote"].map((name) => ({
+      id: name,
+      name,
+      sold: people.filter(({ ticketType }) => ticketType === name).length,
+    })),
+    counts: {
+      all: matching.length,
+      entered: matching.filter(({ checkedInAt }) => checkedInAt !== null).length,
+    },
+    items: listed.slice(start, start + limit),
+    nextCursor: start + limit < listed.length ? String(start + limit) : null,
+  });
+  return true;
+}
+const participantsFailed = new Set();
+
 // --- The producer's money (SPEC-011 §6), at the numbers of the Figma screens: US$ 163,24 at R$ 5,6782 and
 // BlindPay's fee of 0,1% + US$ 0,10. A withdrawal moves one step at each reading. A scenario changes the
 // balance, the withdrawals already made, or what happens to the next one.
@@ -2032,6 +2125,25 @@ const producerScenarios = {
   "door-before": { me: () => [200, readyProducer], events: () => [200, [doorEvents.tomorrow]] },
   "door-after": { me: () => [200, readyProducer], events: () => [200, [doorEvents.over]] },
   "door-none": { me: () => [200, readyProducer], events: () => [200, []] },
+  // --- Participantes (SPEC-012 §6)
+  "list-empty": {
+    me: () => [200, readyProducer],
+    events: () => [200, [{ ...doorEvents.tomorrow, soldTickets: 0 }]],
+  },
+  "list-cancelled": {
+    me: () => [200, readyProducer],
+    events: () => [200, [{ ...doorEvents.tomorrow, status: "cancelled", door: null }]],
+  },
+  "list-down": {
+    me: () => [200, readyProducer],
+    events: () => [200, [doorEvents.tonight]],
+    participantsDown: "search",
+  },
+  "file-down": {
+    me: () => [200, readyProducer],
+    events: () => [200, [doorEvents.tonight]],
+    participantsDown: "export",
+  },
   "no-producer": { me: () => noProducer, events: () => noProducer },
   failure: { me: () => unavailable, events: () => unavailable },
   // The first load fails; "Tentar de novo" works.
@@ -2973,6 +3085,9 @@ createServer(async (request, response) => {
     return;
   }
 
+  if (await participantsRoute(request, response, path)) {
+    return;
+  }
   if (await doorRoute(request, response, path)) {
     return;
   }

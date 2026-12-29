@@ -285,8 +285,9 @@ function EventPage({ event }: { event: EventDetail }) {
         onPublish={() => setConfirming(true)}
       />
     );
-  } else if (published) {
-    aside = <SalesCard event={event} sales={sales} sharing />;
+  } else if (published || sales.soldTickets > 0) {
+    // A cancelled event keeps who bought: it is when the producer most needs to reach them (SPEC-012 P7).
+    aside = <SalesCard event={event} sales={sales} sharing={published} />;
   }
 
   return (
@@ -323,7 +324,7 @@ function EventPage({ event }: { event: EventDetail }) {
           {part("capacidade", capacityPart(event), <Users />)}
           {part("titulares", holdersPart(event), <User />)}
         </div>
-        {published ? (
+        {published || (readOnly && sales.soldTickets > 0) ? (
           <div className="mt-3 md:hidden">
             <SalesCard event={event} sales={sales} sharing={false} />
           </div>

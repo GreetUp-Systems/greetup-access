@@ -31,6 +31,7 @@ describe("showsTabBar", () => {
     ["/producer/profile", false],
     ["/producer/events/new", false],
     ["/producer/events/0b0c", false],
+    ["/producer/events/0b0c/participants", true],
   ] as const)("%s → %s", (path, shown) => {
     expect(showsTabBar(path)).toBe(shown);
   });

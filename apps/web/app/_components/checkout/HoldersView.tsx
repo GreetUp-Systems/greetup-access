@@ -186,6 +186,9 @@ export function HoldersView({
                 O nome aparece na entrada, para conferir com o documento. Dá para trocar depois, sem
                 custo.
               </p>
+              <p className="type-body-m text-text-secondary">
+                O organizador recebe esses dados para a entrada e para avisos sobre o evento.
+              </p>
             </div>
             <span className="hidden md:block">
               <OrderTime purchase={purchase} />
