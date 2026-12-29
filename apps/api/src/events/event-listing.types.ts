@@ -57,3 +57,12 @@ export interface HomeView {
   /** The cities with more events, with the cover of the best sold of each. */
   cities: Array<CityWithEventsView & { coverUrl: string | null }>;
 }
+
+export interface SellingTermsView {
+  /** `TICKET_MIN_PRICE_CENTS`. */
+  ticketMinPriceCents: number;
+  /** In cents of a dollar (SPEC-011 W6). */
+  withdrawalMinDollarCents: number;
+  /** What a person can receive in a month, in reais at the hour's rate; null without a quotation. */
+  monthlyLimitCents: number | null;
+}

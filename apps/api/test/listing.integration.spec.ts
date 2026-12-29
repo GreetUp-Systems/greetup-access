@@ -10,6 +10,7 @@ import request from "supertest";
 
 import { AppModule } from "../src/app.module";
 import { configureApplication } from "../src/app.setup";
+import { BLINDPAY_PAYOUT_GATEWAY } from "../src/common/blindpay/blindpay-payout.types";
 import { COVER_STORAGE } from "../src/common/storage/cover-storage.types";
 import { EventListingService } from "../src/events/event-listing.service";
 import { salesDate } from "../src/producers/producer-sales.types";
@@ -80,6 +81,8 @@ describe("public listing integration (SPEC-016 16B)", () => {
     const module = await Test.createTestingModule({ imports: [AppModule.forRoot(config)] })
       .overrideProvider(COVER_STORAGE)
       .useValue(new FakeCoverStorage())
+      .overrideProvider(BLINDPAY_PAYOUT_GATEWAY)
+      .useValue({ getPayoutRate: () => Promise.resolve({ commercialQuotation: 568 }) })
       .compile();
     app = module.createNestApplication();
     configureApplication(app);
@@ -521,5 +524,16 @@ describe("public listing integration (SPEC-016 16B)", () => {
         "invalid_listing_query",
       ]);
     }
+  });
+
+  it("tells anyone the numbers of selling (S40)", async () => {
+    const { body } = await request(app.getHttpServer())
+      .get("/api/public/selling-terms")
+      .expect(200);
+    expect(body).toEqual({
+      ticketMinPriceCents: config.ticketMinPriceCents,
+      withdrawalMinDollarCents: 1_000,
+      monthlyLimitCents: 5_680_000,
+    });
   });
 });
