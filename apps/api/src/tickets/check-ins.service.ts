@@ -1,4 +1,3 @@
-import { ProducerContextNotFoundError } from "@access/database";
 import {
   BadRequestException,
   ConflictException,
@@ -8,9 +7,9 @@ import {
 
 import { type AuthenticatedPrincipal } from "../auth/auth.types";
 import { type DoorState, doorState, type EventDoor, eventDoor } from "../events/event-door";
-import { EventNotFoundError } from "../events/events.repository";
 import { holderName } from "../holders/holders.types";
 import { UsersRepository } from "../users/users.repository";
+import { atProducerEvent } from "./at-producer-event";
 import {
   CheckInsRepository,
   type EntryEventRecord,
@@ -200,34 +199,13 @@ export class CheckInsService {
     return result.data;
   }
 
-  private async atEvent<T>(
+  private atEvent<T>(
     principal: AuthenticatedPrincipal,
     eventId: string,
     operation: (scope: EntryScope) => Promise<T>,
   ): Promise<T> {
-    const user = await this.users.findByPrivyUserId(principal.privyUserId);
-    if (user === null || user.wallet === null) {
-      throw new NotFoundException({
-        code: "account_not_bootstrapped",
-        message: "The authenticated account has not been bootstrapped.",
-      });
-    }
-    try {
-      return await this.checkIns.withEvent(user.id, eventId, operation);
-    } catch (error) {
-      if (error instanceof ProducerContextNotFoundError) {
-        throw new NotFoundException({
-          code: "producer_not_found",
-          message: "The authenticated account does not have a producer profile.",
-        });
-      }
-      if (error instanceof EventNotFoundError) {
-        throw new NotFoundException({
-          code: "event_not_found",
-          message: "The event does not exist.",
-        });
-      }
-      throw error;
-    }
+    return atProducerEvent(this.users, principal, (userId) =>
+      this.checkIns.withEvent(userId, eventId, operation),
+    );
   }
 }

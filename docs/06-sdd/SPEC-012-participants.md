@@ -1,6 +1,6 @@
 # SPEC-012 — Lista de participantes
 
-> **Status:** aprovada; em implementação (12A)
+> **Status:** aprovada; 12A implementada; falta a 12B
 >
 > **Versão:** 1.0 (reescrita: o Painel virou a SPEC-015, o saldo a SPEC-011 e a entrada a SPEC-009; sobrou a lista)
 >
@@ -96,7 +96,8 @@ Protótipo de 29/12/2026.
 - Titular trocado: só o atual aparece. Pedido não pago nunca aparece.
 - CSV: acentos, `;` e aspas dentro do valor, fórmula, evento com e sem CPF, os mesmos filtros da tela.
 - Outro produtor recebe `404` nas duas rotas; o CPF inteiro nunca sai; nenhum dado de pessoa no log.
-- 5 mil ingressos: medir a lista e a exportação.
+- 5 mil ingressos: medir a lista e a exportação. Em 29/12/2026, na máquina de desenvolvimento, 70 ms a página e 100 ms o
+  arquivo.
 
 ## 8. Fora desta SPEC
 
