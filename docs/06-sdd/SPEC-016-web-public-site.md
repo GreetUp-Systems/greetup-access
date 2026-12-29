@@ -2,7 +2,7 @@
 
 > **Status:** aprovada em 07/10/2026; 16A implementada em 11/10/2026 (PR #33), 16B e 16C em 24/12/2026 (PRs #55 e #57)
 >
-> **Versão:** 1.5 (endereço que não existe, S35); 1.4 (a Conta vira uma lista curta, S34); 1.3 (16C: o desenho aprovado do Início e do Explorar, S26 a S33); 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
+> **Versão:** 1.6 (16D: Para produtores no desenho e nos textos aprovados em 29/12/2026, S36 a S41); 1.5 (endereço que não existe, S35); 1.4 (a Conta vira uma lista curta, S34); 1.3 (16C: o desenho aprovado do Início e do Explorar, S26 a S33); 1.2 (16B: as coordenadas das cidades, S23 a S25); 1.1 (recorte da 16A, rodapé, sessão e Conta, revistos em 09/10/2026)
 >
 > **Atualizada em:** 26/12/2026
 >
@@ -38,7 +38,7 @@ Quem compra acha o evento sem depender do link do produtor; quem produz chega ao
   [`docs/design/component-map.md`](../design/component-map.md).
 - **Referências:** Sympla, Eventbrite, Shotgun e Dice (vitrine, filtros e cidade); páginas de produto
   no padrão de SaaS para Para produtores. Trazidas pelo Matheus em 06/10/2026.
-- **Textos de Para produtores:** os aprovados em 06/10/2026, conferidos com D-09, D-12, D-26, D-27,
+- **Textos de Para produtores:** os da §6, aprovados em 29/12/2026, que substituem os de 06/10/2026, conferidos com D-09, D-12, D-26, D-27,
   SPEC-003 (P1 da SPEC-015), SPEC-008 e a documentação da BlindPay.
 
 ## 3. Decisões desta SPEC (06/10/2026)
@@ -98,6 +98,12 @@ SPEC-018 e da SPEC-014 9E.
 | S33 | **Busca:** a pílula diz "Buscar evento, lugar ou cidade" (não há artistas no evento) e abre um painel de vidro, com eventos e cidades enquanto a pessoa digita. Está no cabeçalho do desktop em todo o site e no topo do Início e do Explorar no celular.                                                                                                                                                           |
 | S34 | A Conta é uma lista curta, igual no celular e no desktop (`size/account-list`): quem entrou, com "Você entra com um código enviado para este e-mail."; Meus ingressos, com quantos há pela frente; Vender ingressos ou Painel do produtor; e Sair. Aprovada no protótipo de 26/12/2026; substitui as seções da 16A.                                                                                                 |
 | S35 | **Endereço que não existe:** a página de erro é do site, em português, com o cabeçalho, os arcos da marca, "Esta página não existe", "O endereço pode ter mudado ou estar errado." e "Explorar eventos". Vale para qualquer endereço sem página, também um evento que não está mais no ar, e responde `404`. Antes, era a página padrão do Next, preta e em inglês.                                                 |
+| S36 | **O desenho de Para produtores** é o do protótipo de 29/12/2026: abertura com o Painel que se levanta com a rolagem; a história de um ingresso em cinco momentos, num celular fixo; os eventos; segurança; custos, com uma simulação; perguntas; e a chamada final. Substitui os cartões e os passos numerados de outubro.                                                                                          |
+| S37 | **Tom:** profissional, sobre o que decide a escolha de um produtor (recebimento, segurança, controle e custo). Só afirma o que o Access já faz; os limites aparecem com clareza: dólar digital, US$ 10 mil por mês e só pessoa física. Reembolso e cancelamento entram quando a regra existir.                                                                                                                      |
+| S38 | **Imagens:** capturas do próprio app com dados de exemplo, em `apps/web/app/_assets/producers/`, com foto de licença livre (CC0). Refeitas quando as telas mudam.                                                                                                                                                                                                                                                   |
+| S39 | A página tem o próprio cabeçalho: as seções, "Começar a vender" depois da abertura e a conta. Quem já é produtor vê "Ir para o Painel" no lugar de "Começar a vender".                                                                                                                                                                                                                                              |
+| S40 | O preço mínimo e o saque mínimo vêm de `GET /api/public/selling-terms`, para a página não repetir número fixo. Sem resposta, as duas frases saem.                                                                                                                                                                                                                                                                   |
+| S41 | **O movimento segue a rolagem** com CSS onde o navegador sabe; nos outros, e para quem pede menos movimento, tudo já está no lugar.                                                                                                                                                                                                                                                                                 |
 
 ## 4. Entregas
 
@@ -239,12 +245,25 @@ Na 16A, o `387:4114` vale pelo cabeçalho; o cartaz com a capa é conferido na S
 
 ### Para produtores (16D)
 
-- Abertura com os CTAs "Começar a vender" (→ `/producer/start`; sem sessão, a identificação antes) e
-  "Como funciona" (âncora); benefícios; três passos com as capturas; quanto custa; perguntas
-  frequentes; chamada final. No celular, a barra fixa "Começar a vender" some quando a chamada final
-  aparece.
-- Perguntas e respostas como no Figma; "Existe valor mínimo de ingresso?" lê
-  `TICKET_MIN_PRICE_CENTS`.
+`/producers`. "Começar a vender" leva a `/producer/start`; sem sessão, a identificação vem antes. No celular, a barra fixa
+"Começar a vender" aparece depois da abertura e some na chamada final.
+
+- **Abertura:** "Venda ingressos e receba sem esperar o evento". "Página de vendas, pagamento por Pix, ingresso nominal e
+  controle de entrada em uma só plataforma. O valor de cada venda vai direto para a sua conta, sem retenção." Botões
+  "Começar a vender" e "Conhecer a plataforma"; embaixo, "Sem mensalidade e sem custo para publicar".
+- **Como funciona:** (1) "Página de vendas pronta para divulgar"; (2) "Pagamento por Pix, vendas sob controle"; (3)
+  "Ingresso nominal, emitido na hora"; (4) "Controle de entrada pelo celular"; (5) "Saque por Pix quando precisar".
+- **Eventos:** "Para eventos de todos os portes".
+- **Segurança:** "Segurança para o seu dinheiro e para o seu público": o Access não movimenta o seu dinheiro; saque somente
+  para o titular; produtores com identidade verificada; um ingresso, uma entrada.
+- **Custos:** "Custos claros, sem mensalidade", com a simulação de receita (preço de R$ 60 a R$ 600, de 10 a 1.000 ingressos).
+  Acima de US$ 10 mil, a simulação avisa o limite mensal de pessoa física.
+- **Perguntas frequentes:** quanto custa; quando recebo; como faço o saque; em que moeda fica o saldo; quem processa os
+  pagamentos; quais documentos; vender como empresa; o que é preciso para a entrada; valor mínimo por ingresso.
+- **Chamada final:** "Coloque seu próximo evento à venda".
+
+Os textos completos estão em `apps/web/app/_lib/site/producers-page.ts`. "Para produtores" entra no cabeçalho do site e
+"Vender ingressos", no menu da conta, passa a abrir esta página. Na faixa do Início entra "Conhecer a plataforma".
 
 ## 7. Regras (critérios de aceite)
 
