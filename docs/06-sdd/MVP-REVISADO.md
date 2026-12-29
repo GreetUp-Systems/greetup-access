@@ -235,7 +235,7 @@ Não são decisões nem pendências — são coisas que mordem se ninguém soube
 | `ADR-003` — CQRS em Tickets e Finance               | **Morto.** Ver D-16.                                                                         |
 | `SPEC-008` — ticket read (CQRS)                     | Reescrever sem read side; leitura direta do Postgres.                                        |
 | `SPEC-009` — credenciamento                         | Reescrita para a fase 1, só online (v2.0). O offline vem numa SPEC própria, na fase 2.       |
-| `SPEC-012` — dashboard                              | Reduzir: polling em vez de WebSocket.                                                        |
+| `SPEC-012` — dashboard                              | Reescrita como a lista de participantes; o Painel ficou na SPEC-015.                         |
 | `SPEC-013` — pipeline                               | Reescrita como staging e deploy (D-31, D-32). O pipeline de qualidade vem numa SPEC própria. |
 | `RN-005`, `RN-009`                                  | Reescritas no `product-vision.md` v0.3.                                                      |
 

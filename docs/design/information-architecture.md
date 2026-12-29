@@ -91,7 +91,8 @@ Sistema do produtor
 ├── /producer/events           Eventos                                  SPEC-015
 ├── /producer/events/new       Novo evento: o rascunho (3 passos)       SPEC-015
 ├── /producer/events/[id]      Página do evento: resumo e publicação    SPEC-015
-│   └── /details               Detalhes do evento (4 passos)            SPEC-015
+│   ├── /details               Detalhes do evento (4 passos)            SPEC-015
+│   └── /participants          Lista de participantes                   SPEC-012
 ├── /producer/receiving        Recebimento (etapa atual ou resultado)   SPEC-015
 │   ├── /terms                 Termos da BlindPay                       SPEC-015
 │   ├── /data                  Seus dados (3 passos)                    SPEC-015
