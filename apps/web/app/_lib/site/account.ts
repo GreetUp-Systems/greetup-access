@@ -68,7 +68,7 @@ export const siteLinks = {
   explore: { href: "/explore", label: "Explorar eventos" },
   tickets: { href: "/me/tickets", label: "Meus ingressos" },
   account: { href: "/me", label: "Conta" },
-  // The menu's goes to /producers with SPEC-016 16D; the Conta and the footer keep /producer/start.
+  producers: { href: "/producers", label: "Para produtores" },
   sell: { href: "/producer/start", label: "Vender ingressos" },
   dashboard: { href: "/producer", label: "Painel do produtor" },
 } as const satisfies Record<string, SiteLink>;
@@ -82,6 +82,11 @@ export function accountMenuGroups(
 ): readonly (readonly SiteLink[])[] {
   return [
     [siteLinks.tickets, siteLinks.account],
-    [profile === "buyer" ? siteLinks.sell : siteLinks.dashboard],
+    [
+      profile === "buyer"
+        ? // First what it is, then the sign-up (16D).
+          { href: siteLinks.producers.href, label: siteLinks.sell.label }
+        : siteLinks.dashboard,
+    ],
   ];
 }

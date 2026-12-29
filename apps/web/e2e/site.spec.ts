@@ -53,8 +53,10 @@ test.describe("event page header", () => {
       await expect(header.getByRole("button", { name: "Entrar" })).toBeVisible();
       await expect(header.getByRole("link", { name: "Meus ingressos" })).toHaveCount(0);
       await expect(header.getByRole("button", { name: /^Buscar evento/ })).toBeVisible();
-      // S5: no "Para produtores" until its page exists; the footer's is a title.
-      await expect(header.getByText("Para produtores")).toHaveCount(0);
+      await expect(header.getByRole("link", { name: "Para produtores" })).toHaveAttribute(
+        "href",
+        "/producers",
+      );
     }
     await page.getByRole("button", { name: "Entrar" }).filter({ visible: true }).click();
     await expect(page.getByRole("dialog", { name: "Entre no Access" })).toBeVisible();
@@ -89,7 +91,7 @@ test.describe("event page header", () => {
     await expect(menu.getByRole("menuitem", { name: "Conta" })).toHaveAttribute("href", "/me");
     await expect(menu.getByRole("menuitem", { name: "Vender ingressos" })).toHaveAttribute(
       "href",
-      "/producer/start",
+      "/producers",
     );
     await expect(menu.getByRole("menuitem", { name: "Painel do produtor" })).toHaveCount(0);
     await menu.getByRole("menuitem", { name: "Sair" }).click();

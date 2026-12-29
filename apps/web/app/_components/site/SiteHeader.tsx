@@ -67,10 +67,11 @@ export function useExploreBrowse(): SiteBrowse {
 /**
  * Figma: Cabeçalho do site (316:171), on the desktop of the public pages: the logo to the Início,
  * the search and the city, and on the right "Entrar" for a visitor, "Meus ingressos" and the avatar
- * for a buyer, and also "Painel do produtor" for a producer (S2); "Para produtores" comes with its
- * page (S5). Transparent at the top; once the page scrolls, a glass capsule floats over it (Cabeçalho
- * rolado, 635:7907). While the session or the producer is unknown, an esqueleto holds the place of
- * the right group's last button (231:5834): the group grows to the left, so nothing moves.
+ * for a buyer, and also "Painel do produtor" for a producer (S2); who does not sell yet also has
+ * "Para produtores" where it fits. Transparent at the top; once the page scrolls, a glass capsule
+ * floats over it (Cabeçalho rolado, 635:7907). While the session or the producer is unknown, an
+ * esqueleto holds the place of the right group's last button (231:5834): the group grows to the
+ * left, so nothing moves.
  */
 export function SiteHeader({ account, onSignIn, onSignOut, browse }: SiteHeaderProps) {
   const explore = useExploreBrowse();
@@ -79,7 +80,7 @@ export function SiteHeader({ account, onSignIn, onSignOut, browse }: SiteHeaderP
   return (
     <header
       data-scrolled={scrolled || undefined}
-      className="group/header sticky top-0 z-30 hidden h-bar px-4 md:block"
+      className="group/header room sticky top-0 z-30 hidden h-bar px-4 md:block"
     >
       <div className="relative isolate mx-auto flex h-full max-w-page-content items-center gap-4">
         <div
@@ -119,6 +120,14 @@ export function SiteHeader({ account, onSignIn, onSignOut, browse }: SiteHeaderP
   );
 }
 
+function ForProducers() {
+  return (
+    <Button variant="ghost" asChild className="hidden beside:inline-flex">
+      <Link href={siteLinks.producers.href}>{siteLinks.producers.label}</Link>
+    </Button>
+  );
+}
+
 function AccountSkeleton() {
   return (
     <Skeleton className="flex h-control-md items-center rounded-full border border-transparent px-4 type-ui-button-m">
@@ -137,9 +146,12 @@ function Account({
   }
   if (account.kind === "visitor") {
     return (
-      <Button variant="inverse" onClick={onSignIn}>
-        Entrar
-      </Button>
+      <>
+        <ForProducers />
+        <Button variant="inverse" onClick={onSignIn}>
+          Entrar
+        </Button>
+      </>
     );
   }
   const { email, profile } = account;
@@ -148,6 +160,7 @@ function Account({
   }
   return (
     <>
+      {profile === "buyer" ? <ForProducers /> : null}
       <Button variant="ghost" asChild>
         <Link href={siteLinks.tickets.href}>
           <Ticket aria-hidden />

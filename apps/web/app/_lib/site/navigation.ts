@@ -44,5 +44,8 @@ export function showsSiteTabBar(pathname: string): boolean {
  */
 export const footerColumns: ReadonlyArray<{ title: string; links: readonly SiteLink[] }> = [
   { title: "Para você", links: [siteLinks.explore, siteLinks.tickets] },
-  { title: "Para produtores", links: [siteLinks.sell, siteLinks.dashboard] },
+  {
+    title: "Para produtores",
+    links: [siteLinks.sell, siteLinks.dashboard],
+  },
 ];
