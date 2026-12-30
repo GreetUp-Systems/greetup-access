@@ -2,9 +2,9 @@
 
 > **Status:** aprovada e implementada (11A e 11B); falta o saque real no staging
 >
-> **Versão:** 1.2 (11B: nós do Figma, o saldo durante uma pendência e o que a tela faz quando a cotação vence); 1.1 (ajustes da 11A: endereços em `/producers/me`, resposta que nunca chega e códigos de erro); 1.0 (reescrita: saque é payout da BlindPay; absorve a SPEC-010)
+> **Versão:** 1.3 (a transação da BlindPay vale 30 segundos, não 5 minutos: o primeiro saque real era recusado por nós); 1.2 (11B: nós do Figma, o saldo durante uma pendência e o que a tela faz quando a cotação vence); 1.1 (ajustes da 11A: endereços em `/producers/me`, resposta que nunca chega e códigos de erro); 1.0 (reescrita: saque é payout da BlindPay; absorve a SPEC-010)
 >
-> **Atualizada em:** 28/12/2026
+> **Atualizada em:** 29/12/2026
 >
 > **Aprovada em:** 28/12/2026
 >
@@ -33,7 +33,7 @@ Na instância de testes do staging, em 28/12/2026, com uma carteira descartável
 - **Carteira registrada:** saque para o Brasil só sai de carteira registrada no produtor; senão, `400
 WALLETS_SENDER_NOT_REGISTERED`. O registro do cadastro (SPEC-003) já atende.
 - **Quem envia:** `/payouts/stellar/authorize` devolve uma transação de um pagamento, com origem na carteira do
-  produtor e validade de 5 minutos. Assinada só pelo produtor, a rede recusa (`400 BLOCKCHAIN_TX_FAILED`, falta de
+  produtor e validade de 30 segundos. Assinada só pelo produtor, a rede recusa (`400 BLOCKCHAIN_TX_FAILED`, falta de
   XLM). Dentro de um envelope com a taxa paga por outra conta (_fee bump_), a BlindPay envia e cria o saque.
 - **Enviar nós mesmos antes é proibido:** no teste, o dinheiro saiu da carteira e o saque não foi criado.
 - **Pedido repetido:** a mesma cotação não gera dois saques (`400 QUOTES_ALREADY_USED`).
@@ -96,7 +96,8 @@ WALLETS_SENDER_NOT_REGISTERED`. O registro do cadastro (SPEC-003) já atende.
 
 **A transação da BlindPay só é aceita se:** a rede for a configurada; a origem for a carteira do produtor; houver uma
 operação só, um pagamento, sem outra origem; a moeda for a configurada; o valor for exatamente o cotado; o destino for
-o endereço da BlindPay naquela rede (na Testnet, o emissor do USDB); a validade não tiver passado.
+o endereço da BlindPay naquela rede (na Testnet, o emissor do USDB); restarem ao menos 10 segundos de validade, para a
+assinatura chegar à rede a tempo.
 
 Senão, `502 withdrawal_payment_unexpected`, com log de erro. Cada cotação é um saque novo: confirmar um que já foi
 trocado responde `404` ou `409 withdrawal_stale`.
