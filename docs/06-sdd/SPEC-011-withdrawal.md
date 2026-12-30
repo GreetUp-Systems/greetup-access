@@ -1,6 +1,6 @@
 # SPEC-011 — Saldo e saque por Pix
 
-> **Status:** aprovada e implementada (11A e 11B); falta o saque real no staging
+> **Status:** aprovada, implementada (11A e 11B) e validada no staging
 >
 > **Versão:** 1.3 (a transação da BlindPay vale 30 segundos, não 5 minutos: o primeiro saque real era recusado por nós); 1.2 (11B: nós do Figma, o saldo durante uma pendência e o que a tela faz quando a cotação vence); 1.1 (ajustes da 11A: endereços em `/producers/me`, resposta que nunca chega e códigos de erro); 1.0 (reescrita: saque é payout da BlindPay; absorve a SPEC-010)
 >
@@ -159,6 +159,7 @@ Protótipo de 28/12/2026. No Figma: componentes na página "Saldo e saque"; tela
 ## 10. Definição de Pronto
 
 - [x] 11A e 11B em PRs próprios, com os testes do §8
-- [ ] Saque real de teste no staging, com o saldo conferido na Stellar Testnet
+- [x] Saque real de teste no staging, com o saldo conferido na Stellar Testnet: dois em 29/12/2026, de R$ 100 (17,75 USDB)
+      e R$ 122 (21,63 USDB), concluídos pelos avisos da BlindPay em cerca de um segundo
 - [x] Nenhum CPF em log, no banco ou na rede
 - [x] Telas comparadas com o Figma em 360 e 1440
