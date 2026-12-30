@@ -17,8 +17,9 @@ import {
 } from "./stellar-payment.types";
 import { StellarProviderError } from "./stellar.types";
 
-// Less than this and the signature may not reach the network in time.
-const minimumValidityMs = 30 * 1_000;
+// BlindPay's transaction is valid for 30 seconds, already running when it gets here (SPEC-011 §3).
+// With less than this left, the signature may not reach the network in time.
+const minimumValidityMs = 10 * 1_000;
 const stroopsPerCent = 100_000n;
 
 export interface StellarPaymentGatewayOptions {

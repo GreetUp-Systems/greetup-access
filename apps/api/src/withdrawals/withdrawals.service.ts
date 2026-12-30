@@ -61,7 +61,7 @@ const rateSampleCents = 1_000;
 const quoteSafetyMarginMs = 30 * 1_000;
 // How long the request to BlindPay may still be on its way before another read asks again.
 const submissionLeaseMs = 40 * 1_000;
-// The longest BlindPay's transaction is valid, and a minute for the clocks.
+// Far beyond the 30 seconds BlindPay's transaction is valid: after it, nothing can land anymore.
 const transactionValidityMs = 6 * 60 * 1_000;
 const operationalKycStatuses = new Set(["APPROVED", "APPROVED_RFI"]);
 const openStatuses = new Set<WithdrawalRecord["status"]>(["PROCESSING", "ON_HOLD"]);
@@ -372,7 +372,7 @@ export class WithdrawalsService {
     );
   }
 
-  /** Prepared before the quote expired and valid for five minutes, the transaction can no longer land. */
+  /** Prepared before the quote expired and valid for seconds, the transaction can no longer land. */
   private isTransactionOver(withdrawal: WithdrawalRecord): boolean {
     return withdrawal.quoteExpiresAt.getTime() + transactionValidityMs < Date.now();
   }

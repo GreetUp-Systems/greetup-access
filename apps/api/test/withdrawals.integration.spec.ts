@@ -174,7 +174,8 @@ class FakePayouts implements BlindPayPayoutGateway {
     } else {
       this.tamper(builder, address);
     }
-    return builder.setTimeout(300).build().toXDR();
+    // As BlindPay does (SPEC-011 §3).
+    return builder.setTimeout(30).build().toXDR();
   }
   async createStellarPayout(
     input: { quoteId: string; address: string; signedTransaction: string },

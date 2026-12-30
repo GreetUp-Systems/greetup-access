@@ -28,6 +28,9 @@ const gateway = new StellarHorizonPaymentGateway({
   sponsorSecretKey: sponsor.secret(),
 });
 
+// How long BlindPay's transaction is valid, measured on Testnet (SPEC-011 §3).
+const blindPayValiditySeconds = 30;
+
 const payment = (change: Partial<Parameters<typeof Operation.payment>[0]> = {}) =>
   Operation.payment({ destination: issuer, asset: usdb, amount: "163.24", ...change });
 
@@ -41,7 +44,7 @@ function build(
   for (const operation of options.operations ?? [payment()]) {
     builder.addOperation(operation);
   }
-  return builder.setTimeout(options.seconds ?? 300).build();
+  return builder.setTimeout(options.seconds ?? blindPayValiditySeconds).build();
 }
 
 const check = (transactionXdr: string) =>
@@ -58,6 +61,10 @@ describe("StellarHorizonPaymentGateway", () => {
       transactionXdr: transaction.toXDR(),
       transactionHash: transaction.hash().toString("hex"),
     });
+  });
+
+  it("accepts it after the seconds BlindPay's answer takes to arrive", () => {
+    expect(() => check(build({ seconds: 20 }).toXDR())).not.toThrow();
   });
 
   it.each([
