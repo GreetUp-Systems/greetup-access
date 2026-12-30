@@ -32,14 +32,17 @@ export function activeSection(pathname: string): ProducerSection | null {
   return null;
 }
 
+const innerPagesWithTabs = /^\/producer\/(entry\/[^/]+|events\/[^/]+\/participants)$/;
+
 /**
  * The phone's Barra de abas only on the root of each section; inner pages (the profile, an event)
  * have a back button instead (Mobile · Perfil do produtor, 300:4356; SPEC-015 N7). The door of an
- * event is the root of Entrada, with one event chosen; its reader takes the whole screen.
+ * event is the root of Entrada, with one event chosen; its reader takes the whole screen. The list of
+ * participants, where a producer goes back and forth to Entrada, has it too (SPEC-012 §6).
  */
 export function showsTabBar(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "");
-  return producerNav.some((item) => item.href === path) || /^\/producer\/entry\/[^/]+$/.test(path);
+  return producerNav.some((item) => item.href === path) || innerPagesWithTabs.test(path);
 }
 
 /** Two letters for the avatar: the first letters of the first and the last word. */

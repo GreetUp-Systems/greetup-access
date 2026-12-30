@@ -16,6 +16,7 @@
 @import "./scanner.css";
 @import "./holders.css";
 @import "./producers.css";
+@import "./participants.css";
 
 /* The design system's components; the app's own files are found from its working directory. */
 @source "../";

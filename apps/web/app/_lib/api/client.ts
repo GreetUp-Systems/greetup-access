@@ -29,6 +29,19 @@ export interface ApiRequestOptions {
 
 /** Calls the API straight from the browser with `Authorization: Bearer` (SPEC-014 §7). */
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const response = await call(path, options);
+  return answer<T>(response.status, response.statusText, await response.text());
+}
+
+/** The same call, for a route that answers with a file; its failures are the ones of `apiRequest`. */
+export async function apiFile(path: string, options: ApiRequestOptions = {}): Promise<Blob> {
+  const response = await call(path, options);
+  return response.ok
+    ? response.blob()
+    : answer<never>(response.status, response.statusText, await response.text());
+}
+
+async function call(path: string, options: ApiRequestOptions): Promise<Response> {
   const { method = "GET", token, body, idempotencyKey, signal } = options;
   const headers: Record<string, string> = { Accept: "application/json" };
   if (token !== undefined && token !== null) {
@@ -42,9 +55,8 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     headers["Idempotency-Key"] = idempotencyKey;
   }
 
-  let response: Response;
   try {
-    response = await fetch(`${publicEnv.apiUrl}${path}`, {
+    return await fetch(`${publicEnv.apiUrl}${path}`, {
       method,
       headers,
       body: body === undefined ? null : form ? body : JSON.stringify(body),
@@ -57,8 +69,6 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     }
     throw new ApiError(0, "network_error", "The API could not be reached.", null);
   }
-
-  return answer<T>(response.status, response.statusText, await response.text());
 }
 
 /**

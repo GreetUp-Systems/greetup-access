@@ -104,6 +104,8 @@ test("the review sends back to the ticket to correct, and to the event from ther
 
   await primaryAction(page, "Voltar aos titulares").click();
   await expect(page.getByRole("heading", { name: "Quem vai usar cada ingresso?" })).toBeVisible();
+  // Who buys is told where the data goes (SPEC-012 P2).
+  await expect(page.getByText(/^O organizador recebe esses dados/)).toBeVisible();
   await primaryAction(page, "Voltar ao evento").click();
   await expect(page).toHaveURL(/\/e\/festival-de-cenarios-/);
 });

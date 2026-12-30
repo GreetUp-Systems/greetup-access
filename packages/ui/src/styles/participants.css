@@ -1,0 +1,45 @@
+/*
+ * The participants of an event (SPEC-012 12B, Figma "Participantes"): the same row is a line of a table
+ * where there is room for the columns, and a contact on the phone.
+ */
+
+@utility participant-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto var(--size-icon-sm);
+  align-items: center;
+  column-gap: var(--space-3);
+
+  &[data-entry="hidden"] {
+    grid-template-columns: minmax(0, 1fr) var(--size-icon-sm);
+  }
+
+  @variant beside {
+    grid-template-columns:
+      var(--space-10) minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1fr)
+      var(--size-icon-md);
+    column-gap: var(--space-4);
+
+    &[data-entry="hidden"] {
+      grid-template-columns:
+        var(--space-10) minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 1.1fr)
+        var(--size-icon-md);
+    }
+  }
+}
+
+/* Who has just gone in, for the eye to find in the list. */
+@keyframes participant-arrive {
+  from {
+    background-color: var(--color-bg-success-subtle);
+  }
+}
+
+@utility participant-arrive {
+  animation: participant-arrive 1600ms var(--easing-entrada);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .participant-arrive {
+    animation: none;
+  }
+}

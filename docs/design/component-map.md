@@ -561,6 +561,20 @@ As telas são `BalanceView.tsx` e `WithdrawScreen.tsx` (`apps/web`, SPEC-011 §7
 A tela é `ProducersScreen.tsx` (`apps/web`, SPEC-016 §6): `743:6889` no desktop e `743:7229` no celular. O que segue a
 rolagem está em `producers.css`; sem suporte do navegador, ou com menos movimento, tudo já está no lugar.
 
+### Participantes · `participant.tsx` e `styles/participants.css` (página `746:33533` do Figma)
+
+| Figma            | Nó          | Código                                                                                            |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| Participante     | `746:33603` | `<ParticipantRow initial name email ticketType code purchase entry arrived>`, dentro de um `room` |
+| Formato          |             | tabela onde há espaço (`beside`), contato nos outros                                              |
+| Entrada          |             | `entry.state`: `hidden` (Antes), `missing` (Não entrou), `entered` (Entrou)                       |
+| Busca            |             | `<InputGroup>` arredondado, com "Limpar busca"                                                    |
+| Entrada (filtro) |             | `<ChoiceRow size="s">`                                                                            |
+| Tipo de ingresso |             | `<DropdownMenu>` com `<DropdownMenuRadioItem>`                                                    |
+
+A tela é `ParticipantsScreen.tsx` e as janelas, `ParticipantWindows.tsx` (`apps/web`, SPEC-012 §6): `747:33516` no desktop e
+`747:34489` no celular. O atalho "Participantes" fica no `<SalesCard>` (`678:409`).
+
 ### Etapa · `step.tsx` (composição com o Button)
 
 `<Steps>` com `<Step state number title detail action showLine>` (`294:71`):

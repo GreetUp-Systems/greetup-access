@@ -30,6 +30,11 @@ export function detailsHref(eventId: string, passo = 1): string {
   return withPasso(`${eventHref(eventId)}/details`, passo);
 }
 
+/** Who goes to the event (SPEC-012). */
+export function participantsHref(eventId: string): string {
+  return `${eventHref(eventId)}/participants`;
+}
+
 export function editHref(eventId: string, section: EditableSection): string {
   return `${eventHref(eventId)}?editar=${section}`;
 }
